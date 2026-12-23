@@ -8,7 +8,7 @@ service cloud.firestore {
     // 선생님 구글 계정 (config.js의 TEACHER_GOOGLE_EMAILS와 같게, 소문자로)
     function isGoogleTeacher() {
       return request.auth.token.email_verified == true && request.auth.token.email in [
-        // 'teacher@gmail.com',
+        'haleycharm464@gmail.com'
       ];
     }
     // (예비용) 이름 + 비밀번호 선생님

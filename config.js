@@ -27,7 +27,7 @@ export const firebaseConfig = {
 
 // 2) 선생님이 로그인할 구글 계정 (여러 명이면 쉼표로 추가).
 //    firestore.rules의 GOOGLE 선생님 목록에도 같은 주소를 적어야 합니다.
-export const TEACHER_GOOGLE_EMAILS = [];
+export const TEACHER_GOOGLE_EMAILS = ['haleycharm464@gmail.com'];
 
 // 3) (예비용) 이름 + 비밀번호로 로그인할 선생님 이름 (여러 명이면 쉼표로 추가).
 //    선생님은 로그인 화면에서 이 이름 + 비밀번호(6자 이상)로 들어와요.
