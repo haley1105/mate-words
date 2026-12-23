@@ -376,14 +376,20 @@ function loginView() {
     <button class="primary" type="submit">들어가기</button>
     <div class="help">이름과 PIN은 선생님께 받으세요.</div>
   </form>` : `
-  <form class="form" data-form="login-teacher">
+  <div class="form">
+    <button class="google-btn" type="button" data-a="login-google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Google 계정으로 로그인</button>
+    ${!S.teacherPw && S.loginErr ? `<div class="err">${esc(S.loginErr)}</div>` : ''}
+    <div class="help" style="text-align:center">${demo ? '데모 모드에서는 누르면 바로 선생님으로 들어가요.' : '원장님이 등록한 구글 계정만 들어올 수 있어요.'}</div>
+    ${demo ? '' : `<button class="linkbtn" type="button" data-a="teacher-pw-toggle" style="align-self:center;font-size:12px;color:#888">${S.teacherPw ? '접기' : '이름·비밀번호로 로그인'}</button>`}
+  </div>
+  ${S.teacherPw ? `<form class="form" data-form="login-teacher" style="margin-top:12px">
     <label>이름<input class="input" name="email" autocomplete="username" required data-autofocus></label>
     <label>비밀번호<input class="input" name="pw" type="password" autocomplete="current-password" ${demo ? '' : 'required minlength="6"'}></label>
     <div class="err">${esc(S.loginErr)}</div>
     <button class="primary" type="submit">로그인</button>
     ${demo ? '<div class="help">데모 모드에서는 아무 이름으로나 선생님으로 들어갈 수 있어요.</div>'
       : '<button class="linkbtn" type="button" data-a="teacher-signup" style="align-self:center">처음이라면 선생님 계정 만들기</button>'}
-  </form>`}
+  </form>` : ''}`}
   ${demo ? '<div style="text-align:center;margin-top:16px"><button class="linkbtn" data-a="demo-reset" style="font-size:12px;color:#888">데모 데이터 모두 지우기</button></div>' : ''}
   </div>`;
 }
@@ -1455,6 +1461,9 @@ async function act(a, ds) {
   switch (a) {
     case 'login-tab': S.loginTab = ds.v; S.loginErr = ''; return render();
     case 'demo-reset': if (await sure('데모 데이터를 모두 지울까요?')) store.resetDemo(); return;
+    case 'teacher-pw-toggle': S.teacherPw = !S.teacherPw; S.loginErr = ''; return render();
+    case 'login-google': S.loginErr = '';
+      return guarded(async () => { try { await store.loginTeacherGoogle(); } catch (e) { S.loginErr = e.message; render(); } });
     case 'teacher-signup': {
       const f = $app().querySelector('form[data-form="login-teacher"]');
       const email = f.email.value.trim(), pw = f.pw.value;

@@ -296,3 +296,5 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .chip.stu-pick{display:inline-flex;align-items:center;gap:6px}.chip.stu-pick small{font-size:11px;color:#888;font-weight:400}
 .small-btn.primary-sm{background:var(--primary);border-color:var(--primary);color:#fff}
 .tbl tr.editing td{background:#F5F7FE}
+.google-btn{display:flex;align-items:center;justify-content:center;gap:10px;height:48px;border-radius:12px;border:1px solid #DADCE0;background:#fff;font:inherit;font-size:15px;font-weight:700;color:#3c4043;cursor:pointer}
+.google-btn:hover{background:#F8F9FA;box-shadow:0 1px 3px rgba(0,0,0,.08)}

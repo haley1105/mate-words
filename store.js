@@ -3,6 +3,7 @@ import * as CFG from './config.js';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
+const TEACHER_GOOGLE = (CFG.TEACHER_GOOGLE_EMAILS || []).map(e => String(e).trim().toLowerCase());
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const STUDENT_DOMAIN = '@student.mate-words.com';
@@ -26,7 +27,7 @@ function nameFromTeacherEmail(email) {
 const withTitle = n => /선생님$|원장님$/.test(n) ? n : n + ' 선생님';
 // Firebase 비밀번호는 6자 이상이어야 해서 PIN 앞에 고정 글자를 붙입니다.
 const studentPassword = pin => 'mate' + String(pin).trim();
-const isTeacherEmail = email => [...TEACHER_EMAILS, ...TEACHER_NAMES.map(teacherEmail)].map(e => e.toLowerCase()).includes(String(email || '').toLowerCase());
+const isTeacherEmail = email => [...TEACHER_EMAILS, ...TEACHER_GOOGLE, ...TEACHER_NAMES.map(teacherEmail)].map(e => e.toLowerCase()).includes(String(email || '').toLowerCase());
 const isTeacherName = name => TEACHER_NAMES.map(n => n.trim()).includes(String(name || '').trim());
 
 function friendlyError(e) {
@@ -76,6 +77,7 @@ function demoBackend() {
       ls(() => localStorage.setItem(AUTH, JSON.stringify(user))); listener(user);
     },
     async signupTeacher(name, pw) { return this.loginTeacher(name, pw); },
+    async loginTeacherGoogle() { return this.loginTeacher('김민지'); },
     async loginStudent(name, pin) {
       const s = Object.entries(col('students')).find(([, v]) => v.name === name.trim() && v.pin === String(pin).trim());
       if (!s) throw new Error('이름 또는 PIN이 맞지 않아요.');
@@ -116,7 +118,8 @@ async function firebaseBackend() {
   async function resolve(fbUser) {
     if (!fbUser) return null;
     if (isTeacherEmail(fbUser.email)) {
-      return { uid: fbUser.uid, role: 'teacher', email: fbUser.email, name: withTitle(nameFromTeacherEmail(fbUser.email)) };
+      const google = TEACHER_GOOGLE.includes(String(fbUser.email).toLowerCase());
+      return { uid: fbUser.uid, role: 'teacher', email: fbUser.email, name: withTitle(google ? (fbUser.displayName || fbUser.email.split('@')[0]) : nameFromTeacherEmail(fbUser.email)) };
     }
     const snap = await F.getDoc(F.doc(fs, 'students', fbUser.uid)).catch(() => null);
     if (snap && snap.exists()) {
@@ -142,6 +145,26 @@ async function firebaseBackend() {
       if (!isTeacherEmail(email)) throw new Error('선생님으로 등록된 이름이 아니에요. config.js의 TEACHER_NAMES를 확인해 주세요.');
       try { await A.createUserWithEmailAndPassword(auth, email, pw); }
       catch (e) { if ((e.code || '').includes('email-already-in-use')) throw new Error('이미 만들어진 선생님 계정이에요. 비밀번호를 넣고 로그인해 주세요.'); throw new Error(friendlyError(e)); }
+    },
+    // 구글 계정으로 로그인 (config.js의 TEACHER_GOOGLE_EMAILS에 있는 계정만)
+    async loginTeacherGoogle() {
+      const provider = new A.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      let cred;
+      try { cred = await A.signInWithPopup(auth, provider); }
+      catch (e) {
+        const c = e.code || '';
+        if (c.includes('popup-closed') || c.includes('cancelled-popup')) throw new Error('구글 로그인 창이 닫혔어요. 다시 눌러 주세요.');
+        if (c.includes('popup-blocked')) throw new Error('브라우저가 팝업을 막았어요. 주소창 옆의 팝업 차단을 풀고 다시 눌러 주세요.');
+        if (c.includes('operation-not-allowed') || c.includes('configuration-not-found')) throw new Error('Firebase에서 Google 로그인이 아직 켜져 있지 않아요. (Authentication → 로그인 방법 → Google)');
+        if (c.includes('unauthorized-domain')) throw new Error('이 사이트 주소가 Firebase 승인된 도메인에 없어요. (Authentication → 설정 → 승인된 도메인)');
+        throw new Error(friendlyError(e));
+      }
+      const email = String(cred.user.email || '').toLowerCase();
+      if (!TEACHER_GOOGLE.includes(email)) {
+        await A.signOut(auth);
+        throw new Error(`${email} 은(는) 선생님으로 등록된 구글 계정이 아니에요. 원장님께 등록을 요청해 주세요.`);
+      }
     },
     async loginStudent(name, pin) {
       try { await A.signInWithEmailAndPassword(auth, studentEmail(name), studentPassword(pin)); }
