@@ -1,0 +1,187 @@
+// 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
+import * as CFG from './config.js';
+const { firebaseConfig } = CFG;
+const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
+const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
+
+const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const STUDENT_DOMAIN = '@student.mate-words.com';
+
+// 학생 이름 → 로그인용 내부 이메일 (이름을 16진수로 바꿔서 사용)
+function studentEmail(name) {
+  const bytes = new TextEncoder().encode(name.trim());
+  return 's' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + STUDENT_DOMAIN;
+}
+// 선생님 이름 → 로그인용 내부 이메일
+const TEACHER_DOMAIN = '@teacher.mate-words.com';
+export function teacherEmail(name) {
+  const bytes = new TextEncoder().encode(String(name).trim());
+  return 't' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + TEACHER_DOMAIN;
+}
+function nameFromTeacherEmail(email) {
+  const m = String(email || '').match(/^t([0-9a-f]+)@teacher\.mate-words\.com$/i);
+  if (!m) return String(email || '').split('@')[0];
+  try { return new TextDecoder().decode(new Uint8Array(m[1].match(/../g).map(h => parseInt(h, 16)))); } catch { return '선생님'; }
+}
+const withTitle = n => /선생님$|원장님$/.test(n) ? n : n + ' 선생님';
+// Firebase 비밀번호는 6자 이상이어야 해서 PIN 앞에 고정 글자를 붙입니다.
+const studentPassword = pin => 'mate' + String(pin).trim();
+const isTeacherEmail = email => [...TEACHER_EMAILS, ...TEACHER_NAMES.map(teacherEmail)].map(e => e.toLowerCase()).includes(String(email || '').toLowerCase());
+const isTeacherName = name => TEACHER_NAMES.map(n => n.trim()).includes(String(name || '').trim());
+
+function friendlyError(e) {
+  const code = (e && e.code) || '';
+  if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found'))
+    return '이름 또는 비밀번호(PIN)가 맞지 않아요.';
+  if (code.includes('email-already-in-use')) return '이미 있는 계정이에요.';
+  if (code.includes('too-many-requests')) return '시도가 너무 많아요. 잠시 후 다시 해 주세요.';
+  if (code.includes('weak-password')) return '비밀번호는 6자 이상이어야 해요.';
+  if (code.includes('permission-denied')) return '권한이 없어요. firestore.rules 설정을 확인해 주세요.';
+  return (e && e.message) || String(e);
+}
+
+/* ───────────── 데모 백엔드 (localStorage) ───────────── */
+function demoBackend() {
+  const KEY = 'mate-words-demo-v1';
+  const AUTH = 'mate-words-demo-auth';
+  let db;
+  try { db = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { db = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {} };
+  const col = c => (db[c] = db[c] || {});
+  const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  const match = (doc, where) => !where || where.every(([f, op, v]) =>
+    op === '==' ? doc[f] === v : op === 'array-contains' ? Array.isArray(doc[f]) && doc[f].includes(v) : true);
+  const ls = (fn) => { try { return fn(); } catch { return null; } };
+  let listener = () => {};
+  let user = null;
+
+  function restore() {
+    try {
+      const a = JSON.parse(localStorage.getItem(AUTH));
+      if (a && a.role === 'teacher') user = a;
+      if (a && a.role === 'student') {
+        const s = col('students')[a.uid];
+        if (s) user = { uid: a.uid, role: 'student', name: s.name, classId: s.classId };
+      }
+    } catch {}
+  }
+
+  return {
+    mode: 'demo',
+    get user() { return user; },
+    onAuth(cb) { listener = cb; restore(); cb(user); },
+    async loginTeacher(name) {
+      const n = String(name || '').trim() || '선생님';
+      user = { uid: 'teacher-' + n, role: 'teacher', name: withTitle(n) };
+      ls(() => localStorage.setItem(AUTH, JSON.stringify(user))); listener(user);
+    },
+    async signupTeacher(name, pw) { return this.loginTeacher(name, pw); },
+    async loginStudent(name, pin) {
+      const s = Object.entries(col('students')).find(([, v]) => v.name === name.trim() && v.pin === String(pin).trim());
+      if (!s) throw new Error('이름 또는 PIN이 맞지 않아요.');
+      user = { uid: s[0], role: 'student', name: s[1].name, classId: s[1].classId };
+      ls(() => localStorage.setItem(AUTH, JSON.stringify(user))); listener(user);
+    },
+    async logout() { user = null; ls(() => localStorage.removeItem(AUTH)); listener(null); },
+    async list(c, where) {
+      return Object.entries(col(c)).map(([id, v]) => ({ id, ...v })).filter(d => match(d, where));
+    },
+    async get(c, id) { const v = col(c)[id]; return v ? { id, ...v } : null; },
+    async set(c, id, data) { col(c)[id] = JSON.parse(JSON.stringify(data)); save(); },
+    async update(c, id, data) { col(c)[id] = { ...(col(c)[id] || {}), ...JSON.parse(JSON.stringify(data)) }; save(); },
+    async add(c, data) { const id = newId(); col(c)[id] = JSON.parse(JSON.stringify(data)); save(); return id; },
+    async remove(c, id) { delete col(c)[id]; save(); },
+    async createStudent({ name, pin, classId, grade = '', gradeYear = null }) {
+      if (Object.values(col('students')).some(s => s.name === name.trim())) throw new Error('같은 이름의 학생이 이미 있어요. 이름 뒤에 숫자를 붙여 주세요.');
+      const id = newId();
+      col('students')[id] = { name: name.trim(), pin: String(pin).trim(), classId, grade, gradeYear, createdAt: Date.now() }; save();
+      return id;
+    },
+    async deleteStudent(uid) { delete col('students')[uid]; save(); },
+    async resetDemo() { ls(() => localStorage.removeItem(KEY)); ls(() => localStorage.removeItem(AUTH)); db = {}; user = null; listener(null); },
+  };
+}
+
+/* ───────────── Firebase 백엔드 ───────────── */
+async function firebaseBackend() {
+  const [{ initializeApp, deleteApp }, A, F] = await Promise.all([
+    import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  const auth = A.getAuth(app);
+  const fs = F.getFirestore(app);
+  let user = null;
+  const clean = d => JSON.parse(JSON.stringify(d));
+
+  async function resolve(fbUser) {
+    if (!fbUser) return null;
+    if (isTeacherEmail(fbUser.email)) {
+      return { uid: fbUser.uid, role: 'teacher', email: fbUser.email, name: withTitle(nameFromTeacherEmail(fbUser.email)) };
+    }
+    const snap = await F.getDoc(F.doc(fs, 'students', fbUser.uid)).catch(() => null);
+    if (snap && snap.exists()) {
+      const s = snap.data();
+      return { uid: fbUser.uid, role: 'student', name: s.name, classId: s.classId };
+    }
+    await A.signOut(auth);
+    return null;
+  }
+
+  return {
+    mode: 'firebase',
+    get user() { return user; },
+    onAuth(cb) { A.onAuthStateChanged(auth, async u => { user = await resolve(u); cb(user); }); },
+    // 이름으로 로그인 (예전처럼 이메일을 적어도 돼요)
+    async loginTeacher(id, pw) {
+      const email = String(id).includes('@') ? String(id).trim() : teacherEmail(id);
+      if (!isTeacherEmail(email)) throw new Error('선생님으로 등록된 이름이 아니에요. config.js의 TEACHER_NAMES를 확인해 주세요.');
+      try { await A.signInWithEmailAndPassword(auth, email, pw); } catch (e) { throw new Error(friendlyError(e)); }
+    },
+    async signupTeacher(id, pw) {
+      const email = String(id).includes('@') ? String(id).trim() : teacherEmail(id);
+      if (!isTeacherEmail(email)) throw new Error('선생님으로 등록된 이름이 아니에요. config.js의 TEACHER_NAMES를 확인해 주세요.');
+      try { await A.createUserWithEmailAndPassword(auth, email, pw); }
+      catch (e) { if ((e.code || '').includes('email-already-in-use')) throw new Error('이미 만들어진 선생님 계정이에요. 비밀번호를 넣고 로그인해 주세요.'); throw new Error(friendlyError(e)); }
+    },
+    async loginStudent(name, pin) {
+      try { await A.signInWithEmailAndPassword(auth, studentEmail(name), studentPassword(pin)); }
+      catch (e) { throw new Error(friendlyError(e)); }
+    },
+    async logout() { await A.signOut(auth); },
+    async list(c, where) {
+      let q = F.collection(fs, c);
+      if (where && where.length) q = F.query(q, ...where.map(([f, op, v]) => F.where(f, op, v)));
+      const snap = await F.getDocs(q);
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    },
+    async get(c, id) {
+      try { const s = await F.getDoc(F.doc(fs, c, id)); return s.exists() ? { id: s.id, ...s.data() } : null; }
+      catch { return null; }
+    },
+    async set(c, id, data) { await F.setDoc(F.doc(fs, c, id), clean(data)); },
+    async update(c, id, data) { await F.setDoc(F.doc(fs, c, id), clean(data), { merge: true }); },
+    async add(c, data) { const r = await F.addDoc(F.collection(fs, c), clean(data)); return r.id; },
+    async remove(c, id) { await F.deleteDoc(F.doc(fs, c, id)); },
+    // 선생님 로그인이 풀리지 않도록 보조 앱 인스턴스로 학생 계정을 만듭니다.
+    async createStudent({ name, pin, classId, grade = '', gradeYear = null }) {
+      const helper = initializeApp(firebaseConfig, 'student-maker-' + Date.now());
+      const hAuth = A.getAuth(helper);
+      try {
+        const cred = await A.createUserWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin));
+        await F.setDoc(F.doc(fs, 'students', cred.user.uid), { name: name.trim(), classId, grade, gradeYear, createdAt: Date.now() });
+        await A.signOut(hAuth);
+        return cred.user.uid;
+      } catch (e) {
+        if ((e.code || '').includes('email-already-in-use'))
+          throw new Error('같은 이름의 학생 계정이 이미 있어요. 이름 뒤에 숫자를 붙이거나, Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.');
+        throw new Error(friendlyError(e));
+      } finally { await deleteApp(helper).catch(() => {}); }
+    },
+    async deleteStudent(uid) { await F.deleteDoc(F.doc(fs, 'students', uid)); },
+  };
+}
+
+export async function createStore() {
+  if (firebaseConfig && firebaseConfig.apiKey) return firebaseBackend();
+  return demoBackend();
+}

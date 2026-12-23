@@ -1,0 +1,69 @@
+rules_version = '2';
+// MATE WORDS Firestore 보안 규칙
+// 아래 목록에는 config.js의 TEACHER_NAMES에 적은 선생님마다 내부 이메일을 한 줄씩 적어요.
+// 내부 이메일은 이름을 바꿔 만든 주소예요. 사이트 로그인 화면 주소 뒤에 #teacher-email 을 붙여 열면 계산해 줘요.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isTeacher() {
+      return signedIn() && request.auth.token.email in [
+        'tec9b90ec9ea5eb8b98@teacher.mate-words.com'  // 원장님
+      ];
+    }
+    function studentDoc() { return get(/databases/$(db)/documents/students/$(request.auth.uid)); }
+    function isStudent() { return signedIn() && exists(/databases/$(db)/documents/students/$(request.auth.uid)); }
+
+    // 분류·책: 로그인한 사람은 읽기, 선생님만 쓰기
+    match /categories/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
+    match /books/{id}      { allow read: if signedIn(); allow write: if isTeacher(); }
+
+    // 반: 선생님 전체, 학생은 자기 반만 읽기
+    match /classes/{id} {
+      allow read: if isTeacher() || (isStudent() && studentDoc().data.classId == id);
+      allow write: if isTeacher();
+    }
+
+    // 학생 명단: 선생님 전체, 학생은 자기 것만 읽기
+    match /students/{uid} {
+      allow read: if isTeacher() || (signedIn() && request.auth.uid == uid);
+      allow write: if isTeacher();
+    }
+
+    // 세트: 선생님 전체, 학생은 자기 반에 배정된 세트만 읽기
+    match /sets/{id} {
+      allow read: if isTeacher() || (isStudent() && studentDoc().data.classId in resource.data.classIds);
+      allow write: if isTeacher();
+    }
+
+    // 진도: 본인 것만 쓰기, 선생님은 모두 읽기
+    match /progress/{id} {
+      allow read: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+                            && id.matches(request.auth.uid + '_.*');
+      allow delete: if isTeacher();
+    }
+
+    // 선생님이 낸 시험: 선생님만 쓰기, 학생은 자기 반 시험만 읽기
+    match /tests/{id} {
+      allow read: if isTeacher() || (isStudent() && studentDoc().data.classId in resource.data.classIds);
+      allow write: if isTeacher();
+    }
+
+    // 시험 제출: 학생 본인이 여러 번 제출 가능(낸 결과는 수정 불가), 선생님은 모두 읽기
+    match /submissions/{id} {
+      allow read: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+                    && id.matches(request.resource.data.testId + '_' + request.auth.uid + '_[0-9]+');
+      allow delete: if isTeacher();
+    }
+
+    // 연습 테스트 결과: 본인이 만들고 고칠 수 있음, 선생님은 모두 읽기
+    match /results/{id} {
+      allow read: if isTeacher() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && resource.data.uid == request.auth.uid
+                    && request.resource.data.uid == request.auth.uid;
+      allow delete: if isTeacher();
+    }
+  }
+}
