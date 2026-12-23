@@ -59,7 +59,7 @@ function demoBackend() {
   function restore() {
     try {
       const a = JSON.parse(localStorage.getItem(AUTH));
-      if (a && a.role === 'teacher') user = a;
+      if (a && a.role === 'teacher') user = { ...a, name: (col('teachers')[a.uid] || {}).name || a.name };
       if (a && a.role === 'student') {
         const s = col('students')[a.uid];
         if (s) user = { uid: a.uid, role: 'student', name: s.name, classId: s.classId };
@@ -73,11 +73,17 @@ function demoBackend() {
     onAuth(cb) { listener = cb; restore(); cb(user); },
     async loginTeacher(name) {
       const n = String(name || '').trim() || '선생님';
-      user = { uid: 'teacher-' + n, role: 'teacher', name: withTitle(n) };
+      const uid = 'teacher-' + n, custom = (col('teachers')[uid] || {}).name;
+      user = { uid, role: 'teacher', name: custom || withTitle(n) };
       ls(() => localStorage.setItem(AUTH, JSON.stringify(user))); listener(user);
     },
     async signupTeacher(name, pw) { return this.loginTeacher(name, pw); },
     async loginTeacherGoogle() { return this.loginTeacher('김민지'); },
+    // 선생님 이름 바꾸기 (적은 그대로 보여요)
+    async setTeacherName(n) {
+      col('teachers')[user.uid] = { name: n }; save();
+      user.name = n; ls(() => localStorage.setItem(AUTH, JSON.stringify(user)));
+    },
     async loginStudent(name, pin) {
       const s = Object.entries(col('students')).find(([, v]) => v.name === name.trim() && v.pin === String(pin).trim());
       if (!s) throw new Error('이름 또는 PIN이 맞지 않아요.');
@@ -119,7 +125,8 @@ async function firebaseBackend() {
     if (!fbUser) return null;
     if (isTeacherEmail(fbUser.email)) {
       const google = TEACHER_GOOGLE.includes(String(fbUser.email).toLowerCase());
-      return { uid: fbUser.uid, role: 'teacher', email: fbUser.email, name: withTitle(google ? (fbUser.displayName || fbUser.email.split('@')[0]) : nameFromTeacherEmail(fbUser.email)) };
+      const t = await F.getDoc(F.doc(fs, 'teachers', fbUser.uid)).catch(() => null), custom = t && t.exists() ? t.data().name : '';
+      return { uid: fbUser.uid, role: 'teacher', email: fbUser.email, name: custom || withTitle(google ? (fbUser.displayName || fbUser.email.split('@')[0]) : nameFromTeacherEmail(fbUser.email)) };
     }
     const snap = await F.getDoc(F.doc(fs, 'students', fbUser.uid)).catch(() => null);
     if (snap && snap.exists()) {
@@ -165,6 +172,10 @@ async function firebaseBackend() {
         await A.signOut(auth);
         throw new Error(`${email} 은(는) 선생님으로 등록된 구글 계정이 아니에요. 원장님께 등록을 요청해 주세요.`);
       }
+    },
+    async setTeacherName(n) {
+      await F.setDoc(F.doc(fs, 'teachers', user.uid), { name: n, email: user.email || '', updatedAt: Date.now() });
+      user.name = n;
     },
     async loginStudent(name, pin) {
       try { await A.signInWithEmailAndPassword(auth, studentEmail(name), studentPassword(pin)); }

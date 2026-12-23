@@ -401,7 +401,7 @@ function side() {
   const u = store.user, due = totalDue();
   return `<div class="topbar">
     <span class="pill date">${dateLabel()}</span>
-    <span class="pill"><i class="dot" aria-hidden="true"></i>${esc(u.name)}</span>
+    ${isTeacher() ? `<button class="pill name-edit" data-a="teacher-rename" title="눌러서 이름 바꾸기"><i class="dot" aria-hidden="true"></i>${esc(u.name)}</button>` : `<span class="pill"><i class="dot" aria-hidden="true"></i>${esc(u.name)}</span>`}
     <button class="pill logout" data-a="logout">로그아웃</button>
 
   ${isTeacher() ? `
@@ -1461,6 +1461,9 @@ async function act(a, ds) {
   switch (a) {
     case 'login-tab': S.loginTab = ds.v; S.loginErr = ''; return render();
     case 'demo-reset': if (await sure('데모 데이터를 모두 지울까요?')) store.resetDemo(); return;
+    case 'teacher-rename': { const v = await ask('선생님 이름 (적은 그대로 보여요)', store.user.name); if (typeof v !== 'string' || !v.trim()) return;
+      const n = v.trim().slice(0, 20); if (n === store.user.name) return;
+      return guarded(async () => { await store.setTeacherName(n); toast('이름을 바꿨어요'); render(); }); }
     case 'teacher-pw-toggle': S.teacherPw = !S.teacherPw; S.loginErr = ''; return render();
     case 'login-google': S.loginErr = '';
       return guarded(async () => { try { await store.loginTeacherGoogle(); } catch (e) { S.loginErr = e.message; render(); } });

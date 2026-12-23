@@ -21,6 +21,12 @@ service cloud.firestore {
     function studentDoc() { return get(/databases/$(db)/documents/students/$(request.auth.uid)); }
     function isStudent() { return signedIn() && exists(/databases/$(db)/documents/students/$(request.auth.uid)); }
 
+    // 선생님 이름: 선생님끼리 읽기, 자기 이름만 바꾸기
+    match /teachers/{uid} {
+      allow read: if isTeacher();
+      allow write: if isTeacher() && request.auth.uid == uid;
+    }
+
     // 분류·책: 로그인한 사람은 읽기, 선생님만 쓰기
     match /categories/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
     match /books/{id}      { allow read: if signedIn(); allow write: if isTeacher(); }
