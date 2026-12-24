@@ -779,13 +779,14 @@ function rangeTitle(sets) {
   if (ma && mb && ma[1].trim().toLowerCase() === mb[1].trim().toLowerCase()) return `${a} ~ ${mb[2]}`;
   return `${a} ~ ${b}`;
 }
-// 시험지·테스트 제목: 목록 이름에 연도가 있으면 '2024년 고1 6월 01'처럼 줄여요
+// 시험지·테스트 제목: '2024년 고1 6월 01', '그래머 존 중등 기본 01'처럼 목록·교재·번호로 줄여요
 function sheetTitle(book, sets) {
   const cat = book && D.cats.find(c => c.id === book.categoryId), ym = cat && cat.name.match(/(\d{2,4})\s*년/);
   const nums = sets.map(x => (String(x.title).match(/(\d+)\s*$/) || [])[1]);
-  if (book && ym && sets.length && nums.every(Boolean)) {
-    const year = ym[1].length === 2 ? '20' + ym[1] : ym[1];
-    return `${year}년 ${bkName(book)} ${nums.length === 1 ? nums[0] : `${nums[0]} ~ ${nums[nums.length - 1]}`}`;
+  if (book && sets.length && nums.every(Boolean)) {
+    // 연도가 있는 목록은 '2024년', 아니면 목록 이름을 앞에 붙여요 (예: 그래머 존 중등 기본 01)
+    const head = ym ? `${ym[1].length === 2 ? '20' + ym[1] : ym[1]}년` : (cat ? cat.name : '');
+    return `${head ? head + ' ' : ''}${bkName(book)} ${nums.length === 1 ? nums[0] : `${nums[0]} ~ ${nums[nums.length - 1]}`}`;
   }
   return `${book ? bkName(book) + ' ' : ''}${sets.length ? rangeTitle(sets) : ''}`.trim();
 }
@@ -1018,12 +1019,12 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
   return `${want(false) ? `<section class="sheet">${head(false)}${sheet(false)}</section>` : ''}${want(true) ? `<section class="sheet answers">${head(true)}${sheet(true)}</section>` : ''}`;
 }
 const PAPER_FONT = `'NSRPaper','NanumSquareRound','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
-const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff') format('woff')}
-@font-face{font-family:'NSRPaper';font-weight:400;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff') format('woff')}
-@font-face{font-family:'NSRPaper';font-weight:500;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff') format('woff')}
-@font-face{font-family:'NSRPaper';font-weight:700;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff') format('woff')}
-@font-face{font-family:'NSRPaper';font-weight:800;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff') format('woff')}
-@font-face{font-family:'NSRPaper';font-weight:900;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff') format('woff')}
+const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2')}
+@font-face{font-family:'NSRPaper';font-weight:400;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2')}
+@font-face{font-family:'NSRPaper';font-weight:500;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2')}
+@font-face{font-family:'NSRPaper';font-weight:700;font-display:block;src:url('fonts/NanumSquareRoundB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2') format('woff2')}
+@font-face{font-family:'NSRPaper';font-weight:800;font-display:block;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2')}
+@font-face{font-family:'NSRPaper';font-weight:900;font-display:block;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2')}
 .paper{font-family:${PAPER_FONT};color:#111;font-size:11.5pt}
 .paper .sheet{background:#fff;padding:14mm;margin:0 auto 18px;max-width:210mm;box-sizing:border-box}
 .paper header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
