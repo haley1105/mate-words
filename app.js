@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224231022';
+import { createStore, teacherEmail } from './store.js?v=20261224231531';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -965,10 +965,10 @@ function makePaper(set, mix) {
 //  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
 //  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
 function wordLayout(pp, cell, head1, headN, ans = false) {
-  const key = `w3${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
+  const key = `w4${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
-  const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 34, cols = pp.cols;
+  const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 48, cols = pp.cols;
   const box = document.createElement('div');
   box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
   box.innerHTML = `<section class="sheet page wpage" style="height:auto">${head1(ans)}<div class="grid c${cols}" style="row-gap:0">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></section>
@@ -980,19 +980,28 @@ function wordLayout(pp, cell, head1, headN, ans = false) {
   const head = [hh(secs[0].querySelector('header')), hh(secs[1].querySelector('header'))];
   const cells = [...secs[0].querySelectorAll('.cell')].map(e => e.getBoundingClientRect().height || 30);
   box.remove();
-  const rows = []; for (let i = 0; i < cells.length; i += cols) rows.push({ items: Array.from({ length: Math.min(cols, cells.length - i) }, (_, k) => i + k), h: Math.max(...cells.slice(i, i + cols)) });
+  // 한 쪽에 단어를 최대 50개씩 넣어요 (2쪽에 100단어). 그래도 넘치면 그 쪽만 줄 단위로 나눠요
   const avail = pi => PAGE_H - padV - (pi === 0 ? head[0] : head[1]) - 4;
-  const pages = []; let cur = [], used = 0;
-  for (const r of rows) {
-    const need = used + (cur.length ? MIN_GAP : 0) + r.h;
-    if (cur.length && need > avail(pages.length)) { pages.push(cur); cur = []; used = 0; }
-    used += (cur.length ? MIN_GAP : 0) + r.h; cur.push(r);
+  const split = PER => { const pages = [];
+  for (let s0 = 0; s0 < cells.length; s0 += PER) {
+    const end = Math.min(cells.length, s0 + PER);
+    const rows = []; for (let i = s0; i < end; i += cols) { const items = Array.from({ length: Math.min(cols, end - i) }, (_, k) => i + k); rows.push({ items, h: Math.max(...items.map(k => cells[k])) }); }
+    let cur = [], used = 0;
+    for (const r of rows) {
+      if (cur.length && used + MIN_GAP + r.h > avail(pages.length)) { pages.push(cur); cur = []; used = 0; }
+      used += (cur.length ? MIN_GAP : 0) + r.h; cur.push(r);
+    }
+    if (cur.length) pages.push(cur);
   }
-  if (cur.length) pages.push(cur);
-  // 쪽마다 남는 여백을 줄 사이에 똑같이 나눠 아래까지 채워요 (마지막 쪽은 앞쪽과 비슷한 간격으로)
-  const gaps = pages.map((pg, pi) => { const h = pg.reduce((t, r) => t + r.h, 0); return pg.length > 1 ? Math.max(MIN_GAP, Math.min(MAX_GAP, (avail(pi) - h) / (pg.length - 1))) : MAX_GAP; });
-  const full = gaps.slice(0, -1), g = full.length ? full.reduce((t, x) => t + x, 0) / full.length : MAX_GAP;
-  const out = pages.map((pg, pi) => ({ items: pg.flatMap(r => r.items), gap: pi < pages.length - 1 ? gaps[pi] : Math.min(g, gaps[pi]) }));
+  return pages; };
+  // 50개가 한 쪽에 안 들어가는 칸 모양(2단 등)은 예전처럼 쪽을 꽉 채워 나눠요
+  let PER = 50, pages = split(PER);
+  if (pages.length > Math.ceil(cells.length / PER)) { PER = Infinity; pages = split(cells.length || 1); }
+  // 줄 간격은 모든 쪽에서 똑같이: 가장 빽빽한 쪽에 맞춘 넓은 간격을 써요
+  const gaps = pages.map((pg, pi) => { const h = pg.reduce((t, r) => t + r.h, 0); return pg.length > 1 ? (avail(pi) - h) / (pg.length - 1) : MAX_GAP; });
+  const fullRows = PER === Infinity ? Infinity : Math.ceil(PER / cols), full = gaps.filter((_, pi) => pages[pi].length >= fullRows || pi < pages.length - 1);
+  const g = Math.max(MIN_GAP, Math.min(MAX_GAP, ...(full.length ? full : gaps)));
+  const out = pages.map(pg => ({ items: pg.flatMap(r => r.items), gap: g }));
   pp._layouts[key] = out;
   return out;
 }
