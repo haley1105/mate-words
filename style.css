@@ -314,3 +314,4 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .edit-row .label.edit-fold{display:flex;-webkit-line-clamp:unset}
 .import-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF8D6;border:1px solid #F3DC74;border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:14px}
 .topbar,.topbar .pill{font-family:'Noto Sans KR',system-ui,sans-serif}
+.topbar .pill.review{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700}.topbar .pill.review b{font-weight:900}
