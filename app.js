@@ -101,6 +101,11 @@ async function loadAll() {
   const u = store.user;
   const [cats, books] = await Promise.all([store.list('categories'), store.list('books')]);
   D.cats = cats.sort(byOrder); D.books = books.sort(byOrder);
+  // 데모: 비어 있는 모의고사 목록에 고1~고3 예시 책을 한 번 채워 줘요
+  if (store.mode === 'demo' && u.role === 'teacher') {
+    const mock = D.cats.find(c => /^(20)?24년 모의고사$/.test(c.name) && !D.books.some(b => b.categoryId === c.id));
+    if (mock) for (let i = 0; i < MOCK_BOOKS.length; i++) { const doc = { categoryId: mock.id, ...MOCK_BOOKS[i], order: i }; D.books.push({ id: await store.add('books', doc), ...doc }); }
+  }
   if (u.role === 'teacher') {
     const [sets, classes, students, prog, results, tests, subs] = await Promise.all([
       store.list('sets'), store.list('classes'), store.list('students'), store.list('progress'), store.list('results'),
@@ -1407,13 +1412,15 @@ async function reorder(list, col, id, d) {
   const arr = [...list]; [arr[i], arr[j]] = [arr[j], arr[i]];
   await Promise.all(arr.map((x, k) => (x.order !== k ? (x.order = k, store.update(col, x.id, { order: k })) : null)));
 }
+const MOCK_BOOKS = ['고1', '고2', '고3'].flatMap(g => ['3월', '6월', '9월', '10월'].map(name => ({ group: g, name })));
 async function seed() {
-  const plan = [['그래머 존', ['중등 기본', '중등 필수', '고등 기본', '고등 필수']], ['2024년 모의고사', []], ['천일문', []], ['내신 단어', []]];
+  const plan = [['그래머 존', ['중등 기본', '중등 필수', '고등 기본', '고등 필수']], ['2024년 모의고사', MOCK_BOOKS], ['천일문', []], ['내신 단어', []]];
   let firstBook = null;
   for (let ci = 0; ci < plan.length; ci++) {
     const catId = await store.add('categories', { name: plan[ci][0], order: ci });
     for (let bi = 0; bi < plan[ci][1].length; bi++) {
-      const bid = await store.add('books', { categoryId: catId, name: plan[ci][1][bi], order: bi });
+      const it = plan[ci][1][bi], bk = typeof it === 'string' ? { name: it } : it;
+      const bid = await store.add('books', { categoryId: catId, ...bk, order: bi });
       if (!firstBook) firstBook = { bid, catId };
     }
   }
