@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224231531';
+import { createStore, teacherEmail } from './store.js?v=20261224231752';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -965,7 +965,7 @@ function makePaper(set, mix) {
 //  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
 //  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
 function wordLayout(pp, cell, head1, headN, ans = false) {
-  const key = `w4${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
+  const key = `w5${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
   const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 48, cols = pp.cols;
@@ -980,7 +980,7 @@ function wordLayout(pp, cell, head1, headN, ans = false) {
   const head = [hh(secs[0].querySelector('header')), hh(secs[1].querySelector('header'))];
   const cells = [...secs[0].querySelectorAll('.cell')].map(e => e.getBoundingClientRect().height || 30);
   box.remove();
-  // 한 쪽에 단어를 최대 50개씩 넣어요 (2쪽에 100단어). 그래도 넘치면 그 쪽만 줄 단위로 나눠요
+  // 한 쪽에 약 50단어(줄을 꽉 채워서)씩 넣어요. 그래도 넘치면 그 쪽만 줄 단위로 나눠요
   const avail = pi => PAGE_H - padV - (pi === 0 ? head[0] : head[1]) - 4;
   const split = PER => { const pages = [];
   for (let s0 = 0; s0 < cells.length; s0 += PER) {
@@ -995,7 +995,8 @@ function wordLayout(pp, cell, head1, headN, ans = false) {
   }
   return pages; };
   // 50개가 한 쪽에 안 들어가는 칸 모양(2단 등)은 예전처럼 쪽을 꽉 채워 나눠요
-  let PER = 50, pages = split(PER);
+  // 마지막 줄까지 꽉 채워요: 4단이면 13줄 × 4 = 52단어, 3단이면 17줄 × 3 = 51단어
+  let PER = Math.ceil(50 / cols) * cols, pages = split(PER);
   if (pages.length > Math.ceil(cells.length / PER)) { PER = Infinity; pages = split(cells.length || 1); }
   // 줄 간격은 모든 쪽에서 똑같이: 가장 빽빽한 쪽에 맞춘 넓은 간격을 써요
   const gaps = pages.map((pg, pi) => { const h = pg.reduce((t, r) => t + r.h, 0); return pg.length > 1 ? (avail(pi) - h) / (pg.length - 1) : MAX_GAP; });
