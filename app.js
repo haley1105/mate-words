@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224230520';
+import { createStore, teacherEmail } from './store.js?v=20261224230555';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -572,9 +572,8 @@ function unitsView(book) {
       const k = knownCount(s), n = s.words.length, p = pct(k, n), due = dueWords(s).length;
       return `<div class="unit">
         <button class="unit-hit" data-a="open-set" data-id="${s.id}" aria-label="${esc(s.title)} 열기"></button>
-        <div class="t"><b>${esc(s.title)}</b>${s.type === 'sentence' ? '<span class="badge gray">문장</span>' : ''}${isTeacher() && s.classIds.length ? '<span class="badge">배정됨</span>' : ''}${due ? `<span class="badge gray">복습 ${due}</span>` : ''}</div>
+        <div class="t"><b>${esc(s.title)}</b>${s.type === 'sentence' ? '<span class="badge gray">문장</span>' : ''}${isTeacher() && s.classIds.length ? '<span class="badge">배정됨</span>' : ''}${due ? `<span class="badge gray">복습 ${due}</span>` : ''}${isTeacher() ? `<button class="linkbtn edit" data-a="set-edit" data-id="${s.id}">수정</button>` : ''}</div>
         <div class="stat"><span style="white-space:nowrap">${n} ${s.type === 'sentence' ? '문장' : '단어'} / 외운 ${s.type === 'sentence' ? '문장' : '단어'} ${k}</span><span class="bar"><i style="width:${p}%"></i></span><span style="white-space:nowrap">${p} %</span></div>
-        ${isTeacher() ? `<button class="linkbtn edit" data-a="set-edit" data-id="${s.id}">수정</button>` : ''}
       </div>`;
     }).join('')}
     ${isTeacher() ? '<button class="unit add" data-a="set-new">+ 새 세트 추가</button>' : ''}
