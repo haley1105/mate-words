@@ -1064,7 +1064,7 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-displa
 .paper{font-family:${PAPER_FONT};color:#111;font-size:11.5pt}
 .paper .sheet{background:#fff;padding:14mm;margin:0 auto 18px;max-width:210mm;box-sizing:border-box}
 .paper header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
-.paper h1{font-size:16pt;margin:0;border:0;padding:0}.paper .meta{font-size:9.5pt;color:#555;margin-top:4px}
+.paper h1{font-size:16pt;margin:0;border:0;padding:0}.paper .wpage h1{font-weight:800;letter-spacing:-.2px}.paper .meta{font-size:9.5pt;color:#555;margin-top:4px}
 .paper .who{font-size:10.5pt;white-space:nowrap}.paper .blank{display:inline-block;border-bottom:1px solid #111;margin:0 4px;vertical-align:-2px}
 .paper .ans-tag{color:#c00;font-size:12pt}
 .paper .mbrand{display:flex;align-items:center;gap:8px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
