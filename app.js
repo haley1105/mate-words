@@ -702,7 +702,7 @@ function editorView() {
     </div>
     <label><span id="words-label">${sen ? '문장 (한 줄에 하나: 영어 문장 다음에 해석)' : '단어 (한 줄에 하나: 영어 단어 다음에 뜻)'}</span>
       <textarea class="textarea" name="words" id="words-text" placeholder="${sen ? 'I go to school every day.\t나는 매일 학교에 간다.&#10;She is taller than me. 그녀는 나보다 키가 크다.' : 'accident\t사고&#10;revolve 회전하다, 공전하다&#10;sold out - 품절의'}" data-autofocus>${esc(text)}</textarea>
-      <span class="help" id="words-help">엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요. 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 문제의 덩어리를 정하려면 I / go to / school 처럼 /로 나눠 주세요(안 나누면 띄어쓰기마다 나눠요).' : ''}</span>
+      <span class="help" id="words-help">엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요.${set ? '' : ' 칸이 하나뿐인 줄(예: 24년 고1 6월 모의고사 01)을 사이사이에 넣으면 그 이름으로 세트를 여러 개 한 번에 만들어요.'} 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 문제의 덩어리를 정하려면 I / go to / school 처럼 /로 나눠 주세요(안 나누면 띄어쓰기마다 나눠요).' : ''}</span>
     </label>
     <div id="words-preview" class="help">${previewText(text)}</div>
     <div class="err">${esc(S.formErr)}</div>
@@ -710,6 +710,9 @@ function editorView() {
   </form>`;
 }
 function previewText(text) {
+  const lines = String(text).split(/\r?\n/).filter(l => l.trim()), heads = lines.filter(l => !l.includes('\t'));
+  if (!S.editorSetId && heads.length && lines.length - heads.length >= heads.length && !lines[0].includes('\t'))
+    return `<b>세트 ${heads.length}개</b>로 나눠 저장해요: ${heads.map(h => `${esc(h.trim())} (${lines.slice(lines.indexOf(h) + 1).findIndex(l => !l.includes('\t')) === -1 ? lines.length - lines.indexOf(h) - 1 : lines.slice(lines.indexOf(h) + 1).findIndex(l => !l.includes('\t'))}개)`).join(' · ')}`;
   const ws = parseWords(text);
   const missing = ws.filter(w => !w.ko).length;
   return ws.length ? `${ws.length}줄을 읽었어요${missing ? ` · <b class="danger">뜻(해석)이 없는 줄 ${missing}개</b>` : ''}` : '';
@@ -1726,7 +1729,29 @@ async function onForm(name, fd, form) {
     return render();
   }
   if (name === 'set-save') {
-    const type = fd.get('type') === 'sentence' ? 'sentence' : 'word', title = String(fd.get('title')).trim(), bookId = fd.get('bookId');
+    const type0 = fd.get('type') === 'sentence' ? 'sentence' : 'word';
+    // 여러 세트 한 번에: 탭(엑셀 칸)이 없는 줄은 새 세트 이름으로 봐요
+    if (!S.editorSetId) {
+      const lines = String(fd.get('words')).split(/\r?\n/).filter(l => l.trim());
+      const heads = lines.filter(l => !l.includes('\t')), tabbed = lines.length - heads.length;
+      if (heads.length && tabbed >= heads.length && lines[0] && !lines[0].includes('\t')) {
+        const blocks = []; let cur = null;
+        for (const l of lines) { if (!l.includes('\t')) blocks.push(cur = { title: l.trim(), text: [] }); else cur.text.push(l); }
+        const bookId = fd.get('bookId'), mk = b => parseWords(b.text.join('\n')).map(w => !w.en.includes('/') ? w
+          : type0 === 'sentence' ? { en: w.en.split('/').map(x => x.trim()).filter(Boolean).join(' '), ko: w.ko, chunks: w.en.split('/').map(x => x.trim()).filter(Boolean) } : { en: w.en.split('/').map(x => x.trim()).filter(Boolean).join(' / '), ko: w.ko });
+        const empty = blocks.filter(b => !mk(b).length); if (empty.length) { S.formErr = '단어가 없는 세트가 있어요: ' + empty.map(b => b.title).join(', '); keepText(form); return render(); }
+        S.formErr = '';
+        return guarded(async () => {
+          let order = setsOfBook(bookId).length, lastId = null;
+          for (const b of blocks) { const data = { bookId, title: b.title, words: mk(b), type: type0, classIds: [], order: order++, createdAt: Date.now() };
+            lastId = await store.add('sets', data); D.sets.push({ id: lastId, ...data }); }
+          D.sets.sort(byOrder); S.bookId = bookId; S.unitKind = type0; S.setId = null; S.screen = 'list';
+          const bk = bookOf(bookId); if (bk) S.open = { [bk.categoryId]: true };
+          S.draft = null; toast(`세트 ${blocks.length}개를 한 번에 저장했어요`); render();
+        });
+      }
+    }
+    const type = type0, title = String(fd.get('title')).trim(), bookId = fd.get('bookId');
     const words = parseWords(fd.get('words')).map(w => {
       if (!w.en.includes('/')) return w;
       const chunks = w.en.split('/').map(x => x.trim()).filter(Boolean);
