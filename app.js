@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js';
+import { createStore, teacherEmail } from './store.js?v=20261224224623';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
