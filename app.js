@@ -938,7 +938,7 @@ function makePaper(set, mix) {
 //  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
 //  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v11|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v12${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
   const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 8 * MM, MIN_GAP = 6, MAX_GAP = 30, cols = pp.cols;
@@ -1007,7 +1007,14 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
   const sheet = ans => `<div class="grid c${pp.cols}">${pp.items.map((w, i) => `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> <span class="${enCls}">${q(w)}</span></div><div class="line">${ans ? a(w) : ''}</div></div>`).join('')}</div>`;
   return `${want(false) ? `<section class="sheet">${head(false)}${sheet(false)}</section>` : ''}${want(true) ? `<section class="sheet answers">${head(true)}${sheet(true)}</section>` : ''}`;
 }
-const PAPER_CSS = `.paper{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111;font-size:11.5pt}
+const PAPER_FONT = `'NSRPaper','NanumSquareRound','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
+const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff') format('woff')}
+@font-face{font-family:'NSRPaper';font-weight:400;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff') format('woff')}
+@font-face{font-family:'NSRPaper';font-weight:500;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff') format('woff')}
+@font-face{font-family:'NSRPaper';font-weight:700;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff') format('woff')}
+@font-face{font-family:'NSRPaper';font-weight:800;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff') format('woff')}
+@font-face{font-family:'NSRPaper';font-weight:900;font-display:block;src:url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff') format('woff')}
+.paper{font-family:${PAPER_FONT};color:#111;font-size:11.5pt}
 .paper .sheet{background:#fff;padding:14mm;margin:0 auto 18px;max-width:210mm;box-sizing:border-box}
 .paper header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
 .paper h1{font-size:16pt;margin:0;border:0;padding:0}.paper .meta{font-size:9.5pt;color:#555;margin-top:4px}
@@ -1030,10 +1037,10 @@ const PAPER_CSS = `.paper{font-family:'Noto Sans KR','Apple SD Gothic Neo','Malg
 .paper .sen header{margin-bottom:8px;padding-bottom:6px;flex-shrink:0}.paper .sen header.top{padding-bottom:5mm;margin-bottom:7mm}.paper .sen h1{font-size:14pt}
 .paper .sen .grid{row-gap:8px;column-gap:22px}
 .paper .sen .qq{font-size:9.5pt;line-height:1.4}
-.paper .sen .scr{margin-top:2px;font-family:Arial,Helvetica,'Noto Sans KR',sans-serif;font-size:9.5pt;color:#222;letter-spacing:.1px}
+.paper .sen .scr{margin-top:2px;font-family:${PAPER_FONT};font-size:9.5pt;color:#222;letter-spacing:.1px}
 .paper .wlines{margin-top:-2px}.paper .wl.full .sl{color:#c0392b;font-weight:400;padding:0 1px}.paper .wl.full{height:auto;min-height:19px;white-space:normal;overflow:visible;line-height:1.5;margin-top:2px;padding-bottom:2px}
-.paper .wl{border-bottom:1px solid #999;height:19px;line-height:19px;padding-top:1px;font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;color:#1a3bb0;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.paper .cell{break-inside:avoid}.paper .qq{word-break:keep-all}.paper .n{color:#555;font-size:9pt}.paper .en{font-family:Georgia,serif;font-weight:700}
+.paper .wl{border-bottom:1px solid #999;height:19px;line-height:19px;padding-top:1px;font-family:${PAPER_FONT};font-size:9.5pt;color:#1a3bb0;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.paper .cell{break-inside:avoid}.paper .qq{word-break:keep-all}.paper .n{color:#555;font-size:9pt}.paper .en{font-family:${PAPER_FONT};font-weight:800}
 .paper .line{border-bottom:1px solid #999;min-height:22px;margin-top:4px;color:#1a3bb0;font-weight:700;word-break:keep-all}
 .paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page{height:296.8mm;min-height:0}
 @media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}`;
@@ -1045,7 +1052,8 @@ function paperView() {
       <button class="primary" data-a="paper-print" data-autofocus style="height:40px;font-size:14px;padding:0 14px;border-radius:10px">인쇄하기</button></div></div>
   <div class="paper paper-preview">${paperPages(pp)}</div>`;
 }
-function printPaper() {
+async function printPaper() {
+  try { await document.fonts.ready; } catch {}
   let root = document.getElementById('print-root');
   if (!root) { root = document.createElement('div'); root.id = 'print-root'; document.body.appendChild(root); }
   root.innerHTML = `<div class="paper">${paperPages(S.paper)}</div>`;
@@ -1067,7 +1075,7 @@ async function pdfPaper() {
   const pp = S.paper; if (!pp) return;
   toast('PDF를 만드는 중이에요…');
   try {
-    const h2p = await loadHtml2Pdf();
+    const h2p = await loadHtml2Pdf(); try { await document.fonts.ready; } catch {}
     const box = document.createElement('div');
     box.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;background:#fff';
     box.innerHTML = `<div class="paper pdf">${paperPages(pp)}</div>`;
@@ -1943,7 +1951,10 @@ document.addEventListener('input', e => {
   }
 });
 
-(function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st); })();
+(function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
+  // 시험지 글꼴(나눔스퀘어라운드)을 미리 불러와요. 늦게 오면 시험지 배치를 다시 계산해요.
+  try { Promise.all([400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A'))).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
+})();
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
