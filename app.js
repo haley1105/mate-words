@@ -786,7 +786,7 @@ function sheetTitle(book, sets) {
   if (book && sets.length && nums.every(Boolean)) {
     // 연도가 있는 목록은 '2024년', 아니면 목록 이름을 앞에 붙여요 (예: 그래머 존 중등 기본 01)
     const head = ym ? `${ym[1].length === 2 ? '20' + ym[1] : ym[1]}년` : (cat ? cat.name : '');
-    return `${head ? head + ' ' : ''}${bkName(book)} ${nums.length === 1 ? nums[0] : `${nums[0]} ~ ${nums[nums.length - 1]}`}`;
+    return `${head ? head + ' ' : ''}${bkName(book)} ${nums.length === 1 ? nums[0] : nums.length === 2 ? `${nums[0]}/${nums[1]}` : `${nums[0]}~${nums[nums.length - 1]}`}`;
   }
   return `${book ? bkName(book) + ' ' : ''}${sets.length ? rangeTitle(sets) : ''}`.trim();
 }
