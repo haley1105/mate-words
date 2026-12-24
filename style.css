@@ -96,7 +96,7 @@ h2{margin:0;font-size:17px;font-weight:900}
 .unit{position:relative;border:1px solid var(--line);border-radius:14px;padding:22px 22px 18px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:14px;width:100%}
 .unit:hover{border-color:var(--primary)}
 .unit .t{display:flex;align-items:center;gap:10px;padding-right:44px}
-.unit .t b{font-size:30px;font-weight:900;line-height:1.1;word-break:keep-all}
+.unit .t b{font-size:21px;font-weight:900;line-height:1.1;word-break:keep-all}
 .unit .stat{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--muted)}
 .unit .edit{position:absolute;top:14px;right:18px;z-index:1}
 .unit .t,.unit .stat{pointer-events:none}
@@ -275,7 +275,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
   .panel{padding:22px 18px 28px}
   .settings{grid-template-columns:1fr}
   .units{grid-template-columns:1fr}
-  .unit .t b{font-size:24px}
+  .unit .t b{font-size:18px}
 }
 @container (max-width:520px){.tbl th,.tbl td{white-space:normal;word-break:keep-all;padding:8px 6px;font-size:13px}.tbl .select{min-width:72px;padding:0 6px}form.row>.primary{width:100%}}
 @container (max-width:640px){.settings{grid-template-columns:1fr;row-gap:8px}.settings .lb{margin-top:8px}.settings .lb small{display:inline;margin-left:6px}}
