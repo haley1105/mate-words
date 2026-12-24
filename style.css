@@ -1,10 +1,16 @@
+@font-face{font-family:'Pretendard';font-weight:400;font-display:swap;src:url('fonts/Pretendard-Regular.subset.woff2') format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:500;font-display:swap;src:url('fonts/Pretendard-Medium.subset.woff2') format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:600;font-display:swap;src:url('fonts/Pretendard-SemiBold.subset.woff2') format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:700;font-display:swap;src:url('fonts/Pretendard-Bold.subset.woff2') format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:800;font-display:swap;src:url('fonts/Pretendard-ExtraBold.subset.woff2') format('woff2')}
+@font-face{font-family:'Pretendard';font-weight:900;font-display:swap;src:url('fonts/Pretendard-Black.subset.woff2') format('woff2')}
 :root{
   --bg:#F2F2EF; --card:#fff; --line:#E3E3DF; --line2:#D6D6D2; --text:#141414; --sub:#555; --muted:#6B6B6B;
   --primary:#4D6FE0; --link:#2952CC; --navy:#14248F; --sel:#E9EEFB; --selText:#2340B5; --ok:#1E7A46; --bad:#C2372B;
 }
 *{box-sizing:border-box}
 html{overflow-y:scroll;scrollbar-gutter:stable}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--link)}a:hover{color:#1A3BA0}
@@ -234,7 +240,7 @@ h2{margin:0;font-size:17px;font-weight:900}
 /* 반 관리 표 */
 .wrong-cell{white-space:normal!important;text-align:left!important;min-width:220px}
 .wrong-chip{display:inline-flex;flex-direction:column;align-items:flex-start;margin:2px 4px 2px 0;padding:3px 8px;border-radius:8px;background:#FCECEA;color:#9E2A20;font-family:Georgia,serif;font-weight:700;font-size:13px;line-height:1.25}
-.wrong-chip small{font-family:'Noto Sans KR',sans-serif;font-weight:400;font-size:11px;color:#7a4a45}
+.wrong-chip small{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:400;font-size:11px;color:#7a4a45}
 .sub-row td{background:#FCFCFA;white-space:normal!important;text-align:left!important;padding-top:6px!important}
 .score-chip{display:inline-block;margin:2px 6px 2px 0;padding:2px 9px;border-radius:999px;background:var(--sel);color:var(--selText);font-size:12px}
 .score-chip.none{background:#EFEFEC;color:#777}
@@ -313,15 +319,15 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .edit-grp-books .edit-row .label{font-size:13.5px;font-weight:700;padding-left:4px}
 .edit-row .label.edit-fold{display:flex;-webkit-line-clamp:unset}
 .import-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF8D6;border:1px solid #F3DC74;border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:14px}
-.topbar,.topbar .pill{font-family:'Noto Sans KR',system-ui,sans-serif}
-.topbar .pill.review{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700}.topbar .pill.review b{font-weight:900}
-.ph h1{font-family:'NSRPaperEB','NSRPaper','Noto Sans KR',sans-serif;font-weight:800;-webkit-text-stroke-width:.6px;letter-spacing:-.2px}
-.cats,.cats button{font-family:'Noto Sans KR',system-ui,sans-serif}.cats .cat-head .name,.cats .book,.cats .edit-row .label,.cats .edit-grp{font-weight:900}.cats .book.sub{font-weight:700}
+.topbar,.topbar .pill{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}
+.topbar .pill.review{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;font-weight:700}.topbar .pill.review b{font-weight:900}
+.ph h1{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:800;letter-spacing:-.3px}
+.cats,.cats button{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}.cats .cat-head .name,.cats .book,.cats .edit-row .label,.cats .edit-grp{font-weight:900}.cats .book.sub{font-weight:700}
 .unit{justify-content:center;padding:20px 22px}.unit.add{min-height:96px}
 .unit .edit{font-weight:800}
 .linkbtn{font-weight:800}
 .settings .lb{font-weight:900;color:#222;font-size:14px}.settings .lb small{font-weight:700}.settings .seg,.settings .chip{font-weight:800}
 
 /* 진하게 요청한 글자: 위쪽 버튼과 같은 Noto Sans KR 굵은 글꼴 */
-.unit .edit,.linkbtn,.settings .lb,.settings .seg,.settings .chip{font-family:'Noto Sans KR',system-ui,sans-serif}
+.unit .edit,.linkbtn,.settings .lb,.settings .seg,.settings .chip{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}
 .unit .edit,.linkbtn{font-weight:800}.settings .lb{font-weight:900}.settings .seg,.settings .chip{font-weight:700}
