@@ -4,7 +4,7 @@
 }
 *{box-sizing:border-box}
 html{overflow-y:scroll;scrollbar-gutter:stable}
-body{margin:0;background:var(--bg);color:var(--text);font-family:'Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'NSRPaper','NanumSquareRound','Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--link)}a:hover{color:#1A3BA0}

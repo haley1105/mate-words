@@ -1089,7 +1089,7 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-displa
 .paper .wl{border-bottom:1px solid #999;height:19px;line-height:19px;padding-top:1px;font-family:${PAPER_FONT};font-size:9.5pt;color:#1a3bb0;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .paper .cell{break-inside:avoid}.paper .qq{word-break:keep-all}.paper .n{color:#555;font-size:9pt}.paper .en{font-family:${PAPER_FONT};font-weight:800}
 .paper .line{border-bottom:1px solid #999;min-height:22px;margin-top:4px;color:#1a3bb0;font-weight:700;word-break:keep-all}
-.paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page,.paper.pdf .sheet.wpage{height:296.8mm;min-height:0}
+.paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page,.paper.pdf .sheet.wpage{height:296mm;min-height:0}
 @media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}`;
 function paperView() {
   const pp = S.paper;
@@ -1127,11 +1127,18 @@ async function pdfPaper() {
     box.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm;background:#fff';
     box.innerHTML = `<div class="paper pdf">${paperPages(pp)}</div>`;
     document.body.appendChild(box);
-    await h2p().set({
+    // 인쇄 화면과 똑같게: 시험지 한 쪽(section)씩 그대로 그려서 PDF 한 쪽에 넣어요
+    // 쪽마다 .paper로 감싸야 시험지 모양(CSS)이 그대로 유지돼요
+    const sheets = [...box.querySelectorAll('.sheet')].map(sh => { const w = document.createElement('div'); w.className = 'paper pdf'; w.appendChild(sh.cloneNode(true)); box.appendChild(w); return w; });
+    box.firstElementChild.style.display = 'none';
+    const opt = {
       margin: 0, filename: `${S.paperPart === 'q' ? '[문제지] ' : S.paperPart === 'a' ? '[답지] ' : ''}${pp.title.replace(/[\\/:*?"<>|]/g, ' ')} 시험지.pdf`,
-      image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'avoid-all'], before: '.sheet + .sheet' },
-    }).from(box.firstElementChild).save();
+      image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: [] },
+    };
+    let worker = h2p().set(opt).from(sheets[0]).toPdf();
+    for (const sh of sheets.slice(1)) worker = worker.get('pdf').then(pdf => { pdf.addPage(); }).from(sh).toContainer().toCanvas().toPdf();
+    await worker.save();
     box.remove();
     toast('PDF 파일을 받았어요');
   } catch (e) {
