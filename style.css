@@ -321,7 +321,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .import-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF8D6;border:1px solid #F3DC74;border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:14px}
 .topbar,.topbar .pill{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}
 .topbar .pill.review{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;font-weight:700}.topbar .pill.review b{font-weight:900}
-.ph h1{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:800;letter-spacing:-.3px}
+.ph h1{font-family:'NSRPaperEB','NSRPaper','Noto Sans KR',sans-serif;font-weight:800;-webkit-text-stroke-width:.6px;letter-spacing:-.2px}
 .cats,.cats button{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}.cats .cat-head .name,.cats .book,.cats .edit-row .label,.cats .edit-grp{font-weight:900}.cats .book.sub{font-weight:700}
 .unit{justify-content:center;padding:20px 22px}.unit.add{min-height:96px}
 .unit .edit{font-weight:800}
