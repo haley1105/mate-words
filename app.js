@@ -1488,7 +1488,7 @@ async function act(a, ds) {
     case 'teacher-rename': { const v = await ask('선생님 이름 (적은 그대로 보여요)', store.user.name); if (typeof v !== 'string' || !v.trim()) return;
       const n = v.trim().slice(0, 20); if (n === store.user.name) return;
       return guarded(async () => { await store.setTeacherName(n); toast('이름을 바꿨어요'); render(); }); }
-    case 'toggle-grp': { S.openGrp = S.openGrp || {}; const k = ds.id, cur = S.openGrp[k] !== undefined ? S.openGrp[k] : D.books.some(b => b.id === S.bookId && (b.categoryId + '|' + b.group) === k); S.openGrp[k] = !cur; return render(); }
+    case 'toggle-grp': { S.openGrp = S.openGrp || {}; const k = ds.id, cur = S.openGrp[k] !== undefined ? S.openGrp[k] : D.books.some(b => b.id === S.bookId && (b.categoryId + '|' + b.group) === k); const open = !cur; S.openGrp = { [k]: open }; return render(); } // 한 번에 한 묶음만 펼쳐요
     case 'teacher-pw-toggle': S.teacherPw = !S.teacherPw; S.loginErr = ''; return render();
     case 'login-google': S.loginErr = '';
       return guarded(async () => { try { await store.loginTeacherGoogle(); } catch (e) { S.loginErr = e.message; render(); } });
@@ -1511,9 +1511,12 @@ async function act(a, ds) {
       S.view = 'sets'; S.bookId = s.bookId; if (b) S.open[b.categoryId] = true;
       S.setId = s.id; S.screen = 'detail'; S.opt.range = -1; S.opt.scope = 'review'; return render();
     }
-    case 'toggle-cat': S.open[ds.id] = !S.open[ds.id]; return render();
+    case 'toggle-cat': S.open[ds.id] = !S.open[ds.id];
+      if (!S.open[ds.id]) { S.openGrp = S.openGrp || {}; D.books.filter(b => b.categoryId === ds.id && b.group).forEach(b => { S.openGrp[ds.id + '|' + b.group] = false; }); } // 목록을 닫으면 안의 묶음도 닫혀요
+      return render();
     case 'unit-kind': S.unitKind = ds.v; return render();
-    case 'pick-book': S.unitKind = 'word'; S.bookId = ds.id; S.setId = null; S.screen = 'list'; S.study = null; return render();
+    case 'pick-book': { const b = bookOf(ds.id); S.openGrp = {}; if (b && b.group) S.openGrp[b.categoryId + '|' + b.group] = true; } // 다른 책을 고르면 다른 묶음은 닫혀요
+      S.unitKind = 'word'; S.bookId = ds.id; S.setId = null; S.screen = 'list'; S.study = null; return render();
     case 'edit-toggle': S.edit = !S.edit; return render();
     case 'open-set': S.setId = ds.id; S.screen = 'detail'; S.opt.range = -1; S.opt.scope = 'all'; window.scrollTo({ top: 0 }); return render();
     case 'goto-set': { const s = setOf(ds.id); if (!s) return; const b = bookOf(s.bookId);
