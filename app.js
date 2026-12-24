@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224232355';
+import { createStore, teacherEmail } from './store.js?v=20261224232428';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -332,7 +332,7 @@ function makeOptions(w, set, dir) {
 let nsrLoading = false;
 function loadPaperFonts() {
   if (nsrLoading) return; nsrLoading = true;
-  try { Promise.all([...[400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A')), document.fonts.load(`800 12px NSRPaperEB`, '가A')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
+  try { Promise.all([...[400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A')), document.fonts.load(`800 12px NSRPaperEB`, '가A'), document.fonts.load(`800 12px NanumGothicWeb`, '가A')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
 }
 function render() {
   if (S.paper && S.screen === 'paper') loadPaperFonts();
@@ -1118,8 +1118,10 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaperEB';font-weight:100 900;font-
 .paper .line{border-bottom:1px solid #999;min-height:22px;margin-top:4px;color:#1a3bb0;font-weight:700;word-break:keep-all}
 .paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page,.paper.pdf .sheet.wpage{height:296mm;min-height:0}
 .paper .en,.paper .line,.paper .wl,.paper .wl.full{font-weight:400}
-.paper h1{font-size:18pt;-webkit-text-stroke-width:.55px;letter-spacing:0}.paper .sen h1{font-size:15pt}.paper header.cont h1,.paper .sen header.cont h1{font-size:11pt;-webkit-text-stroke-width:.3px}
-@media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}`;
+.paper h1{font-size:18pt;-webkit-text-stroke-width:0;letter-spacing:0}.paper .sen h1{font-size:15pt}.paper header.cont h1,.paper .sen header.cont h1{font-size:11pt;-webkit-text-stroke-width:0}
+@media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}
+.paper h1,.paper .wpage h1,.paper .sen h1{font-family:'NanumGothicWeb','NanumGothic',${PAPER_FONT};font-weight:800;-webkit-text-stroke-width:0}
+`;
 function paperView() {
   const pp = S.paper;
   return `<div class="study-top"><button class="linkbtn" data-a="paper-close" style="font-size:14px">← 세트로 돌아가기</button>
