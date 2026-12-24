@@ -414,6 +414,16 @@ function side() {
   </div>`;
 }
 
+// 책 묶음: '고1 / 3월'처럼 적으면 묶음(고1) 아래 책(3월)으로 보여요
+const bkName = b => b ? (b.group ? `${b.group} ${b.name}` : b.name) : '';
+const bkFull = b => b ? (b.group ? `${b.group} / ${b.name}` : b.name) : '';
+function parseBookInput(v) { // '고1 / 3월, 6월, 10월' → [{group:'고1', name:'3월'}, ...]
+  const t = String(v || '').trim(); if (!t) return [];
+  const i = t.indexOf('/'); const group = i >= 0 ? t.slice(0, i).trim() : '', rest = i >= 0 ? t.slice(i + 1) : t;
+  const names = (group ? rest.split(/[,，]/) : [rest]).map(x => x.trim()).filter(Boolean);
+  return names.map(name => ({ group, name }));
+}
+
 function middle() {
   if (!isTeacher() && S.view === 'sets') return ''; // 학생은 가운데 책 목록 없이 오른쪽에서 바로 세트를 골라요
   if (S.view === 'tests') {
@@ -437,7 +447,7 @@ function middle() {
     ${cats.map((c, ci) => `<div class="cat" style="padding:8px 8px 10px">
       <div class="edit-row"><span class="ic"><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="-1" aria-label="${esc(c.name)} 위로" ${ci === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="1" aria-label="${esc(c.name)} 아래로" ${ci === cats.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label">${esc(c.name)}</span><span class="ic"><button class="icon-btn" data-a="cat-rename" data-id="${c.id}" aria-label="${esc(c.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="cat-del" data-id="${c.id}" aria-label="${esc(c.name)} 삭제">✕</button></span></div>
       <div style="padding-left:4px;border-left:2px solid var(--line);margin:2px 0 8px 2px">
-      ${booksOfCat(c.id).map((b, bi, arr) => `<div class="edit-row"><span class="ic"><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="-1" aria-label="${esc(b.name)} 위로" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="1" aria-label="${esc(b.name)} 아래로" ${bi === arr.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label" style="font-weight:700">${esc(b.name)}</span><span class="ic"><button class="icon-btn" data-a="book-rename" data-id="${b.id}" aria-label="${esc(b.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="book-del" data-id="${b.id}" aria-label="${esc(b.name)} 삭제">✕</button></span></div>`).join('')}
+      ${booksOfCat(c.id).map((b, bi, arr) => `<div class="edit-row"><span class="ic"><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="-1" aria-label="${esc(b.name)} 위로" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="1" aria-label="${esc(b.name)} 아래로" ${bi === arr.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label" style="font-weight:700">${b.group ? `<small class="muted" style="font-weight:500">${esc(b.group)} ·</small> ` : ''}${esc(b.name)}</span><span class="ic"><button class="icon-btn" data-a="book-rename" data-id="${b.id}" aria-label="${esc(b.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="book-del" data-id="${b.id}" aria-label="${esc(b.name)} 삭제">✕</button></span></div>`).join('')}
       </div>
       <button class="addbtn" style="width:100%" data-a="book-add" data-id="${c.id}">+ 책 추가</button>
     </div>`).join('')}
@@ -449,7 +459,12 @@ function middle() {
     const open = !!S.open[c.id], books = visibleBooks(c.id);
     return `<div class="cat ${open ? 'open' : ''}">
       <button class="cat-head" data-a="toggle-cat" data-id="${c.id}" aria-expanded="${open}">${ICON.chev}<span class="name">${esc(c.name)}</span></button>
-      ${open ? `<div class="books">${books.length ? books.map(b => `<button class="book ${S.bookId === b.id ? 'on' : ''}" data-a="pick-book" data-id="${b.id}">${esc(b.name)}</button>`).join('')
+      ${open ? `<div class="books">${books.length ? (() => {
+          const out = [], seen = {};
+          books.forEach(b => { if (!b.group) out.push({ b }); else if (!seen[b.group]) { seen[b.group] = { group: b.group, list: [] }; out.push(seen[b.group]); seen[b.group].list.push(b); } else seen[b.group].list.push(b); });
+          return out.map(o => o.b ? `<button class="book ${S.bookId === o.b.id ? 'on' : ''}" data-a="pick-book" data-id="${o.b.id}">${esc(o.b.name)}</button>`
+            : `<div class="bgroup"><div class="bg-name">${esc(o.group)}</div><div class="bg-books">${o.list.map(b => `<button class="bchip ${S.bookId === b.id ? 'on' : ''}" data-a="pick-book" data-id="${b.id}">${esc(b.name)}</button>`).join('')}</div></div>`).join('');
+        })()
         : `<div class="empty-books">${isTeacher() ? '책이 없어요. 목록 편집에서 추가하세요.' : '배정된 세트가 없어요'}</div>`}</div>` : ''}
     </div>`;
   }).join('')}
@@ -488,7 +503,7 @@ function unitsView(book) {
   if (kind === 'word' && !hasWord && hasSen) kind = 'sentence';
   S.unitKind = kind;
   const sets = hasSen ? all.filter(x => (x.type === 'sentence') === (kind === 'sentence')) : all;
-  return `<div class="ph" style="align-items:center"><div class="row" style="gap:14px"><h1>${esc(cat ? cat.name : '')} / ${esc(book.name)}</h1>
+  return `<div class="ph" style="align-items:center"><div class="row" style="gap:14px"><h1>${esc(cat ? cat.name : '')} / ${esc(bkFull(book))}</h1>
     ${hasSen ? `<div class="segs compact" role="group" aria-label="세트 종류">
       <button class="seg ${kind === 'word' ? 'on' : ''}" data-a="unit-kind" data-v="word" aria-pressed="${kind === 'word'}">단어 세트</button>
       <button class="seg ${kind === 'sentence' ? 'on' : ''}" data-a="unit-kind" data-v="sentence" aria-pressed="${kind === 'sentence'}">문장 세트</button></div>` : ''}
@@ -520,7 +535,7 @@ function studentSetsView() {
       <div class="stat"><span style="white-space:nowrap">${n} ${unit} / 외운 ${unit} ${k}</span><span class="bar"><i style="width:${p}%"></i></span><span style="white-space:nowrap">${p} %</span></div>
     </div>`; };
   return `<div class="ph" style="margin-top:-14px"><h1>내 단어장</h1></div>
-  ${groups.map(g => `<section><h2 style="margin-bottom:12px">${esc(g.cat.name)} / ${esc(g.bk.name)}</h2><div class="units">${g.sets.map(card).join('')}</div></section>`).join('')}`;
+  ${groups.map(g => `<section><h2 style="margin-bottom:12px">${esc(g.cat.name)} / ${esc(bkFull(g.bk))}</h2><div class="units">${g.sets.map(card).join('')}</div></section>`).join('')}`;
 }
 
 function detailView(set) {
@@ -533,7 +548,7 @@ function detailView(set) {
   return `
   <div><button class="linkbtn" data-a="back-units" style="font-size:14px">← 세트 목록</button></div>
   <div class="ph" style="margin-top:-12px"><div>
-    <div class="row"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(book ? book.name + ' / ' : '')}${esc(set.title)}</h1>
+    <div class="row"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(book ? bkFull(book) + ' / ' : '')}${esc(set.title)}</h1>
       ${set.classIds.length && isTeacher() ? '<span class="badge">배정됨</span>' : ''}
       ${isTeacher() ? `<button class="linkbtn" data-a="set-edit" data-id="${set.id}" style="font-size:15px">수정</button>` : ''}</div>
     <div class="sub" style="margin-top:10px">${n}${sen ? '문장' : '단어'} 중 ${k}개 외움</div></div>
@@ -603,7 +618,7 @@ function quizView() {
   const pageSets = sets.slice(page * PER, page * PER + PER);
   const chip = (a, v, label, on) => `<button class="chip sq ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${on}">${label}</button>`;
   return `<div><button class="linkbtn" data-a="quiz-close" style="font-size:14px">← 세트 목록</button></div>
-  <div class="ph" style="margin-top:-12px"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(book.name)} · ${sen ? '문장' : '단어'} 시험</h1></div>
+  <div class="ph" style="margin-top:-12px"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(bkFull(book))} · ${sen ? '문장' : '단어'} 시험</h1></div>
   <section class="box">
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>시험 범위 <span class="help">${q.sel.length}세트 · ${total}${sen ? '문장' : '단어'}</span></h2>
       <span><button class="linkbtn" data-a="quiz-all" style="font-size:13px">모두 선택</button> <button class="linkbtn" data-a="quiz-none" style="font-size:13px;margin-left:8px">모두 해제</button></span></div>
@@ -707,7 +722,7 @@ function mixSet() {
   const q = S.quiz, book = bookOf(q.bookId);
   const sets = setsOfBook(q.bookId).filter(x => q.sel.includes(x.id));
   const range = sets.length ? rangeTitle(sets) : '';
-  return { id: '__mix', bookId: q.bookId, type: q.kind, title: `${book ? book.name + ' ' : ''}${range}`.trim(),
+  return { id: '__mix', bookId: q.bookId, type: q.kind, title: `${book ? bkName(book) + ' ' : ''}${range}`.trim(),
     words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
 }
 function startStudy(mode, mix) {
@@ -854,7 +869,7 @@ function makePaper(set, mix) {
   const n = sentence ? Math.min(+S.opt.scount, ws.length) : S.opt.count === 'all' ? ws.length : Math.min(+S.opt.count, ws.length);
   const book = bookOf(set.bookId);
   const items = shuffle(ws).slice(0, n).map(w => (sentence ? { ...w, scr: scrambleGroups(w) } : w));
-  return { setId: set.id, mix: !!mix, back: mix ? 'quiz' : 'detail', sentence, title: mix ? set.title : `${book ? book.name + ' ' : ''}${set.title}`, items, dir: S.opt.dir, cols: sentence ? (+S.opt.sshape || 1) : (+S.opt.shape || 2) };
+  return { setId: set.id, mix: !!mix, back: mix ? 'quiz' : 'detail', sentence, title: mix ? set.title : `${book ? bkName(book) + ' ' : ''}${set.title}`, items, dir: S.opt.dir, cols: sentence ? (+S.opt.sshape || 1) : (+S.opt.shape || 2) };
 }
 
 // 문장 시험지: 문제마다 실제 높이를 재서
@@ -1161,7 +1176,7 @@ function ctSource() {
   if (!sets.length) return null;
   const book = bookOf(sets[0].bookId);
   const range = rangeTitle(sets);
-  return { id: '__ct', bookId: sets[0].bookId, type: ct.kind, title: `${book ? book.name + ' ' : ''}${range}`.trim(), words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
+  return { id: '__ct', bookId: sets[0].bookId, type: ct.kind, title: `${book ? bkName(book) + ' ' : ''}${range}`.trim(), words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
 }
 function classTestView() {
   const ct = S.ct, c = D.classes.find(x => x.id === ct.classId), o = S.opt, sen = ct.kind === 'sentence';
@@ -1180,7 +1195,7 @@ function classTestView() {
   <section class="box"><h2 style="margin-bottom:12px">시험 범위</h2>
     ${cats.length ? `<div class="pick2"><div><div class="field-label" style="margin-bottom:6px">목록</div>
     <div class="chips">${cats.map(x => `<button class="chip ${cat && cat.id === x.id ? 'on' : ''}" data-a="ct-cat" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div></div>
-    <div><div class="field-label" style="margin-bottom:6px">책</div>${cat ? `<div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="ct-book" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
+    <div><div class="field-label" style="margin-bottom:6px">책</div>${cat ? `<div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="ct-book" data-id="${x.id}">${esc(bkName(x))}</button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
     ${bk ? `<div class="row" style="margin:16px 0 8px;justify-content:space-between"><div class="row" style="gap:10px"><span class="field-label">세트</span>
         ${hasSen && hasWord ? `<div class="segs compact"><button class="seg ${!sen ? 'on' : ''}" data-a="ct-kind" data-v="word">단어 세트</button><button class="seg ${sen ? 'on' : ''}" data-a="ct-kind" data-v="sentence">문장 세트</button></div>` : ''}</div>
         <span><button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button> <button class="linkbtn" data-a="ct-none" style="font-size:13px;margin-left:8px">모두 해제</button></span></div>
@@ -1272,7 +1287,7 @@ function classPanel() {
       return `<div class="pick2"><div><div class="field-label" style="margin-bottom:6px">목록</div>
       <div class="chips">${cats.map(x => `<button class="chip ${cat && cat.id === x.id ? 'on' : ''}" data-a="asg-cat" data-id="${x.id}" aria-pressed="${!!(cat && cat.id === x.id)}">${esc(x.name)}${n(x.id) ? ` <span class="badge" style="margin-left:4px">${n(x.id)}</span>` : ''}</button>`).join('')}</div></div>
       <div><div class="field-label" style="margin-bottom:6px">책</div>${cat ? `
-      <div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="asg-book" data-id="${x.id}" aria-pressed="${!!(bk && bk.id === x.id)}">${esc(x.name)} <span class="muted" style="font-weight:400">${assignedIn(x.id)}/${setsOfBook(x.id).length}</span></button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
+      <div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="asg-book" data-id="${x.id}" aria-pressed="${!!(bk && bk.id === x.id)}">${esc(bkName(x))} <span class="muted" style="font-weight:400">${assignedIn(x.id)}/${setsOfBook(x.id).length}</span></button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
       ${bk ? (() => {
         const all = setsOfBook(bk.id), hasSen = all.some(x => x.type === 'sentence'), hasWord = all.some(x => x.type !== 'sentence');
         let kind = S.asgKind || 'word'; if (kind === 'sentence' && !hasSen) kind = 'word'; if (kind === 'word' && !hasWord) kind = 'sentence';
@@ -1620,11 +1635,13 @@ async function act(a, ds) {
       if (!await sure(`"${c.name}" 분류를 삭제할까요?`)) return;
       return guarded(async () => { await store.remove('categories', c.id); D.cats = D.cats.filter(x => x.id !== c.id); render(); }); }
     case 'cat-move': return guarded(async () => { await reorder(D.cats, 'categories', ds.id, +ds.d); D.cats.sort(byOrder); render(); });
-    case 'book-add': { const name = await ask('새 책 이름 (예: 중등 기본)'); if (!name || !name.trim()) return;
-      return guarded(async () => { const order = booksOfCat(ds.id).length; const id = await store.add('books', { categoryId: ds.id, name: name.trim(), order });
-        D.books.push({ id, categoryId: ds.id, name: name.trim(), order }); D.books.sort(byOrder); render(); }); }
-    case 'book-rename': { const b = bookOf(ds.id), name = await ask('책 이름', b.name); if (!name || !name.trim()) return;
-      return guarded(async () => { await store.update('books', b.id, { name: name.trim() }); b.name = name.trim(); render(); }); }
+    case 'book-add': { const v = await ask('새 책 이름 (예: 중등 기본 · 묶으려면 고1 / 3월, 6월, 9월, 10월)'); const list = parseBookInput(v); if (!list.length) return;
+      return guarded(async () => { let order = booksOfCat(ds.id).length;
+        for (const it of list) { const doc = { categoryId: ds.id, name: it.name, group: it.group, order: order++ }; const id = await store.add('books', doc); D.books.push({ id, ...doc }); }
+        D.books.sort(byOrder); S.open[ds.id] = true; render(); }); }
+    case 'book-rename': { const b = bookOf(ds.id), v = await ask('책 이름 (묶음은 고1 / 3월처럼 적어요)', bkFull(b)); const it = parseBookInput(v)[0]; if (!it) return;
+      const name = parseBookInput(v).length > 1 ? String(v).split('/').pop().trim() : it.name;
+      return guarded(async () => { await store.update('books', b.id, { name, group: it.group }); b.name = name; b.group = it.group; render(); }); }
     case 'book-del': { const b = bookOf(ds.id), ss = setsOfBook(b.id);
       if (!await sure(ss.length ? `"${b.name}"과 안에 있는 세트 ${ss.length}개를 모두 삭제할까요? 되돌릴 수 없어요.` : `"${b.name}"을 삭제할까요?`)) return;
       return guarded(async () => { for (const s of ss) await store.remove('sets', s.id); await store.remove('books', b.id);
