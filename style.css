@@ -309,5 +309,6 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .fold-chev{font-size:11px;color:var(--primary);width:12px;flex-shrink:0}
 .edit-row.edit-grp{width:100%;background:none;border:0;font:inherit;font-size:14px;font-weight:800;cursor:pointer;justify-content:flex-start;gap:4px;padding:6px 2px;color:#333}
 .edit-row.edit-grp small{font-weight:500;margin-left:2px}
-.edit-grp-books{padding-left:10px;border-left:2px dotted #E3E5EC;margin:0 0 4px 6px}
+.edit-grp-books{padding-left:14px;border-left:2px solid #E3E5EC;margin:0 0 6px 10px}
+.edit-grp-books .edit-row .label{font-size:13.5px;font-weight:700;padding-left:4px}
 .edit-row .label.edit-fold{display:flex;-webkit-line-clamp:unset}

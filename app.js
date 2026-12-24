@@ -454,10 +454,11 @@ function middle() {
       ${(S.editOpen || {})[c.id] ? `<div style="padding-left:4px;border-left:2px solid var(--line);margin:2px 0 8px 2px">
       ${(() => { const all = booksOfCat(c.id), row = (b, bi, arr) => `<div class="edit-row"><span class="ic"><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="-1" aria-label="${esc(b.name)} 위로" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="1" aria-label="${esc(b.name)} 아래로" ${bi === arr.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label" style="font-weight:700">${esc(b.name)}</span><span class="ic"><button class="icon-btn" data-a="book-rename" data-id="${b.id}" aria-label="${esc(b.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="book-del" data-id="${b.id}" aria-label="${esc(b.name)} 삭제">✕</button></span></div>`;
         const out = [], seen = {};
-        all.forEach((b, bi) => { if (!b.group) out.push(row(b, bi, all)); else if (!seen[b.group]) { seen[b.group] = true;
+        const plain = all.filter(x => !x.group);
+        all.forEach((b, bi) => { if (!b.group) out.push(row(b, plain.indexOf(b), plain)); else if (!seen[b.group]) { seen[b.group] = true;
           const key = c.id + '|' + b.group, gOpen = !!(S.editGrp || {})[key], list = all.filter(x => x.group === b.group);
           out.push(`<button class="edit-row edit-grp" data-a="edit-grp-toggle" data-id="${esc(key)}" aria-expanded="${gOpen}"><span class="fold-chev">${gOpen ? '▾' : '▸'}</span>${esc(b.group)} <small class="muted">${list.length}</small></button>`
-            + (gOpen ? `<div class="edit-grp-books">${list.map(x => row(x, all.indexOf(x), all)).join('')}</div>` : '')); } });
+            + (gOpen ? `<div class="edit-grp-books">${list.map((x, xi) => row(x, xi, list)).join('')}</div>` : '')); } });
         return out.join(''); })()}
       </div>
       <button class="addbtn" style="width:100%" data-a="book-add" data-id="${c.id}">+ 책 추가</button>` : ''}
@@ -1671,7 +1672,11 @@ async function act(a, ds) {
       if (!await sure(ss.length ? `"${b.name}"과 안에 있는 세트 ${ss.length}개를 모두 삭제할까요? 되돌릴 수 없어요.` : `"${b.name}"을 삭제할까요?`)) return;
       return guarded(async () => { for (const s of ss) await store.remove('sets', s.id); await store.remove('books', b.id);
         D.sets = D.sets.filter(s => s.bookId !== b.id); D.books = D.books.filter(x => x.id !== b.id); if (S.bookId === b.id) S.bookId = null; render(); }); }
-    case 'book-move': { const b = bookOf(ds.id); return guarded(async () => { await reorder(booksOfCat(b.categoryId), 'books', b.id, +ds.d); D.books.sort(byOrder); render(); }); }
+    case 'book-move': { const b = bookOf(ds.id); return guarded(async () => { // 같은 묶음 안에서만 움직여요
+      const full = booksOfCat(b.categoryId), sib = full.filter(x => (x.group || '') === (b.group || '')), t = sib[sib.indexOf(b) + +ds.d]; if (!t) return;
+      const arr = [...full], i = arr.indexOf(b), j = arr.indexOf(t); [arr[i], arr[j]] = [arr[j], arr[i]];
+      await Promise.all(arr.map((x, k) => (x.order !== k ? (x.order = k, store.update('books', x.id, { order: k })) : null)));
+      D.books.sort(byOrder); render(); }); }
     case 'seed': return guarded(async () => { await seed(); render(); toast('기본 목록을 만들었어요'); });
 
     // 반 관리
