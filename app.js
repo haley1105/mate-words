@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224231752';
+import { createStore, teacherEmail } from './store.js?v=20261224232055';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -1051,7 +1051,7 @@ function sentenceLayout(pp, cell, head1, headN, ans = false) {
   return pages;
 }
 
-const PAPER_BRAND = '<div class="mbrand"><span class="mlogo">M</span><span class="acad">메이트영수 학원<small>MATE ACADEMY</small></span></div>';
+const PAPER_BRAND = '<div class="mbrand"><span class="mlogo"><i>M</i></span><span class="acad">메이트영수 학원<small><em></em>MATE ACADEMY<em></em></small></span></div>';
 function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답지만, 없으면 둘 다
   const want = ans => !part || (part === 'a') === ans;
   const q = w => esc(promptOf(w, pp.dir)), a = w => esc(answerOf(w, pp.dir));
@@ -1095,10 +1095,10 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaperEB';font-weight:100 900;font-
 .paper .who{font-size:10.5pt;white-space:nowrap}.paper .blank{display:inline-block;border-bottom:1px solid #111;margin:0 4px;vertical-align:-2px}
 .paper .ans-tag{color:#c00;font-size:12pt}
 .paper .mbrand{display:flex;align-items:center;gap:8px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.paper .mbrand .mlogo{width:9.5mm;height:9.5mm;border-radius:2.4mm;background:#13877a;color:#fff;font-weight:900;font-size:15pt;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Arial,sans-serif}
-.paper .mbrand .acad{font-size:13pt;font-weight:900;letter-spacing:1px;color:#13877a;line-height:1.1;white-space:nowrap}
-.paper .mbrand .acad small{display:block;font-size:7.5pt;letter-spacing:3px;color:#13877a;font-weight:700;line-height:1;margin-top:.4mm}
-.paper header.top{align-items:center;flex-wrap:nowrap;gap:14px;border-bottom:2px solid #13877a;padding-bottom:5mm;margin-bottom:7mm}
+.paper .mbrand .mlogo{width:10mm;height:10mm;border-radius:2.6mm;background:linear-gradient(140deg,#1f9a89 0%,#0f6b61 55%,#0a4a44 100%);padding:.7mm;box-sizing:border-box;display:flex}.paper .mbrand .mlogo i{flex:1;border:.28mm solid #d8b871;border-radius:1.9mm;display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:15pt;line-height:1;letter-spacing:0}
+.paper .mbrand .acad{font-size:13pt;font-weight:900;letter-spacing:1px;color:#0f4f49;line-height:1.1;white-space:nowrap}
+.paper .mbrand .acad small{display:flex;align-items:center;gap:1.4mm;font-family:Georgia,'Times New Roman',serif;font-size:6.8pt;letter-spacing:2.6px;color:#b08a46;font-weight:700;line-height:1;margin-top:.9mm}.paper .mbrand .acad small em{flex:1;height:0;border-top:.25mm solid #d2b06a;min-width:2mm}
+.paper header.top{position:relative;align-items:center;flex-wrap:nowrap;gap:14px;border-bottom:.6mm solid #0f6b61;padding-bottom:5mm;margin-bottom:7mm}.paper header.top::after{content:'';position:absolute;left:0;right:0;bottom:-1.5mm;border-top:.25mm solid #c9a45c}
 .paper header.top .ttl{flex:1;min-width:0;text-align:center}.paper header.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper .grid{display:grid;column-gap:16px;row-gap:10px}.paper .c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .c3{grid-template-columns:repeat(3,minmax(0,1fr))}.paper .c4{grid-template-columns:repeat(4,minmax(0,1fr));font-size:10pt}.paper .c1{grid-template-columns:1fr;row-gap:14px}
 .paper .sheet{padding:12mm 9mm}
