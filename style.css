@@ -320,3 +320,4 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .unit{justify-content:center;padding:20px 22px}.unit.add{min-height:96px}
 .unit .edit{font-weight:800}
 .linkbtn{font-weight:800}
+.settings .lb{font-weight:900;color:#222;font-size:14px}.settings .lb small{font-weight:700}.settings .seg,.settings .chip{font-weight:800}
