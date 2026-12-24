@@ -1651,7 +1651,7 @@ async function act(a, ds) {
       if (!await sure(`"${c.name}" 분류를 삭제할까요?`)) return;
       return guarded(async () => { await store.remove('categories', c.id); D.cats = D.cats.filter(x => x.id !== c.id); render(); }); }
     case 'cat-move': return guarded(async () => { await reorder(D.cats, 'categories', ds.id, +ds.d); D.cats.sort(byOrder); render(); });
-    case 'book-add': { const v = await ask('새 책 이름 (예: 중등 기본 · 묶으려면 고1 / 3월, 6월, 9월, 10월)'); const list = parseBookInput(v); if (!list.length) return;
+    case 'book-add': { const v = await ask('교재 추가'); const list = parseBookInput(v); if (!list.length) return;
       return guarded(async () => { let order = booksOfCat(ds.id).length;
         for (const it of list) { const doc = { categoryId: ds.id, name: it.name, group: it.group, order: order++ }; const id = await store.add('books', doc); D.books.push({ id, ...doc }); }
         D.books.sort(byOrder); S.open[ds.id] = true; render(); }); }
