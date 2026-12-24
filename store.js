@@ -1,11 +1,12 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261224230555';
+import * as CFG from './config.js?v=20261224231022';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
 const TEACHER_GOOGLE = (CFG.TEACHER_GOOGLE_EMAILS || []).map(e => String(e).trim().toLowerCase());
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const PROFILE = 'mate-words-profile-';
 const STUDENT_DOMAIN = '@student.mate-words.com';
 
 // 학생 이름 → 로그인용 내부 이메일 (이름을 16진수로 바꿔서 사용)
@@ -140,7 +141,26 @@ async function firebaseBackend() {
   return {
     mode: 'firebase',
     get user() { return user; },
-    onAuth(cb) { A.onAuthStateChanged(auth, async u => { user = await resolve(u); cb(user); }); },
+    // 지난번 로그인 정보를 먼저 써서 바로 화면을 열고, 서버 확인은 뒤에서 해요
+    onAuth(cb) {
+      A.onAuthStateChanged(auth, async u => {
+        if (!u) { user = null; cb(null); return; }
+        const key = PROFILE + u.uid; let cached = null;
+        try { cached = JSON.parse(localStorage.getItem(key)); } catch {}
+        if (cached && cached.uid === u.uid) {
+          user = cached; cb(user);
+          resolve(u).then(fresh => {
+            if (!fresh) return;
+            try { localStorage.setItem(key, JSON.stringify(fresh)); } catch {}
+            if (user && user.uid === fresh.uid && (fresh.name !== user.name || fresh.classId !== user.classId || fresh.role !== user.role)) { user = fresh; cb(user); }
+          }).catch(() => {});
+          return;
+        }
+        user = await resolve(u);
+        if (user) try { localStorage.setItem(key, JSON.stringify(user)); } catch {}
+        cb(user);
+      });
+    },
     // 이름으로 로그인 (예전처럼 이메일을 적어도 돼요)
     async loginTeacher(id, pw) {
       const email = String(id).includes('@') ? String(id).trim() : teacherEmail(id);
@@ -176,12 +196,13 @@ async function firebaseBackend() {
     async setTeacherName(n) {
       await F.setDoc(F.doc(fs, 'teachers', user.uid), { name: n, email: user.email || '', updatedAt: Date.now() });
       user.name = n;
+      try { localStorage.setItem(PROFILE + user.uid, JSON.stringify(user)); } catch {}
     },
     async loginStudent(name, pin) {
       try { await A.signInWithEmailAndPassword(auth, studentEmail(name), studentPassword(pin)); }
       catch (e) { throw new Error(friendlyError(e)); }
     },
-    async logout() { await A.signOut(auth); },
+    async logout() { try { if (user) localStorage.removeItem(PROFILE + user.uid); } catch {} await A.signOut(auth); },
     async list(c, where) {
       let q = F.collection(fs, c);
       if (where && where.length) q = F.query(q, ...where.map(([f, op, v]) => F.where(f, op, v)));

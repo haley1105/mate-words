@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224230555';
+import { createStore, teacherEmail } from './store.js?v=20261224231022';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -98,35 +98,45 @@ const ICON = {
 
 /* ───────── 데이터 ───────── */
 async function loadAll() {
-  const u = store.user;
-  const [cats, books] = await Promise.all([store.list('categories'), store.list('books')]);
-  D.cats = cats.sort(byOrder); D.books = books.sort(byOrder);
+  const u = store.user, T = u.role === 'teacher';
+  // 모든 목록을 한 번에 같이 불러와요 (차례로 기다리지 않게)
+  const [cats, books, sets, classes, students, prog, results, tests, subs] = await Promise.all(T ? [
+    store.list('categories'), store.list('books'),
+    store.list('sets'), store.list('classes'), store.list('students'), store.list('progress'), store.list('results'),
+    store.list('tests'), store.list('submissions'),
+  ] : [
+    store.list('categories'), store.list('books'),
+    store.list('sets', [['classIds', 'array-contains', u.classId]]),
+    store.get('classes', u.classId), Promise.resolve([]), store.list('progress', [['uid', '==', u.uid]]), Promise.resolve([]),
+    store.list('tests', [['classIds', 'array-contains', u.classId]]), store.list('submissions', [['uid', '==', u.uid]]),
+  ]);
+  const N = { cats: cats.sort(byOrder), books: books.sort(byOrder) };
   // 데모: 비어 있는 모의고사 목록에 고1~고3 예시 책을 한 번 채워 줘요
-  if (store.mode === 'demo' && u.role === 'teacher') {
-    const mock = D.cats.find(c => /^(20)?24년 모의고사$/.test(c.name) && !D.books.some(b => b.categoryId === c.id));
-    if (mock) for (let i = 0; i < MOCK_BOOKS.length; i++) { const doc = { categoryId: mock.id, ...MOCK_BOOKS[i], order: i }; D.books.push({ id: await store.add('books', doc), ...doc }); }
+  if (store.mode === 'demo' && T) {
+    const mock = N.cats.find(c => /^(20)?24년 모의고사$/.test(c.name) && !N.books.some(b => b.categoryId === c.id));
+    if (mock) for (let i = 0; i < MOCK_BOOKS.length; i++) { const doc = { categoryId: mock.id, ...MOCK_BOOKS[i], order: i }; N.books.push({ id: await store.add('books', doc), ...doc }); }
   }
-  if (u.role === 'teacher') {
-    const [sets, classes, students, prog, results, tests, subs] = await Promise.all([
-      store.list('sets'), store.list('classes'), store.list('students'), store.list('progress'), store.list('results'),
-      store.list('tests'), store.list('submissions'),
-    ]);
-    D.tests = tests.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); D.subs = subs;
-    D.sets = sets; D.classes = classes.sort(byOrder); D.students = students.sort(byOrder);
-    D.allProg = prog; D.results = results.sort((a, b) => (b.at || 0) - (a.at || 0));
-    D.prog = {}; prog.filter(p => p.uid === u.uid).forEach(p => (D.prog[p.setId] = p));
-  } else {
-    const [sets, cls, prog, tests, subs] = await Promise.all([
-      store.list('sets', [['classIds', 'array-contains', u.classId]]),
-      store.get('classes', u.classId), store.list('progress', [['uid', '==', u.uid]]),
-      store.list('tests', [['classIds', 'array-contains', u.classId]]), store.list('submissions', [['uid', '==', u.uid]]),
-    ]);
-    D.tests = tests.filter(t => !t.studentIds || t.studentIds.includes(u.uid)).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); D.subs = subs; // 지정된 학생에게만 보여요
-    D.sets = sets; D.classes = cls ? [cls] : []; D.students = [];
-    D.prog = {}; prog.forEach(p => (D.prog[p.setId] = p));
-  }
-  D.sets.forEach(s => { s.words = s.words || []; s.classIds = s.classIds || []; });
-  D.sets.sort(byOrder);
+  N.tests = (T ? tests : tests.filter(t => !t.studentIds || t.studentIds.includes(u.uid))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // 지정된 학생에게만 보여요
+  N.subs = subs; N.sets = sets;
+  N.classes = T ? classes.sort(byOrder) : (classes ? [classes] : []);
+  N.students = T ? students.sort(byOrder) : [];
+  N.allProg = T ? prog : []; N.results = T ? results.sort((a, b) => (b.at || 0) - (a.at || 0)) : [];
+  N.prog = {}; (T ? prog.filter(p => p.uid === u.uid) : prog).forEach(p => (N.prog[p.setId] = p));
+  N.sets.forEach(s => { s.words = s.words || []; s.classIds = s.classIds || []; });
+  N.sets.sort(byOrder);
+  return N;
+}
+/* 지난번에 불러온 자료를 기기에 저장해 두고, 새로고침하면 그걸로 먼저 화면을 보여줘요 */
+const DATA_KEYS = ['cats', 'books', 'sets', 'classes', 'students', 'prog', 'allProg', 'results', 'tests', 'subs'];
+const dataKey = uid => 'mate-words-data-' + uid;
+function readDataCache(uid) {
+  if (store.mode !== 'firebase') return null;
+  try { const o = JSON.parse(localStorage.getItem(dataKey(uid))); return o && o.v === 1 && DATA_KEYS.every(k => k in o.d) ? o.d : null; } catch { return null; }
+}
+function writeDataCache(uid, d) {
+  if (store.mode !== 'firebase') return;
+  try { const o = {}; DATA_KEYS.forEach(k => (o[k] = d[k])); localStorage.setItem(dataKey(uid), JSON.stringify({ v: 1, at: Date.now(), d: o })); }
+  catch { try { localStorage.removeItem(dataKey(uid)); } catch {} }
 }
 const catOf = id => D.cats.find(c => c.id === id);
 const bookOf = id => D.books.find(b => b.id === id);
@@ -318,7 +328,14 @@ function makeOptions(w, set, dir) {
 }
 
 /* ───────── 화면 ───────── */
+// 시험지 글꼴(나눔스퀘어라운드)은 시험지를 처음 열 때만 불러와요. 늦게 오면 배치를 다시 계산해요.
+let nsrLoading = false;
+function loadPaperFonts() {
+  if (nsrLoading) return; nsrLoading = true;
+  try { Promise.all([...[400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A')), document.fonts.load(`800 12px NSRPaperEB`, '가A')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
+}
 function render() {
+  if (S.paper && S.screen === 'paper') loadPaperFonts();
   // 다시 그려도 스크롤 위치와 누르던 버튼의 포커스가 유지되도록
   const sy = window.scrollY, sx = window.scrollX;
   const act = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-a]');
@@ -1546,7 +1563,7 @@ async function seed() {
   }
   const words = [['accident', '사고'], ['revolve', '회전하다, 공전하다'], ['friendly', '친절한, 다정한'], ['awards ceremony', '시상식'], ['somewhat', '다소'], ['sculpture', '조각품'], ['volunteer', '자원봉사자'], ['expect', '기대하다'], ['sold out', '품절의'], ['scare', '겁주다'], ['participant', '참가자'], ['position', '위치']].map(([en, ko]) => ({ en, ko }));
   await store.add('sets', { bookId: firstBook.bid, title: 'UNIT 01', words, classIds: [], order: 0, createdAt: Date.now() });
-  await loadAll();
+  Object.assign(D, await loadAll());
   S.open = { [firstBook.catId]: true }; S.bookId = firstBook.bid;
 }
 
@@ -1622,7 +1639,7 @@ async function act(a, ds) {
       if (!email || pw.length < 6) { S.loginErr = '이름과 6자 이상의 비밀번호를 입력한 뒤 눌러 주세요.'; return render(); }
       return guarded(async () => { try { await store.signupTeacher(email, pw); } catch (e) { S.loginErr = e.message; render(); } });
     }
-    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await store.logout(); } return;
+    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await store.logout(); } return;
     case 'view': pauseTest(); S.view = ds.v; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = '';
       if (((ds.v === 'classes' || ds.v === 'students') && isTeacher()) || ds.v === 'tests') await guarded(loadAll);
       S.reportTestId = null; // 학생들의 최신 진도 불러오기
@@ -2008,25 +2025,44 @@ document.addEventListener('input', e => {
 });
 
 (function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
-  // 시험지 글꼴(나눔스퀘어라운드)을 미리 불러와요. 늦게 오면 시험지 배치를 다시 계산해요.
-  try { Promise.all([...[400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A')), document.fonts.load(`800 12px NSRPaperEB`, '가A')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
 })();
+let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
+  // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
+  for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
+  let authSeq = 0;
   store.onAuth(async u => {
+    const seq = ++authSeq;
     if (!u) { D.sets = []; render(); return; }
-    $app().innerHTML = '<div class="loading">불러오는 중…</div>';
-    try { await loadAll(); }
-    catch (e) { console.error(e); $app().innerHTML = `<div class="loading">데이터를 불러오지 못했어요: ${esc(e.message)}<br>firestore.rules 설정을 확인해 주세요.</div>`; return; }
-    S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
-    const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
-    if (isTeacher()) { if (cats[0]) { S.open[cats[0].id] = true; const b = visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; } }
-    else { cats.forEach(c => (S.open[c.id] = true)); const b = cats[0] && visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; }
-    S.classId = D.classes[0] ? D.classes[0].id : null;
-    restoreSnap();
+    const setup = () => {
+      S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
+      const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
+      if (isTeacher()) { if (cats[0]) { S.open[cats[0].id] = true; const b = visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; } }
+      else { cats.forEach(c => (S.open[c.id] = true)); const b = cats[0] && visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; }
+      S.classId = D.classes[0] ? D.classes[0].id : null;
+      restoreSnap();
+      if (!isTeacher() && S.view === 'tests' && !D.tests.length) { S.view = 'sets'; S.screen = 'list'; S.study = null; }
+    };
+    const cached = readDataCache(u.uid);
+    if (cached) { Object.assign(D, cached); setup(); render(); }
+    else $app().innerHTML = '<div class="loading">불러오는 중…</div>';
+    const w0 = writes; let fresh;
+    try { fresh = await loadAll(); }
+    catch (e) { console.error(e); if (!cached && seq === authSeq) $app().innerHTML = `<div class="loading">데이터를 불러오지 못했어요: ${esc(e.message)}<br>firestore.rules 설정을 확인해 주세요.</div>`; return; }
+    if (seq !== authSeq || !store.user || store.user.uid !== u.uid) return;
+    if (cached && writes !== w0) { if (isTeacher()) checkImports(); return; } // 그 사이에 고친 게 있으면 지금 화면을 그대로 둬요
+    writeDataCache(u.uid, fresh);
+    const changed = !cached || JSON.stringify(DATA_KEYS.map(k => cached[k])) !== JSON.stringify(DATA_KEYS.map(k => fresh[k]));
+    Object.assign(D, fresh);
+    if (!cached) setup();
+    else if (changed) {
+      if (S.bookId && !bookOf(S.bookId)) S.bookId = null;
+      if (S.setId && !setOf(S.setId)) { S.setId = null; if (S.screen === 'detail') S.screen = 'list'; }
+    }
     if (isTeacher()) checkImports();
-    if (!isTeacher() && S.view === 'tests' && !D.tests.length) { S.view = 'sets'; S.screen = 'list'; S.study = null; }
-    render();
+    const typing = document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (changed && !(cached && typing)) render();
   });
 })();
