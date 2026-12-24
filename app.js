@@ -507,6 +507,13 @@ async function runImport(id) {
   const meta = S.imports.find(x => x.id === id); if (!meta) return;
   const r = await fetch(meta.file, { cache: 'no-store' }); if (!r.ok) throw new Error('세트 파일을 불러오지 못했어요');
   const pack = await r.json();
+  // 예전에 가져온 같은 교재 세트를 이번 것으로 바꿔요
+  const old = D.sets.filter(x => x.importId && (pack.replaces || []).includes(x.importId));
+  if (old.length) {
+    if (!await sure(`예전에 가져온 세트 ${old.length}개(${old.map(x => x.title).join(', ')})를 지우고 새 세트 ${pack.sets.length}개로 바꿀까요?`)) return;
+    for (const x of old) await store.remove('sets', x.id);
+    D.sets = D.sets.filter(x => !old.includes(x));
+  }
   const norm = x => String(x || '').replace(/\s+/g, '');
   let cat = D.cats.find(c => norm(c.name) === norm(pack.category)) || (pack.categoryAlt || []).map(a => D.cats.find(c => norm(c.name) === norm(a))).find(Boolean);
   if (!cat) { const doc = { name: pack.category, order: D.cats.length }; cat = { id: await store.add('categories', doc), ...doc }; D.cats.push(cat); }

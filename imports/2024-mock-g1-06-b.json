@@ -1,0 +1,2627 @@
+{
+ "id": "2024-mock-g1-06-b",
+ "replaces": [
+  "2024-mock-g1-06-a"
+ ],
+ "category": "2024년 모의고사",
+ "categoryAlt": [
+  "24년 모의고사"
+ ],
+ "group": "고1",
+ "book": "6월",
+ "type": "word",
+ "sets": [
+  {
+   "title": "24년 고1 6월 모의고사 01",
+   "words": [
+    {
+     "en": "appreciate",
+     "ko": "감사하다"
+    },
+    {
+     "en": "support",
+     "ko": "지지, 성원"
+    },
+    {
+     "en": "available",
+     "ko": "이용 가능한"
+    },
+    {
+     "en": "switch",
+     "ko": "전환"
+    },
+    {
+     "en": "online",
+     "ko": "온라인상의"
+    },
+    {
+     "en": "discount",
+     "ko": "할인"
+    },
+    {
+     "en": "current",
+     "ko": "현재의"
+    },
+    {
+     "en": "subscription",
+     "ko": "구독료"
+    },
+    {
+     "en": "access",
+     "ko": "이용하다, 접근하다; 이용, 접근"
+    },
+    {
+     "en": "issue",
+     "ko": "발행호"
+    },
+    {
+     "en": "daily",
+     "ko": "매일의"
+    },
+    {
+     "en": "via",
+     "ko": "~을 통해"
+    },
+    {
+     "en": "members-only",
+     "ko": "회원 전용의"
+    },
+    {
+     "en": "selection",
+     "ko": "선택, 선정; 선택된 것"
+    },
+    {
+     "en": "article",
+     "ko": "기사"
+    },
+    {
+     "en": "join",
+     "ko": "가입하다"
+    },
+    {
+     "en": "mailbox",
+     "ko": "우체통"
+    },
+    {
+     "en": "beat",
+     "ko": "(심장이) 뛰다, 박동하다"
+    },
+    {
+     "en": "rapidly",
+     "ko": "빠르게"
+    },
+    {
+     "en": "hold",
+     "ko": "쥐고 있다"
+    },
+    {
+     "en": "university",
+     "ko": "대학"
+    },
+    {
+     "en": "apply to ~",
+     "ko": "~에 지원하다"
+    },
+    {
+     "en": "grade",
+     "ko": "성적, 학점"
+    },
+    {
+     "en": "cross the line",
+     "ko": "선을 넘다"
+    },
+    {
+     "en": "application letter",
+     "ko": "지원서"
+    },
+    {
+     "en": "well-written",
+     "ko": "잘 쓴, 잘 작성된"
+    },
+    {
+     "en": "do not sleep a wink",
+     "ko": "한숨도 자지 못하다"
+    },
+    {
+     "en": "tear",
+     "ko": "찢다"
+    },
+    {
+     "en": "envelope",
+     "ko": "봉투"
+    },
+    {
+     "en": "emerge",
+     "ko": "드러내다, 나오다"
+    },
+    {
+     "en": "opening phrase",
+     "ko": "첫 구절"
+    },
+    {
+     "en": "pleasure",
+     "ko": "기쁨"
+    },
+    {
+     "en": "shout",
+     "ko": "소리치다"
+    },
+    {
+     "en": "joy",
+     "ko": "기쁨"
+    },
+    {
+     "en": "fantasy",
+     "ko": "공상, 상상"
+    },
+    {
+     "en": "college life",
+     "ko": "대학 생활"
+    },
+    {
+     "en": "faraway",
+     "ko": "멀리 떨어진"
+    },
+    {
+     "en": "messy",
+     "ko": "지저분한"
+    },
+    {
+     "en": "add up to ~",
+     "ko": "(결국) ~이 되다, ~임을 보여주다"
+    },
+    {
+     "en": "negative",
+     "ko": "부정적인"
+    },
+    {
+     "en": "destructive",
+     "ko": "파괴적인"
+    },
+    {
+     "en": "psychologist",
+     "ko": "심리학자"
+    },
+    {
+     "en": "disorderly",
+     "ko": "무질서한, 어수선한"
+    },
+    {
+     "en": "indicate",
+     "ko": "나타내다"
+    },
+    {
+     "en": "disorganized",
+     "ko": "정리되지 않은, 혼란스러운"
+    },
+    {
+     "en": "mental",
+     "ko": "마음의"
+    },
+    {
+     "en": "state",
+     "ko": "상태"
+    },
+    {
+     "en": "professional",
+     "ko": "전문적인"
+    },
+    {
+     "en": "tidy",
+     "ko": "정리하다, 정돈하다"
+    },
+    {
+     "en": "expert",
+     "ko": "전문가"
+    },
+    {
+     "en": "moment+완전한 절",
+     "ko": "~하는 순간"
+    },
+    {
+     "en": "clean",
+     "ko": "깨끗이 하다, 청소하다"
+    },
+    {
+     "en": "perspective",
+     "ko": "관점"
+    },
+    {
+     "en": "gain",
+     "ko": "얻다"
+    },
+    {
+     "en": "surroundings",
+     "ko": "주변"
+    },
+    {
+     "en": "positive",
+     "ko": "긍정적인"
+    },
+    {
+     "en": "atmosphere",
+     "ko": "분위기"
+    },
+    {
+     "en": "follow",
+     "ko": "따라오다, 잇따라 일어나다"
+    },
+    {
+     "en": "efficiently",
+     "ko": "효율적으로"
+    },
+    {
+     "en": "neatly",
+     "ko": "깔끔하게"
+    },
+    {
+     "en": "clean ~ up",
+     "ko": "~을 치우다, 청소하다"
+    },
+    {
+     "en": "closet",
+     "ko": "옷장"
+    },
+    {
+     "en": "organize",
+     "ko": "정리하다, 정돈하다"
+    },
+    {
+     "en": "drawer",
+     "ko": "서랍"
+    },
+    {
+     "en": "arrange",
+     "ko": "정리하다, 배열하다"
+    },
+    {
+     "en": "peace",
+     "ko": "평화"
+    },
+    {
+     "en": "soil",
+     "ko": "토양"
+    },
+    {
+     "en": "farm field",
+     "ko": "농지"
+    },
+    {
+     "en": "force",
+     "ko": "강요하다"
+    },
+    {
+     "en": "environment",
+     "ko": "환경"
+    },
+    {
+     "en": "achieve",
+     "ko": "이루다, 성취하다"
+    },
+    {
+     "en": "add",
+     "ko": "더하다"
+    },
+    {
+     "en": "nutrient",
+     "ko": "양분, 영양분"
+    },
+    {
+     "en": "fertilizer",
+     "ko": "비료"
+    },
+    {
+     "en": "crop",
+     "ko": "농작물, 작물"
+    },
+    {
+     "en": "efficient",
+     "ko": "효율적인"
+    },
+    {
+     "en": "supply",
+     "ko": "공급하다"
+    },
+    {
+     "en": "usage",
+     "ko": "사용량"
+    },
+    {
+     "en": "triple",
+     "ko": "3배가 되다"
+    },
+    {
+     "en": "capacity",
+     "ko": "능력"
+    },
+    {
+     "en": "double",
+     "ko": "2배가 되다"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 02",
+   "words": [
+    {
+     "en": "feed",
+     "ko": "영양분을 주다; 먹이를 주다"
+    },
+    {
+     "en": "water",
+     "ko": "물을 주다"
+    },
+    {
+     "en": "more than ever",
+     "ko": "그 어느 때보다도"
+    },
+    {
+     "en": "unfortunately",
+     "ko": "불행히도"
+    },
+    {
+     "en": "luxurious",
+     "ko": "호화로운"
+    },
+    {
+     "en": "condition",
+     "ko": "상황, 환경"
+    },
+    {
+     "en": "excite",
+     "ko": "~을 불러일으키다"
+    },
+    {
+     "en": "attention",
+     "ko": "관심"
+    },
+    {
+     "en": "agricultural",
+     "ko": "농업의"
+    },
+    {
+     "en": "undesirable",
+     "ko": "달갑지 않은 것, 바람직하지 못한 것"
+    },
+    {
+     "en": "be loaded with ~",
+     "ko": "~로 가득 차다"
+    },
+    {
+     "en": "relative to ~",
+     "ko": "~에 비해"
+    },
+    {
+     "en": "surround",
+     "ko": "~을 둘러싸다"
+    },
+    {
+     "en": "desire",
+     "ko": "바라다, 원하다"
+    },
+    {
+     "en": "real estate",
+     "ko": "부동산"
+    },
+    {
+     "en": "random",
+     "ko": "무작위의, 임의의"
+    },
+    {
+     "en": "weed",
+     "ko": "잡초"
+    },
+    {
+     "en": "monoculture",
+     "ko": "단일 작물 재배"
+    },
+    {
+     "en": "irrigation",
+     "ko": "(논, 밭에) 물을 댐; 관개"
+    },
+    {
+     "en": "when it comes to ~",
+     "ko": "~에 관해서, ~에 대해서라면"
+    },
+    {
+     "en": "help out",
+     "ko": "도와주다"
+    },
+    {
+     "en": "care",
+     "ko": "관심을 가지다"
+    },
+    {
+     "en": "notice",
+     "ko": "알아차리다"
+    },
+    {
+     "en": "all by oneself",
+     "ko": "혼자서"
+    },
+    {
+     "en": "social",
+     "ko": "사교적인"
+    },
+    {
+     "en": "after a while",
+     "ko": "얼마 후에"
+    },
+    {
+     "en": "owe A to B",
+     "ko": "A는 B 덕분이다, A를 B에게 빚지다"
+    },
+    {
+     "en": "come from ~",
+     "ko": "~에서 비롯되다"
+    },
+    {
+     "en": "attention",
+     "ko": "관심"
+    },
+    {
+     "en": "feel like+완전한 절",
+     "ko": "~처럼 느끼다"
+    },
+    {
+     "en": "forget",
+     "ko": "잊다"
+    },
+    {
+     "en": "ignore",
+     "ko": "무시하다"
+    },
+    {
+     "en": "even if+완전한 절",
+     "ko": "~일지라도"
+    },
+    {
+     "en": "say hi to+사람",
+     "ko": "~에게 인사를 건네다"
+    },
+    {
+     "en": "pass by",
+     "ko": "지나가다"
+    },
+    {
+     "en": "make a cut in ~",
+     "ko": "~을 줄이다, 삭감하다"
+    },
+    {
+     "en": "challenge",
+     "ko": "도전"
+    },
+    {
+     "en": "route",
+     "ko": "길"
+    },
+    {
+     "en": "exit",
+     "ko": "출구"
+    },
+    {
+     "en": "fail+to부정사",
+     "ko": "~하지 못하다"
+    },
+    {
+     "en": "strength",
+     "ko": "힘"
+    },
+    {
+     "en": "compete",
+     "ko": "경쟁하다"
+    },
+    {
+     "en": "improve",
+     "ko": "향상시키다"
+    },
+    {
+     "en": "work+to부정사",
+     "ko": "~하려고 노력하다"
+    },
+    {
+     "en": "achieve mastery",
+     "ko": "숙달하다"
+    },
+    {
+     "en": "key",
+     "ko": "핵심적인, 주요의"
+    },
+    {
+     "en": "useful",
+     "ko": "유용한, 도움이 되는"
+    },
+    {
+     "en": "career",
+     "ko": "경력"
+    },
+    {
+     "en": "prosperity",
+     "ko": "번영"
+    },
+    {
+     "en": "highly",
+     "ko": "매우"
+    },
+    {
+     "en": "successful",
+     "ko": "성공적인"
+    },
+    {
+     "en": "athlete",
+     "ko": "운동선수"
+    },
+    {
+     "en": "equipment",
+     "ko": "장비"
+    },
+    {
+     "en": "face",
+     "ko": "직면하다"
+    },
+    {
+     "en": "hardship",
+     "ko": "고난"
+    },
+    {
+     "en": "gain",
+     "ko": "얻다"
+    },
+    {
+     "en": "preparation",
+     "ko": "준비"
+    },
+    {
+     "en": "mental",
+     "ko": "정신적인"
+    },
+    {
+     "en": "mindset",
+     "ko": "마음가짐"
+    },
+    {
+     "en": "strategy",
+     "ko": "전략"
+    },
+    {
+     "en": "set ~ apart",
+     "ko": "~을 돋보이게 만들다; ~을 떼어두다"
+    },
+    {
+     "en": "struggle",
+     "ko": "투쟁"
+    },
+    {
+     "en": "path",
+     "ko": "길"
+    },
+    {
+     "en": "resistance",
+     "ko": "저항"
+    },
+    {
+     "en": "behavior",
+     "ko": "행동"
+    },
+    {
+     "en": "reflection",
+     "ko": "반영"
+    },
+    {
+     "en": "identity",
+     "ko": "정체성"
+    },
+    {
+     "en": "indication",
+     "ko": "표시, 조짐, 나타남"
+    },
+    {
+     "en": "either A or B",
+     "ko": "A이든 B이든"
+    },
+    {
+     "en": "consciously",
+     "ko": "의식적으로"
+    },
+    {
+     "en": "nonconsciously",
+     "ko": "무의식적으로"
+    },
+    {
+     "en": "once",
+     "ko": "일단 ~하면"
+    },
+    {
+     "en": "believe in ~",
+     "ko": "(존재·능력·인격)을 믿다"
+    },
+    {
+     "en": "particular",
+     "ko": "특정한"
+    },
+    {
+     "en": "aspect",
+     "ko": "측면"
+    },
+    {
+     "en": "be likely+to부정사",
+     "ko": "~할 가능성이 있다"
+    },
+    {
+     "en": "act",
+     "ko": "행동하다"
+    },
+    {
+     "en": "according to ~",
+     "ko": "~에 따라, ~에 따르면"
+    },
+    {
+     "en": "belief",
+     "ko": "믿음"
+    },
+    {
+     "en": "identify as ~",
+     "ko": "~라고 밝히다"
+    },
+    {
+     "en": "voter",
+     "ko": "투표자, 유권자"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 03",
+   "words": [
+    {
+     "en": "vote",
+     "ko": "투표하다"
+    },
+    {
+     "en": "simply",
+     "ko": "단순히, 단지"
+    },
+    {
+     "en": "claim",
+     "ko": "주장하다"
+    },
+    {
+     "en": "action",
+     "ko": "행동"
+    },
+    {
+     "en": "perform",
+     "ko": "수행하다"
+    },
+    {
+     "en": "accept",
+     "ko": "받아들이다"
+    },
+    {
+     "en": "convince",
+     "ko": "설득하다"
+    },
+    {
+     "en": "train",
+     "ko": "훈련하다"
+    },
+    {
+     "en": "perfectly",
+     "ko": "완벽하게"
+    },
+    {
+     "en": "match",
+     "ko": "일치하다"
+    },
+    {
+     "en": "no longer",
+     "ko": "더 이상 ~ 않다"
+    },
+    {
+     "en": "pursue",
+     "ko": "추구하다"
+    },
+    {
+     "en": "change",
+     "ko": "변화"
+    },
+    {
+     "en": "electronic waste",
+     "ko": "전자 폐기물"
+    },
+    {
+     "en": "collection",
+     "ko": "수거, 수집"
+    },
+    {
+     "en": "rate",
+     "ko": "비율"
+    },
+    {
+     "en": "rank",
+     "ko": "(등급, 순위를) 기록하다"
+    },
+    {
+     "en": "respectively",
+     "ko": "각각"
+    },
+    {
+     "en": "remain",
+     "ko": "계속 ~인 상태이다"
+    },
+    {
+     "en": "gap",
+     "ko": "격차"
+    },
+    {
+     "en": "memorable",
+     "ko": "기억할 만한, 주목할 만한, 현저한"
+    },
+    {
+     "en": "astrophysicist",
+     "ko": "천체 물리학자"
+    },
+    {
+     "en": "coin",
+     "ko": "(새로운 단어를) 만들다"
+    },
+    {
+     "en": "term",
+     "ko": "용어"
+    },
+    {
+     "en": "supernova",
+     "ko": "초신성"
+    },
+    {
+     "en": "Swiss",
+     "ko": "스위스인의, 스위스의"
+    },
+    {
+     "en": "Czech",
+     "ko": "체코인의, 체코의"
+    },
+    {
+     "en": "at the age of ~",
+     "ko": "~의 나이에"
+    },
+    {
+     "en": "look after ~",
+     "ko": "~을 돌보다"
+    },
+    {
+     "en": "childhood",
+     "ko": "어린 시절"
+    },
+    {
+     "en": "Switzerland",
+     "ko": "스위스"
+    },
+    {
+     "en": "advanced",
+     "ko": "고급의"
+    },
+    {
+     "en": "mathematics",
+     "ko": "수학"
+    },
+    {
+     "en": "physics",
+     "ko": "물리학"
+    },
+    {
+     "en": "emigrate",
+     "ko": "이주하다"
+    },
+    {
+     "en": "continue",
+     "ko": "계속하다"
+    },
+    {
+     "en": "research",
+     "ko": "연구"
+    },
+    {
+     "en": "develop",
+     "ko": "발전시키다, 개발시키다"
+    },
+    {
+     "en": "numerous",
+     "ko": "수많은"
+    },
+    {
+     "en": "theory",
+     "ko": "이론"
+    },
+    {
+     "en": "profound",
+     "ko": "심오한, 깊은, 엄청난"
+    },
+    {
+     "en": "influence",
+     "ko": "영향"
+    },
+    {
+     "en": "understanding",
+     "ko": "이해"
+    },
+    {
+     "en": "universe",
+     "ko": "우주"
+    },
+    {
+     "en": "appoint A as B",
+     "ko": "A를 B로 임명하다"
+    },
+    {
+     "en": "professor",
+     "ko": "교수"
+    },
+    {
+     "en": "astronomy",
+     "ko": "천문학"
+    },
+    {
+     "en": "jet engine",
+     "ko": "제트 엔진"
+    },
+    {
+     "en": "hold",
+     "ko": "보유하다"
+    },
+    {
+     "en": "patent",
+     "ko": "특허(권)"
+    },
+    {
+     "en": "propulsion",
+     "ko": "추진(력)"
+    },
+    {
+     "en": "gourmet",
+     "ko": "미식가의, 미식가를 위한"
+    },
+    {
+     "en": "competition",
+     "ko": "대회"
+    },
+    {
+     "en": "dust ~ off",
+     "ko": "~에서 먼지를 털다"
+    },
+    {
+     "en": "recipe",
+     "ko": "조리법, 요리법"
+    },
+    {
+     "en": "registration",
+     "ko": "등록, 신청"
+    },
+    {
+     "en": "register",
+     "ko": "등록하다, 신청하다"
+    },
+    {
+     "en": "participate in ~",
+     "ko": "~에 참가하다"
+    },
+    {
+     "en": "category",
+     "ko": "부문, 범주"
+    },
+    {
+     "en": "enter",
+     "ko": "~에 참여하다"
+    },
+    {
+     "en": "souvenir",
+     "ko": "기념품"
+    },
+    {
+     "en": "participant",
+     "ko": "참가자, 참여자"
+    },
+    {
+     "en": "location",
+     "ko": "장소"
+    },
+    {
+     "en": "detail",
+     "ko": "세부 사항"
+    },
+    {
+     "en": "participant",
+     "ko": "참가자"
+    },
+    {
+     "en": "helmet",
+     "ko": "헬멧"
+    },
+    {
+     "en": "provide",
+     "ko": "~을 제공하다"
+    },
+    {
+     "en": "for free",
+     "ko": "무료로"
+    },
+    {
+     "en": "hunter-gatherer",
+     "ko": "수렵 채집인"
+    },
+    {
+     "en": "lifestyle",
+     "ko": "생활 방식"
+    },
+    {
+     "en": "describe",
+     "ko": "묘사하다, 서술하다"
+    },
+    {
+     "en": "human being",
+     "ko": "인류, 인간"
+    },
+    {
+     "en": "recommend",
+     "ko": "~을 추천하다, ~을 권하다"
+    },
+    {
+     "en": "examination",
+     "ko": "조사"
+    },
+    {
+     "en": "suggest",
+     "ko": "~을 나타내다"
+    },
+    {
+     "en": "ancestor",
+     "ko": "조상"
+    },
+    {
+     "en": "abundant",
+     "ko": "풍부한"
+    },
+    {
+     "en": "obtainable",
+     "ko": "획득할 수 있는"
+    },
+    {
+     "en": "excessive",
+     "ko": "과도한"
+    },
+    {
+     "en": "suffer",
+     "ko": "(질병에) 걸리다, (고통을) 겪다"
+    },
+    {
+     "en": "disease",
+     "ko": "질병"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 04",
+   "words": [
+    {
+     "en": "settle in ~",
+     "ko": "~에 정착하다"
+    },
+    {
+     "en": "permanent",
+     "ko": "영구적인"
+    },
+    {
+     "en": "agriculture",
+     "ko": "농업"
+    },
+    {
+     "en": "crop",
+     "ko": "농작물"
+    },
+    {
+     "en": "domesticate",
+     "ko": "(동물을) 길들이다, 사육하다"
+    },
+    {
+     "en": "cultivate",
+     "ko": "(땅을) 경작하다"
+    },
+    {
+     "en": "take root",
+     "ko": "뿌리를 내리다"
+    },
+    {
+     "en": "immediate",
+     "ko": "즉각적인"
+    },
+    {
+     "en": "effect",
+     "ko": "영향"
+    },
+    {
+     "en": "development",
+     "ko": "발달"
+    },
+    {
+     "en": "settlement",
+     "ko": "정착지"
+    },
+    {
+     "en": "undoubtedly",
+     "ko": "의심의 여지 없이"
+    },
+    {
+     "en": "lead to ~",
+     "ko": "~로 이어지다"
+    },
+    {
+     "en": "population density",
+     "ko": "인구 밀도"
+    },
+    {
+     "en": "period",
+     "ko": "시기"
+    },
+    {
+     "en": "the New Stone Age",
+     "ko": "신석기 시대"
+    },
+    {
+     "en": "turning point",
+     "ko": "전환점"
+    },
+    {
+     "en": "growth",
+     "ko": "성장"
+    },
+    {
+     "en": "eventually",
+     "ko": "결국"
+    },
+    {
+     "en": "civilization",
+     "ko": "문명"
+    },
+    {
+     "en": "remains",
+     "ko": "유적, 유해"
+    },
+    {
+     "en": "epidemic",
+     "ko": "전염병의"
+    },
+    {
+     "en": "save",
+     "ko": "저축하다"
+    },
+    {
+     "en": "commodity",
+     "ko": "물건"
+    },
+    {
+     "en": "consumption",
+     "ko": "소비"
+    },
+    {
+     "en": "behavior",
+     "ko": "행동"
+    },
+    {
+     "en": "reveal",
+     "ko": "드러내다, 밝히다"
+    },
+    {
+     "en": "preference",
+     "ko": "선호"
+    },
+    {
+     "en": "delayed",
+     "ko": "지연된"
+    },
+    {
+     "en": "reward",
+     "ko": "보상"
+    },
+    {
+     "en": "immediate",
+     "ko": "즉각적인"
+    },
+    {
+     "en": "agent",
+     "ko": "행위자"
+    },
+    {
+     "en": "give ~ up",
+     "ko": "~을 포기하다"
+    },
+    {
+     "en": "pleasure",
+     "ko": "즐거움"
+    },
+    {
+     "en": "in exchange for ~",
+     "ko": "~의 대가로"
+    },
+    {
+     "en": "discounted",
+     "ko": "하락된"
+    },
+    {
+     "en": "non-discounted",
+     "ko": "하락되지 않은"
+    },
+    {
+     "en": "value",
+     "ko": "가치"
+    },
+    {
+     "en": "present",
+     "ko": "현재의, 선물"
+    },
+    {
+     "en": "occasion",
+     "ko": "경우, 일"
+    },
+    {
+     "en": "prematurely",
+     "ko": "조기에, 너무 이르게"
+    },
+    {
+     "en": "set ~ aside",
+     "ko": "~을 모아두다"
+    },
+    {
+     "en": "instead",
+     "ko": "대신에"
+    },
+    {
+     "en": "weakness",
+     "ko": "약함"
+    },
+    {
+     "en": "will",
+     "ko": "의지"
+    },
+    {
+     "en": "resolve",
+     "ko": "결심하다"
+    },
+    {
+     "en": "benefit",
+     "ko": "이득"
+    },
+    {
+     "en": "differently",
+     "ko": "다르게"
+    },
+    {
+     "en": "temptation",
+     "ko": "유혹"
+    },
+    {
+     "en": "envision",
+     "ko": "계획하다"
+    },
+    {
+     "en": "cost",
+     "ko": "대가"
+    },
+    {
+     "en": "interruption",
+     "ko": "방해"
+    },
+    {
+     "en": "welldocumented",
+     "ko": "잘 기록된"
+    },
+    {
+     "en": "describe",
+     "ko": "묘사하다"
+    },
+    {
+     "en": "lovely",
+     "ko": "사랑스러운"
+    },
+    {
+     "en": "knock on ~",
+     "ko": "~에 노크하다"
+    },
+    {
+     "en": "literary",
+     "ko": "문학의"
+    },
+    {
+     "en": "unexpected",
+     "ko": "뜻밖의"
+    },
+    {
+     "en": "guest",
+     "ko": "손님"
+    },
+    {
+     "en": "by coincidence",
+     "ko": "우연히"
+    },
+    {
+     "en": "untimely",
+     "ko": "부적절한 때의"
+    },
+    {
+     "en": "particularly",
+     "ko": "특히"
+    },
+    {
+     "en": "inspiration",
+     "ko": "영감"
+    },
+    {
+     "en": "unfinished",
+     "ko": "미완의"
+    },
+    {
+     "en": "sudden",
+     "ko": "갑작스러운"
+    },
+    {
+     "en": "disruption",
+     "ko": "방해"
+    },
+    {
+     "en": "have consequences for ~",
+     "ko": "~에 영향을 미치다"
+    },
+    {
+     "en": "significant",
+     "ko": "중대한"
+    },
+    {
+     "en": "professional",
+     "ko": "전문가"
+    },
+    {
+     "en": "critical",
+     "ko": "중요한"
+    },
+    {
+     "en": "role",
+     "ko": "역할"
+    },
+    {
+     "en": "control room",
+     "ko": "통제실"
+    },
+    {
+     "en": "operator",
+     "ko": "운영자"
+    },
+    {
+     "en": "stock",
+     "ko": "주식"
+    },
+    {
+     "en": "trader",
+     "ko": "거래자"
+    },
+    {
+     "en": "pilot",
+     "ko": "조종사"
+    },
+    {
+     "en": "impact",
+     "ko": "~에 영향을 주다"
+    },
+    {
+     "en": "everyday",
+     "ko": "일상의"
+    },
+    {
+     "en": "slow ~ down",
+     "ko": "~을 늦추다"
+    },
+    {
+     "en": "productivity",
+     "ko": "생산성"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 05",
+   "words": [
+    {
+     "en": "generally",
+     "ko": "일반적으로"
+    },
+    {
+     "en": "level",
+     "ko": "수준"
+    },
+    {
+     "en": "lament",
+     "ko": "슬퍼하다"
+    },
+    {
+     "en": "scientific",
+     "ko": "과학적인"
+    },
+    {
+     "en": "evidence",
+     "ko": "증거"
+    },
+    {
+     "en": "demonstrate",
+     "ko": "증명하다"
+    },
+    {
+     "en": "focus",
+     "ko": "집중하다"
+    },
+    {
+     "en": "attention",
+     "ko": "주의"
+    },
+    {
+     "en": "lead to ~",
+     "ko": "~로 이어지다"
+    },
+    {
+     "en": "reshaping",
+     "ko": "재형성, 재구조화"
+    },
+    {
+     "en": "reward ~ for …",
+     "ko": "…에 대해 ~에게 보상하다"
+    },
+    {
+     "en": "notice",
+     "ko": "알아차리다"
+    },
+    {
+     "en": "avoid+동명사",
+     "ko": "~하는 것을 피하다"
+    },
+    {
+     "en": "auditory",
+     "ko": "청각의"
+    },
+    {
+     "en": "center",
+     "ko": "중추"
+    },
+    {
+     "en": "sharp",
+     "ko": "예리한"
+    },
+    {
+     "en": "eyesight",
+     "ko": "시력"
+    },
+    {
+     "en": "visual",
+     "ko": "시각적"
+    },
+    {
+     "en": "scan",
+     "ko": "검시, 스캔"
+    },
+    {
+     "en": "dramatic",
+     "ko": "극적인"
+    },
+    {
+     "en": "growth",
+     "ko": "성장"
+    },
+    {
+     "en": "expansion",
+     "ko": "확장"
+    },
+    {
+     "en": "region",
+     "ko": "영역"
+    },
+    {
+     "en": "represent",
+     "ko": "나타내다"
+    },
+    {
+     "en": "finger",
+     "ko": "(손가락으로) 짚다"
+    },
+    {
+     "en": "string",
+     "ko": "현"
+    },
+    {
+     "en": "precisely",
+     "ko": "정확하게"
+    },
+    {
+     "en": "vital for ~",
+     "ko": "~에 필수인"
+    },
+    {
+     "en": "spatial",
+     "ko": "공간의"
+    },
+    {
+     "en": "enlarge",
+     "ko": "확대하다"
+    },
+    {
+     "en": "point",
+     "ko": "요점"
+    },
+    {
+     "en": "physical",
+     "ko": "물리적"
+    },
+    {
+     "en": "architecture",
+     "ko": "구조"
+    },
+    {
+     "en": "according to ~",
+     "ko": "~에 따라서"
+    },
+    {
+     "en": "direct",
+     "ko": "향하게 하다"
+    },
+    {
+     "en": "practice+동명사",
+     "ko": "~하는 연습을 하다"
+    },
+    {
+     "en": "cortex",
+     "ko": "(대뇌) 피질(皮質)"
+    },
+    {
+     "en": "hippocampus",
+     "ko": "(대뇌 측두엽의) 해마"
+    },
+    {
+     "en": "mind",
+     "ko": "정신"
+    },
+    {
+     "en": "evolve",
+     "ko": "진화하다"
+    },
+    {
+     "en": "possibility",
+     "ko": "가능성"
+    },
+    {
+     "en": "competition",
+     "ko": "경쟁"
+    },
+    {
+     "en": "conflict",
+     "ko": "갈등"
+    },
+    {
+     "en": "tribe",
+     "ko": "부족"
+    },
+    {
+     "en": "outthink",
+     "ko": "~을 생각에서 능가하다, ~보다 더 생각을 하다"
+    },
+    {
+     "en": "enemy",
+     "ko": "적"
+    },
+    {
+     "en": "slightly",
+     "ko": "조금"
+    },
+    {
+     "en": "possess",
+     "ko": "소유하다"
+    },
+    {
+     "en": "vital",
+     "ko": "필수적인"
+    },
+    {
+     "en": "advantage",
+     "ko": "이점, 우위"
+    },
+    {
+     "en": "predict",
+     "ko": "예측하다"
+    },
+    {
+     "en": "hostile",
+     "ko": "적대적인"
+    },
+    {
+     "en": "strike",
+     "ko": "공격하다"
+    },
+    {
+     "en": "accordingly",
+     "ko": "그에 따라"
+    },
+    {
+     "en": "significant",
+     "ko": "상당한"
+    },
+    {
+     "en": "military",
+     "ko": "군사적인"
+    },
+    {
+     "en": "weapon",
+     "ko": "무기"
+    },
+    {
+     "en": "struggle for ~",
+     "ko": "~을 위한 투쟁"
+    },
+    {
+     "en": "survival",
+     "ko": "생존"
+    },
+    {
+     "en": "decisive",
+     "ko": "결정적인"
+    },
+    {
+     "en": "mental",
+     "ko": "정신적인"
+    },
+    {
+     "en": "apply",
+     "ko": "적용하다"
+    },
+    {
+     "en": "over and over",
+     "ko": "반복해서"
+    },
+    {
+     "en": "within",
+     "ko": "~ 내에서"
+    },
+    {
+     "en": "succeeding",
+     "ko": "연속하는"
+    },
+    {
+     "en": "generation",
+     "ko": "세대"
+    },
+    {
+     "en": "opponent",
+     "ko": "상대"
+    },
+    {
+     "en": "likely+to부정사",
+     "ko": "~할 가능성이 있는"
+    },
+    {
+     "en": "succeed in ~",
+     "ko": "~에서 성공하다"
+    },
+    {
+     "en": "battle",
+     "ko": "전투"
+    },
+    {
+     "en": "pass ~ on to …",
+     "ko": "~을 …에게 전하다"
+    },
+    {
+     "en": "gene",
+     "ko": "유전자"
+    },
+    {
+     "en": "responsible for ~",
+     "ko": "~을 책임지는"
+    },
+    {
+     "en": "offspring",
+     "ko": "후손"
+    },
+    {
+     "en": "descendant",
+     "ko": "후손"
+    },
+    {
+     "en": "winner",
+     "ko": "승자"
+    },
+    {
+     "en": "hidden",
+     "ko": "숨겨진"
+    },
+    {
+     "en": "potential",
+     "ko": "잠재력"
+    },
+    {
+     "en": "instead of ~",
+     "ko": "~ 대신에"
+    },
+    {
+     "en": "brainstorming",
+     "ko": "브레인스토밍"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 06",
+   "words": [
+    {
+     "en": "be better off+-ing",
+     "ko": "~하는 것이 더 좋다"
+    },
+    {
+     "en": "shift to ~",
+     "ko": "~로 전환하다"
+    },
+    {
+     "en": "process",
+     "ko": "과정"
+    },
+    {
+     "en": "brainwriting",
+     "ko": "브레인라이팅"
+    },
+    {
+     "en": "initial",
+     "ko": "초기의"
+    },
+    {
+     "en": "solo",
+     "ko": "혼자 하는"
+    },
+    {
+     "en": "generate",
+     "ko": "생성하다"
+    },
+    {
+     "en": "separately",
+     "ko": "개별적으로"
+    },
+    {
+     "en": "pool",
+     "ko": "모으다"
+    },
+    {
+     "en": "preserve",
+     "ko": "보존하다"
+    },
+    {
+     "en": "independent",
+     "ko": "독립적인"
+    },
+    {
+     "en": "judgment",
+     "ko": "판단"
+    },
+    {
+     "en": "evaluate",
+     "ko": "평가하다"
+    },
+    {
+     "en": "on one’s own",
+     "ko": "혼자 힘으로"
+    },
+    {
+     "en": "come together",
+     "ko": "모이다"
+    },
+    {
+     "en": "refine",
+     "ko": "다듬다"
+    },
+    {
+     "en": "promising",
+     "ko": "유망한"
+    },
+    {
+     "en": "option",
+     "ko": "선택사항"
+    },
+    {
+     "en": "assess",
+     "ko": "평가하다"
+    },
+    {
+     "en": "individually",
+     "ko": "개별적으로"
+    },
+    {
+     "en": "elaborate",
+     "ko": "잘 다듬다"
+    },
+    {
+     "en": "advance",
+     "ko": "진전시키다"
+    },
+    {
+     "en": "attention",
+     "ko": "주목"
+    },
+    {
+     "en": "otherwise",
+     "ko": "그렇지 않으면"
+    },
+    {
+     "en": "make sure that+완전한 절",
+     "ko": "~함을 확실히 하다"
+    },
+    {
+     "en": "voice",
+     "ko": "의견"
+    },
+    {
+     "en": "conversation",
+     "ko": "대화"
+    },
+    {
+     "en": "especially",
+     "ko": "특히"
+    },
+    {
+     "en": "effective",
+     "ko": "효과적인"
+    },
+    {
+     "en": "struggle+to부정사",
+     "ko": "~하느라 고생하다"
+    },
+    {
+     "en": "achieve",
+     "ko": "성취하다"
+    },
+    {
+     "en": "collective intelligence",
+     "ko": "집단 지성"
+    },
+    {
+     "en": "anonymously",
+     "ko": "익명으로"
+    },
+    {
+     "en": "surface",
+     "ko": "드러내다"
+    },
+    {
+     "en": "employee",
+     "ko": "직원"
+    },
+    {
+     "en": "agency",
+     "ko": "주체"
+    },
+    {
+     "en": "be in control",
+     "ko": "통제하다"
+    },
+    {
+     "en": "genuine",
+     "ko": "진정한"
+    },
+    {
+     "en": "decisionmaking",
+     "ko": "의사결정의"
+    },
+    {
+     "en": "authority",
+     "ko": "권한"
+    },
+    {
+     "en": "focus",
+     "ko": "집중"
+    },
+    {
+     "en": "manufacturing",
+     "ko": "제조업의"
+    },
+    {
+     "en": "plant",
+     "ko": "공장"
+    },
+    {
+     "en": "for instance",
+     "ko": "예를 들어"
+    },
+    {
+     "en": "carefully",
+     "ko": "신중하게"
+    },
+    {
+     "en": "examine",
+     "ko": "조사하다"
+    },
+    {
+     "en": "assemblyline",
+     "ko": "조립 라인의"
+    },
+    {
+     "en": "empower",
+     "ko": "권한을 주다"
+    },
+    {
+     "en": "make a decision",
+     "ko": "결정하다"
+    },
+    {
+     "en": "schedule",
+     "ko": "일정"
+    },
+    {
+     "en": "work environment",
+     "ko": "작업 환경"
+    },
+    {
+     "en": "design",
+     "ko": "디자인하다"
+    },
+    {
+     "en": "uniform",
+     "ko": "유니폼"
+    },
+    {
+     "en": "pay scale",
+     "ko": "임금 규모"
+    },
+    {
+     "en": "within",
+     "ko": "~ 이내에"
+    },
+    {
+     "en": "productivity",
+     "ko": "생산성"
+    },
+    {
+     "en": "with+명사(구)+현재분사",
+     "ko": "~가 …하면서"
+    },
+    {
+     "en": "take a break",
+     "ko": "휴식을 취하다"
+    },
+    {
+     "en": "make a mistake",
+     "ko": "실수를 하다"
+    },
+    {
+     "en": "improve",
+     "ko": "향상시키다"
+    },
+    {
+     "en": "selfdiscipline",
+     "ko": "자기 통제력"
+    },
+    {
+     "en": "radically",
+     "ko": "급격하게"
+    },
+    {
+     "en": "shift",
+     "ko": "(근무) 교대"
+    },
+    {
+     "en": "shift",
+     "ko": "전환시키다; 전환하다"
+    },
+    {
+     "en": "core",
+     "ko": "핵심의"
+    },
+    {
+     "en": "archiving",
+     "ko": "자료저장"
+    },
+    {
+     "en": "assume",
+     "ko": "추측하다, 당연시하다"
+    },
+    {
+     "en": "impact on ~",
+     "ko": "~에 대한 영향"
+    },
+    {
+     "en": "negative",
+     "ko": "부정적인"
+    },
+    {
+     "en": "threaten",
+     "ko": "위협하다"
+    },
+    {
+     "en": "harm",
+     "ko": "피해"
+    },
+    {
+     "en": "hazardous",
+     "ko": "위험한"
+    },
+    {
+     "en": "decade",
+     "ko": "십 년"
+    },
+    {
+     "en": "used+to부정사",
+     "ko": "~했다(지금은 아니다)"
+    },
+    {
+     "en": "waste",
+     "ko": "폐기물"
+    },
+    {
+     "en": "document",
+     "ko": "문서"
+    },
+    {
+     "en": "paper based",
+     "ko": "종이 기반의"
+    },
+    {
+     "en": "workplace",
+     "ko": "직장"
+    },
+    {
+     "en": "invoice",
+     "ko": "운송장"
+    },
+    {
+     "en": "promising",
+     "ko": "유망한"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 07",
+   "words": [
+    {
+     "en": "electricity",
+     "ko": "전기"
+    },
+    {
+     "en": "neglect",
+     "ko": "간과하다"
+    },
+    {
+     "en": "recent",
+     "ko": "최근의"
+    },
+    {
+     "en": "declare",
+     "ko": "발표하다"
+    },
+    {
+     "en": "data center",
+     "ko": "데이터 센터"
+    },
+    {
+     "en": "source",
+     "ko": "원천"
+    },
+    {
+     "en": "fossil fuel",
+     "ko": "화석연료"
+    },
+    {
+     "en": "cloud",
+     "ko": "(온라인) 클라우드"
+    },
+    {
+     "en": "carbon",
+     "ko": "탄소"
+    },
+    {
+     "en": "emission",
+     "ko": "배출"
+    },
+    {
+     "en": "green",
+     "ko": "녹색의, 친환경적인"
+    },
+    {
+     "en": "gray",
+     "ko": "잿빛의, 암울한"
+    },
+    {
+     "en": "carbon footprint",
+     "ko": "탄소 발자국"
+    },
+    {
+     "en": "via",
+     "ko": "~을 통해"
+    },
+    {
+     "en": "as much as ~",
+     "ko": "~만큼 많은"
+    },
+    {
+     "en": "attachment",
+     "ko": "첨부파일"
+    },
+    {
+     "en": "arise",
+     "ko": "발생하다, 생기다"
+    },
+    {
+     "en": "exotic",
+     "ko": "외래의"
+    },
+    {
+     "en": "species",
+     "ko": "종"
+    },
+    {
+     "en": "introduce",
+     "ko": "도입하다, 유입하다"
+    },
+    {
+     "en": "ecosystem",
+     "ko": "생태계"
+    },
+    {
+     "en": "squirrel",
+     "ko": "다람쥐"
+    },
+    {
+     "en": "compete for ~",
+     "ko": "~을 위해 경쟁하다"
+    },
+    {
+     "en": "habitat",
+     "ko": "서식지"
+    },
+    {
+     "en": "put ~ under pressure",
+     "ko": "~을 압박하다"
+    },
+    {
+     "en": "native",
+     "ko": "토종의"
+    },
+    {
+     "en": "population",
+     "ko": "개체군"
+    },
+    {
+     "en": "adapt",
+     "ko": "조정하다, 맞추다"
+    },
+    {
+     "en": "diet",
+     "ko": "먹이, 사료, 음식(물)"
+    },
+    {
+     "en": "green",
+     "ko": "덜 익은"
+    },
+    {
+     "en": "digest",
+     "ko": "소화하다"
+    },
+    {
+     "en": "mature",
+     "ko": "익은"
+    },
+    {
+     "en": "destroy",
+     "ko": "파괴하다"
+    },
+    {
+     "en": "supply",
+     "ko": "공급"
+    },
+    {
+     "en": "bite",
+     "ko": "한 입"
+    },
+    {
+     "en": "densely",
+     "ko": "밀집해서"
+    },
+    {
+     "en": "varied",
+     "ko": "다양한, 다채로운"
+    },
+    {
+     "en": "woodland",
+     "ko": "삼림 (지대)"
+    },
+    {
+     "en": "survive",
+     "ko": "생존하다"
+    },
+    {
+     "en": "come close to ~",
+     "ko": "거의 ~하게 되다"
+    },
+    {
+     "en": "extinction",
+     "ko": "멸종"
+    },
+    {
+     "en": "edge",
+     "ko": "우위"
+    },
+    {
+     "en": "acorn",
+     "ko": "도토리"
+    },
+    {
+     "en": "crop",
+     "ko": "농작물"
+    },
+    {
+     "en": "hunter-gatherer",
+     "ko": "수렵 채집인"
+    },
+    {
+     "en": "typically",
+     "ko": "전형적으로"
+    },
+    {
+     "en": "frequently",
+     "ko": "빈번하게"
+    },
+    {
+     "en": "possession",
+     "ko": "소유물"
+    },
+    {
+     "en": "in particular",
+     "ko": "특히"
+    },
+    {
+     "en": "space",
+     "ko": "간격을 두다"
+    },
+    {
+     "en": "birth",
+     "ko": "출산"
+    },
+    {
+     "en": "at a time",
+     "ko": "한 번에"
+    },
+    {
+     "en": "year after year",
+     "ko": "매년, 해마다"
+    },
+    {
+     "en": "transport",
+     "ko": "이동시키다"
+    },
+    {
+     "en": "distance",
+     "ko": "거리"
+    },
+    {
+     "en": "settle down",
+     "ko": "정착하다"
+    },
+    {
+     "en": "shorten",
+     "ko": "단축하다, 줄이다"
+    },
+    {
+     "en": "interval",
+     "ko": "간격"
+    },
+    {
+     "en": "in turn",
+     "ko": "그 결과"
+    },
+    {
+     "en": "result in ~",
+     "ko": "~을 야기하다"
+    },
+    {
+     "en": "rapid",
+     "ko": "급격한"
+    },
+    {
+     "en": "population",
+     "ko": "인구"
+    },
+    {
+     "en": "growth",
+     "ko": "증가, 성장"
+    },
+    {
+     "en": "advantage",
+     "ko": "이점, 유리한 점"
+    },
+    {
+     "en": "agricultural",
+     "ko": "농업의"
+    },
+    {
+     "en": "require",
+     "ko": "필요로 하다"
+    },
+    {
+     "en": "labor",
+     "ko": "노동력"
+    },
+    {
+     "en": "counterpart",
+     "ko": "(대응 관계에 있는) 상대"
+    },
+    {
+     "en": "childhood",
+     "ko": "유년기"
+    },
+    {
+     "en": "rely on ~",
+     "ko": "의존하다"
+    },
+    {
+     "en": "flexible",
+     "ko": "유연한"
+    },
+    {
+     "en": "migratory",
+     "ko": "이동하는"
+    },
+    {
+     "en": "migrate",
+     "ko": "이동하다"
+    },
+    {
+     "en": "instruction",
+     "ko": "지침"
+    },
+    {
+     "en": "inefficient",
+     "ko": "비효율적인"
+    },
+    {
+     "en": "adapt",
+     "ko": "적응하다"
+    },
+    {
+     "en": "dry up",
+     "ko": "마르다"
+    },
+    {
+     "en": "farmland",
+     "ko": "농지"
+    },
+    {
+     "en": "breeding ground",
+     "ko": "번식지"
+    },
+    {
+     "en": "by comparison",
+     "ko": "이에 비해"
+    }
+   ]
+  },
+  {
+   "title": "24년 고1 6월 모의고사 08",
+   "words": [
+    {
+     "en": "tend+to부정사",
+     "ko": "~하는 경향이 있다"
+    },
+    {
+     "en": "efficient",
+     "ko": "효율적인"
+    },
+    {
+     "en": "facilitate",
+     "ko": "촉진하다"
+    },
+    {
+     "en": "pass ~ on",
+     "ko": "전달하다"
+    },
+    {
+     "en": "evolve",
+     "ko": "진화하다"
+    },
+    {
+     "en": "gene",
+     "ko": "유전자"
+    },
+    {
+     "en": "flexibility",
+     "ko": "유연성"
+    },
+    {
+     "en": "scholar",
+     "ko": "학자"
+    },
+    {
+     "en": "standard",
+     "ko": "표준"
+    },
+    {
+     "en": "organize",
+     "ko": "정리하다"
+    },
+    {
+     "en": "present",
+     "ko": "제시하다"
+    },
+    {
+     "en": "preserve",
+     "ko": "보존하다"
+    },
+    {
+     "en": "neglect",
+     "ko": "무시하다"
+    },
+    {
+     "en": "for the most part",
+     "ko": "대부분의 경우"
+    },
+    {
+     "en": "otherwise",
+     "ko": "그렇지 않으면"
+    },
+    {
+     "en": "valuable",
+     "ko": "귀중한"
+    },
+    {
+     "en": "resource",
+     "ko": "자원"
+    },
+    {
+     "en": "useless",
+     "ko": "무용한"
+    },
+    {
+     "en": "blind",
+     "ko": "눈이 먼"
+    },
+    {
+     "en": "vision",
+     "ko": "시력"
+    },
+    {
+     "en": "distinguish",
+     "ko": "구별하다"
+    },
+    {
+     "en": "commercial",
+     "ko": "상업의"
+    },
+    {
+     "en": "significant",
+     "ko": "상당한"
+    },
+    {
+     "en": "progress",
+     "ko": "진전"
+    },
+    {
+     "en": "meet",
+     "ko": "충족시키다"
+    },
+    {
+     "en": "fail+to부정사",
+     "ko": "~하지 못하다"
+    },
+    {
+     "en": "take ~ into account",
+     "ko": "~을 고려하다"
+    },
+    {
+     "en": "embrace",
+     "ko": "받아들이다"
+    },
+    {
+     "en": "ensure",
+     "ko": "확실하게 하다"
+    },
+    {
+     "en": "serve",
+     "ko": "충족시키다"
+    },
+    {
+     "en": "to an extent",
+     "ko": "어느 정도"
+    },
+    {
+     "en": "seek",
+     "ko": "추구하다"
+    },
+    {
+     "en": "spicy",
+     "ko": "매운"
+    },
+    {
+     "en": "step into ~",
+     "ko": "~에 들어가다"
+    },
+    {
+     "en": "threat",
+     "ko": "위협"
+    },
+    {
+     "en": "perceive",
+     "ko": "인식하다"
+    },
+    {
+     "en": "stimulus",
+     "ko": "자극"
+    },
+    {
+     "en": "ultimately",
+     "ko": "궁극적으로"
+    },
+    {
+     "en": "nonthreatening",
+     "ko": "위협적이지 않은"
+    },
+    {
+     "en": "violate",
+     "ko": "위반하다"
+    },
+    {
+     "en": "norm",
+     "ko": "규범"
+    },
+    {
+     "en": "context",
+     "ko": "상황"
+    },
+    {
+     "en": "survival",
+     "ko": "생존"
+    },
+    {
+     "en": "reward",
+     "ko": "보상"
+    },
+    {
+     "en": "suffering",
+     "ko": "고통"
+    },
+    {
+     "en": "punishment",
+     "ko": "처벌"
+    },
+    {
+     "en": "mastery",
+     "ko": "숙달"
+    },
+    {
+     "en": "active",
+     "ko": "활성의"
+    },
+    {
+     "en": "ingredient",
+     "ko": "성분"
+    },
+    {
+     "en": "stimulate",
+     "ko": "자극하다"
+    },
+    {
+     "en": "receptor",
+     "ko": "수용체"
+    },
+    {
+     "en": "activate",
+     "ko": "활성화시키다"
+    },
+    {
+     "en": "tissue",
+     "ko": "(세포) 조직"
+    },
+    {
+     "en": "fire ~ off",
+     "ko": "~을 보내다"
+    },
+    {
+     "en": "derive ~ from ...",
+     "ko": "...에서 ~을 얻다"
+    },
+    {
+     "en": "exposure",
+     "ko": "노출"
+    },
+    {
+     "en": "uniquely",
+     "ko": "독특하게"
+    },
+    {
+     "en": "train",
+     "ko": "훈련시키다"
+    },
+    {
+     "en": "preference",
+     "ko": "선호"
+    },
+    {
+     "en": "selfharm",
+     "ko": "스스로에게 해를 가하다"
+    },
+    {
+     "en": "pleasurable",
+     "ko": "즐거운"
+    },
+    {
+     "en": "alongside",
+     "ko": "~와 나란히"
+    },
+    {
+     "en": "experienced",
+     "ko": "노련한"
+    },
+    {
+     "en": "flight",
+     "ko": "비행"
+    },
+    {
+     "en": "instructor",
+     "ko": "교관"
+    },
+    {
+     "en": "wonder",
+     "ko": "경이로움"
+    },
+    {
+     "en": "appreciation",
+     "ko": "감탄"
+    },
+    {
+     "en": "meanwhile",
+     "ko": "한편"
+    },
+    {
+     "en": "patiently",
+     "ko": "참을성 있게"
+    },
+    {
+     "en": "exercise",
+     "ko": "연습"
+    },
+    {
+     "en": "go out",
+     "ko": "꺼지다"
+    },
+    {
+     "en": "completely",
+     "ko": "완전히"
+    },
+    {
+     "en": "indication",
+     "ko": "표시"
+    },
+    {
+     "en": "instrument",
+     "ko": "도구"
+    },
+    {
+     "en": "panic",
+     "ko": "당황하다"
+    },
+    {
+     "en": "encourage",
+     "ko": "용기를 주다"
+    },
+    {
+     "en": "aircraft",
+     "ko": "비행기"
+    },
+    {
+     "en": "surface",
+     "ko": "표면"
+    },
+    {
+     "en": "in relief",
+     "ko": "안도하며"
+    },
+    {
+     "en": "turbulence",
+     "ko": "난(亂)기류"
+    }
+   ]
+  }
+ ]
+}
