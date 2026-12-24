@@ -1,5 +1,5 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224232151';
+import { createStore, teacherEmail } from './store.js?v=20261224232355';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
@@ -1096,8 +1096,8 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaperEB';font-weight:100 900;font-
 .paper .ans-tag{color:#c00;font-size:12pt}
 .paper .mbrand{display:flex;align-items:center;gap:8px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper .mbrand .mlogo{width:10mm;height:10mm;border-radius:2.6mm;background:linear-gradient(140deg,#1f9a89 0%,#0f6b61 55%,#0a4a44 100%);display:flex}.paper .mbrand .mlogo i{flex:1;display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:15pt;line-height:1;letter-spacing:0}
-.paper .mbrand .acad{font-size:13pt;font-weight:900;letter-spacing:1px;color:#0f4f49;line-height:1.1;white-space:nowrap}
-.paper .mbrand .acad small{display:flex;align-items:center;gap:1.4mm;font-family:Georgia,'Times New Roman',serif;font-size:6.8pt;letter-spacing:2.6px;color:#0f6b61;font-weight:700;line-height:1;margin-top:.9mm}
+.paper .mbrand .acad{display:flex;flex-direction:column;align-items:center;font-family:'Pretendard','Noto Sans KR',sans-serif;font-size:13pt;font-weight:800;letter-spacing:.6px;color:#0f4f49;line-height:1.1;white-space:nowrap}
+.paper .mbrand .acad small{display:block;text-align:center;font-family:'Pretendard','Noto Sans KR',sans-serif;font-size:6.8pt;letter-spacing:2.8px;margin-right:-2.8px;color:#0f6b61;font-weight:600;line-height:1;margin-top:1mm}
 .paper header.top{position:relative;align-items:center;flex-wrap:nowrap;gap:14px;border-bottom:.6mm solid #0f6b61;padding-bottom:5mm;margin-bottom:7mm}
 .paper header.top .ttl{flex:1;min-width:0;text-align:center}.paper header.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .paper .grid{display:grid;column-gap:16px;row-gap:10px}.paper .c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .c3{grid-template-columns:repeat(3,minmax(0,1fr))}.paper .c4{grid-template-columns:repeat(4,minmax(0,1fr));font-size:10pt}.paper .c1{grid-template-columns:1fr;row-gap:14px}
