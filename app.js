@@ -779,11 +779,21 @@ function rangeTitle(sets) {
   if (ma && mb && ma[1].trim().toLowerCase() === mb[1].trim().toLowerCase()) return `${a} ~ ${mb[2]}`;
   return `${a} ~ ${b}`;
 }
+// 시험지·테스트 제목: 목록 이름에 연도가 있으면 '2024년 고1 6월 01'처럼 줄여요
+function sheetTitle(book, sets) {
+  const cat = book && D.cats.find(c => c.id === book.categoryId), ym = cat && cat.name.match(/(\d{2,4})\s*년/);
+  const nums = sets.map(x => (String(x.title).match(/(\d+)\s*$/) || [])[1]);
+  if (book && ym && sets.length && nums.every(Boolean)) {
+    const year = ym[1].length === 2 ? '20' + ym[1] : ym[1];
+    return `${year}년 ${bkName(book)} ${nums.length === 1 ? nums[0] : `${nums[0]} ~ ${nums[nums.length - 1]}`}`;
+  }
+  return `${book ? bkName(book) + ' ' : ''}${sets.length ? rangeTitle(sets) : ''}`.trim();
+}
 function mixSet() {
   const q = S.quiz, book = bookOf(q.bookId);
   const sets = setsOfBook(q.bookId).filter(x => q.sel.includes(x.id));
   const range = sets.length ? rangeTitle(sets) : '';
-  return { id: '__mix', bookId: q.bookId, type: q.kind, title: `${book ? bkName(book) + ' ' : ''}${range}`.trim(),
+  return { id: '__mix', bookId: q.bookId, type: q.kind, title: sheetTitle(book, sets) || range,
     words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
 }
 function startStudy(mode, mix) {
@@ -930,7 +940,7 @@ function makePaper(set, mix) {
   const n = sentence ? Math.min(+S.opt.scount, ws.length) : S.opt.count === 'all' ? ws.length : Math.min(+S.opt.count, ws.length);
   const book = bookOf(set.bookId);
   const items = shuffle(ws).slice(0, n).map(w => (sentence ? { ...w, scr: scrambleGroups(w) } : w));
-  return { setId: set.id, mix: !!mix, back: mix ? 'quiz' : 'detail', sentence, title: mix ? set.title : `${book ? bkName(book) + ' ' : ''}${set.title}`, items, dir: S.opt.dir, cols: sentence ? (+S.opt.sshape || 1) : (+S.opt.shape || 2) };
+  return { setId: set.id, mix: !!mix, back: mix ? 'quiz' : 'detail', sentence, title: mix ? set.title : sheetTitle(book, [set]), items, dir: S.opt.dir, cols: sentence ? (+S.opt.sshape || 1) : (+S.opt.shape || 2) };
 }
 
 // 문장 시험지: 문제마다 실제 높이를 재서
@@ -1245,7 +1255,7 @@ function ctSource() {
   if (!sets.length) return null;
   const book = bookOf(sets[0].bookId);
   const range = rangeTitle(sets);
-  return { id: '__ct', bookId: sets[0].bookId, type: ct.kind, title: `${book ? bkName(book) + ' ' : ''}${range}`.trim(), words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
+  return { id: '__ct', bookId: sets[0].bookId, type: ct.kind, title: sheetTitle(book, sets) || range, words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
 }
 function classTestView() {
   const ct = S.ct, c = D.classes.find(x => x.id === ct.classId), o = S.opt, sen = ct.kind === 'sentence';
