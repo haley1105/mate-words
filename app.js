@@ -333,7 +333,7 @@ function render() {
 function renderInner() {
   const app = $app();
   if (!store.user) { app.innerHTML = `<div class="wrap"><div class="brand login-brand"><div class="logo">MATE WORDS</div></div>${loginView()}</div>`; afterRender(); return; }
-  app.innerHTML = `<div class="wrap">${brand()}<div class="layout ${!isTeacher() && S.view === 'sets' ? 'no-mid' : ''}">${side()}${middle()}<main class="panel" aria-live="polite">${panel()}</main></div></div>`;
+  app.innerHTML = `<div class="wrap">${brand()}<div class="layout ${!isTeacher() && S.view === 'sets' ? 'no-mid' : ''}">${side()}${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div></div>`;
   afterRender();
 }
 // 미리보기: A4 시험지 전체가 화면 폭 안에 들어오도록 축소해서 보여 줘요
@@ -485,6 +485,43 @@ function middle() {
   ${!cats.length ? `<div class="empty-books" style="background:#fff;border-radius:14px;padding:18px">${isTeacher() ? '분류가 없어요' : '아직 배정된 세트가 없어요'}</div>` : ''}
   ${isTeacher() ? '<button class="linkbtn edit-toggle" data-a="edit-toggle">목록 편집</button>' : ''}
   </nav>`;
+}
+
+/* ───────── Claude가 GitHub에 올린 세트 가져오기 ─────────
+   imports/index.json 에 적힌 파일을 읽어, 아직 없는 세트만 선생님이 버튼 한 번으로 넣어요. */
+async function checkImports() {
+  try {
+    const r = await fetch('imports/index.json', { cache: 'no-store' }); if (!r.ok) return;
+    const list = await r.json(), skip = JSON.parse(localStorage.getItem('mate-words-import-skip') || '[]');
+    S.imports = (Array.isArray(list) ? list : []).filter(it => it && it.id && !skip.includes(it.id) && !D.sets.some(x => x.importId === it.id));
+    render();
+  } catch { /* 가져올 파일이 없으면 조용히 넘어가요 */ }
+}
+function importBanner() {
+  if (!isTeacher() || !S.imports || !S.imports.length) return '';
+  const it = S.imports[0];
+  return `<div class="import-bar"><div><b>새 세트가 올라왔어요</b> · ${esc(it.title || it.id)}${it.count ? ` <span class="muted">(세트 ${it.count}개)</span>` : ''}${S.imports.length > 1 ? ` <span class="muted">외 ${S.imports.length - 1}건</span>` : ''}</div>
+    <div class="row" style="gap:6px"><button class="small-btn primary-sm" data-a="import-run" data-id="${esc(it.id)}">가져오기</button><button class="small-btn" data-a="import-skip" data-id="${esc(it.id)}">넣지 않기</button></div></div>`;
+}
+async function runImport(id) {
+  const meta = S.imports.find(x => x.id === id); if (!meta) return;
+  const r = await fetch(meta.file, { cache: 'no-store' }); if (!r.ok) throw new Error('세트 파일을 불러오지 못했어요');
+  const pack = await r.json();
+  const norm = x => String(x || '').replace(/\s+/g, '');
+  let cat = D.cats.find(c => norm(c.name) === norm(pack.category)) || (pack.categoryAlt || []).map(a => D.cats.find(c => norm(c.name) === norm(a))).find(Boolean);
+  if (!cat) { const doc = { name: pack.category, order: D.cats.length }; cat = { id: await store.add('categories', doc), ...doc }; D.cats.push(cat); }
+  let bk = D.books.find(b => b.categoryId === cat.id && norm(b.name) === norm(pack.book) && norm(b.group) === norm(pack.group));
+  if (!bk) { const doc = { categoryId: cat.id, name: pack.book, group: pack.group || '', order: booksOfCat(cat.id).length }; bk = { id: await store.add('books', doc), ...doc }; D.books.push(bk); D.books.sort(byOrder); }
+  let order = setsOfBook(bk.id).length;
+  for (const st of pack.sets) {
+    const data = { bookId: bk.id, title: st.title, words: st.words, type: pack.type === 'sentence' ? 'sentence' : 'word', classIds: [], order: order++, createdAt: Date.now(), importId: pack.id };
+    D.sets.push({ id: await store.add('sets', data), ...data });
+  }
+  D.sets.sort(byOrder);
+  S.imports = S.imports.filter(x => x.id !== id);
+  S.view = 'sets'; S.screen = 'list'; S.setId = null; S.bookId = bk.id; S.open = { [cat.id]: true };
+  if (bk.group) S.openGrp = { [cat.id + '|' + bk.group]: true };
+  toast(`세트 ${pack.sets.length}개를 넣었어요`); render();
 }
 
 function panel() {
@@ -1501,6 +1538,10 @@ async function act(a, ds) {
     case 'toggle-grp': { S.openGrp = S.openGrp || {}; const k = ds.id, cur = S.openGrp[k] !== undefined ? S.openGrp[k] : D.books.some(b => b.id === S.bookId && (b.categoryId + '|' + b.group) === k); const open = !cur; S.openGrp = { [k]: open }; return render(); } // 한 번에 한 묶음만 펼쳐요
     case 'edit-cat-toggle': S.editOpen = S.editOpen || {}; S.editOpen[ds.id] = !S.editOpen[ds.id]; return render();
     case 'edit-grp-toggle': S.editGrp = S.editGrp || {}; S.editGrp[ds.id] = !S.editGrp[ds.id]; return render();
+    case 'import-run': return guarded(() => runImport(ds.id));
+    case 'import-skip': { if (!await sure('이 세트를 넣지 않을까요? 이 컴퓨터에서는 다시 묻지 않아요.')) return;
+      try { const k = 'mate-words-import-skip', a = JSON.parse(localStorage.getItem(k) || '[]'); a.push(ds.id); localStorage.setItem(k, JSON.stringify(a)); } catch {}
+      S.imports = S.imports.filter(x => x.id !== ds.id); return render(); }
     case 'teacher-pw-toggle': S.teacherPw = !S.teacherPw; S.loginErr = ''; return render();
     case 'login-google': S.loginErr = '';
       return guarded(async () => { try { await store.loginTeacherGoogle(); } catch (e) { S.loginErr = e.message; render(); } });
@@ -1910,6 +1951,7 @@ document.addEventListener('input', e => {
     else { cats.forEach(c => (S.open[c.id] = true)); const b = cats[0] && visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; }
     S.classId = D.classes[0] ? D.classes[0].id : null;
     restoreSnap();
+    if (isTeacher()) checkImports();
     if (!isTeacher() && S.view === 'tests' && !D.tests.length) { S.view = 'sets'; S.screen = 'list'; S.study = null; }
     render();
   });
