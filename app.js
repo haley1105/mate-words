@@ -948,6 +948,38 @@ function makePaper(set, mix) {
 //  - 문제가 쪽 사이에서 잘리지 않게 나누고
 //  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
 //  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
+function wordLayout(pp, cell, head1, headN, ans = false) {
+  const key = `w1${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
+  pp._layouts = pp._layouts || {};
+  if (pp._layouts[key]) return pp._layouts[key];
+  const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 34, cols = pp.cols;
+  const box = document.createElement('div');
+  box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
+  box.innerHTML = `<section class="sheet page wpage" style="height:auto">${head1(ans)}<div class="grid c${cols}" style="row-gap:0">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></section>
+    <section class="sheet page wpage" style="height:auto">${headN(ans, 1)}</section>`;
+  document.body.appendChild(box);
+  const secs = box.querySelectorAll('section'), cs = getComputedStyle(secs[0]);
+  const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const hh = h => h.getBoundingClientRect().height + (parseFloat(getComputedStyle(h).marginBottom) || 0) + 2;
+  const head = [hh(secs[0].querySelector('header')), hh(secs[1].querySelector('header'))];
+  const cells = [...secs[0].querySelectorAll('.cell')].map(e => e.getBoundingClientRect().height || 30);
+  box.remove();
+  const rows = []; for (let i = 0; i < cells.length; i += cols) rows.push({ items: Array.from({ length: Math.min(cols, cells.length - i) }, (_, k) => i + k), h: Math.max(...cells.slice(i, i + cols)) });
+  const avail = pi => PAGE_H - padV - (pi === 0 ? head[0] : head[1]) - 4;
+  const pages = []; let cur = [], used = 0;
+  for (const r of rows) {
+    const need = used + (cur.length ? MIN_GAP : 0) + r.h;
+    if (cur.length && need > avail(pages.length)) { pages.push(cur); cur = []; used = 0; }
+    used += (cur.length ? MIN_GAP : 0) + r.h; cur.push(r);
+  }
+  if (cur.length) pages.push(cur);
+  // 쪽마다 남는 여백을 줄 사이에 똑같이 나눠 아래까지 채워요 (마지막 쪽은 앞쪽과 비슷한 간격으로)
+  const gaps = pages.map((pg, pi) => { const h = pg.reduce((t, r) => t + r.h, 0); return pg.length > 1 ? Math.max(MIN_GAP, Math.min(MAX_GAP, (avail(pi) - h) / (pg.length - 1))) : MAX_GAP; });
+  const full = gaps.slice(0, -1), g = full.length ? full.reduce((t, x) => t + x, 0) / full.length : MAX_GAP;
+  const out = pages.map((pg, pi) => ({ items: pg.flatMap(r => r.items), gap: pi < pages.length - 1 ? gaps[pi] : Math.min(g, gaps[pi]) }));
+  pp._layouts[key] = out;
+  return out;
+}
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
   const key = `v12${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
@@ -1015,8 +1047,12 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
       <div class="cols c${pp.cols}">${pg.cols.map(c => `<div class="col" style="gap:${c.gap.toFixed(1)}px">${c.items.map(i => cell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
     return `${want(false) ? pages(false) : ''}${want(true) ? pages(true) : ''}`;
   }
-  const sheet = ans => `<div class="grid c${pp.cols}">${pp.items.map((w, i) => `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> <span class="${enCls}">${q(w)}</span></div><div class="line">${ans ? a(w) : ''}</div></div>`).join('')}</div>`;
-  return `${want(false) ? `<section class="sheet">${head(false)}${sheet(false)}</section>` : ''}${want(true) ? `<section class="sheet answers">${head(true)}${sheet(true)}</section>` : ''}`;
+  const wcell = (i, ans) => { const w = pp.items[i]; return `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> <span class="${enCls}">${q(w)}</span></div><div class="line">${ans ? a(w) : ''}</div></div>`; };
+  const headW = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div><div class="who">${pi + 1}쪽</div></header>`;
+  // 줄(행)이 쪽 사이에서 잘리지 않게 나누고, 쪽마다 남는 여백을 줄 사이에 똑같이 나눠요
+  const wpages = ans => wordLayout(pp, wcell, head, headW, ans).map((pg, pi) => `<section class="sheet page wpage${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headW(ans, pi)}
+      <div class="grid c${pp.cols}" style="row-gap:${pg.gap.toFixed(1)}px">${pg.items.map(i => wcell(i, ans)).join('')}</div></section>`).join('');
+  return `${want(false) ? wpages(false) : ''}${want(true) ? wpages(true) : ''}`;
 }
 const PAPER_FONT = `'NSRPaper','NanumSquareRound','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
 const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2')}
@@ -1040,7 +1076,7 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-displa
 .paper .grid{display:grid;column-gap:16px;row-gap:10px}.paper .c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .c3{grid-template-columns:repeat(3,minmax(0,1fr))}.paper .c4{grid-template-columns:repeat(4,minmax(0,1fr));font-size:10pt}.paper .c1{grid-template-columns:1fr;row-gap:14px}
 .paper .sheet{padding:12mm 9mm}
 .paper .sheet.sen{padding:8mm 9mm;font-size:9.5pt}
-.paper .sheet.sen.page{width:210mm;max-width:none;height:297mm;display:flex;flex-direction:column;overflow:hidden}
+.paper .sheet.sen.page,.paper .sheet.wpage{width:210mm;max-width:none;height:297mm;display:flex;flex-direction:column;overflow:hidden}.paper .wpage .grid{align-content:start}.paper .wpage .cell{break-inside:avoid}
 .paper .sen .cols{flex:1;display:grid;column-gap:18px;align-items:start;min-height:0}.paper .sen .cols.c1{grid-template-columns:1fr}.paper .sen .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .paper .sen .col{display:flex;flex-direction:column;min-width:0}
 .paper .prow{display:grid;column-gap:18px;align-items:start}.paper .prow.c1{grid-template-columns:1fr}.paper .prow.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1053,7 +1089,7 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-displa
 .paper .wl{border-bottom:1px solid #999;height:19px;line-height:19px;padding-top:1px;font-family:${PAPER_FONT};font-size:9.5pt;color:#1a3bb0;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .paper .cell{break-inside:avoid}.paper .qq{word-break:keep-all}.paper .n{color:#555;font-size:9pt}.paper .en{font-family:${PAPER_FONT};font-weight:800}
 .paper .line{border-bottom:1px solid #999;min-height:22px;margin-top:4px;color:#1a3bb0;font-weight:700;word-break:keep-all}
-.paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page{height:296.8mm;min-height:0}
+.paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page,.paper.pdf .sheet.wpage{height:296.8mm;min-height:0}
 @media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}`;
 function paperView() {
   const pp = S.paper;
