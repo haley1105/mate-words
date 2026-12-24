@@ -949,7 +949,7 @@ function makePaper(set, mix) {
 //  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
 //  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
 function wordLayout(pp, cell, head1, headN, ans = false) {
-  const key = `w2${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
+  const key = `w3${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
   const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 34, cols = pp.cols;
@@ -981,7 +981,7 @@ function wordLayout(pp, cell, head1, headN, ans = false) {
   return out;
 }
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v13${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v14${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
   const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 8 * MM, MIN_GAP = 6, MAX_GAP = 30, cols = pp.cols;
@@ -1035,7 +1035,7 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
   if (pp.sentence) {
     const head1 = ans => `<header class="top">${PAPER_BRAND}<div class="ttl"><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div>
       <div class="who">이름 <span class="blank" style="width:120px"></span> 점수 <span class="blank" style="width:44px"></span> / ${pp.items.length}</div></header>`;
-    const headN = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div><div class="who">${pi + 1}쪽</div></header>`;
+    const headN = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div></header>`;
     const cell = (i, ans) => { const w = pp.items[i];
       if (ans) { const og = segmentTokens(tokensOf(w)), ng = Array.isArray(w.scr[0]) ? w.scr.length : 1;
         const full = ng > 1 && og.length === ng ? og.map(g => g.join(' ')).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -1048,7 +1048,7 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
     return `${want(false) ? pages(false) : ''}${want(true) ? pages(true) : ''}`;
   }
   const wcell = (i, ans) => { const w = pp.items[i]; return `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> <span class="${enCls}">${q(w)}</span></div><div class="line">${ans ? a(w) : ''}</div></div>`; };
-  const headW = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div><div class="who">${pi + 1}쪽</div></header>`;
+  const headW = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div></header>`;
   // 줄(행)이 쪽 사이에서 잘리지 않게 나누고, 쪽마다 남는 여백을 줄 사이에 똑같이 나눠요
   const wpages = ans => wordLayout(pp, wcell, head, headW, ans).map((pg, pi) => `<section class="sheet page wpage${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headW(ans, pi)}
       <div class="grid c${pp.cols}" style="row-gap:${pg.gap.toFixed(1)}px">${pg.items.map(i => wcell(i, ans)).join('')}</div></section>`).join('');
