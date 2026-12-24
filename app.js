@@ -949,7 +949,7 @@ function makePaper(set, mix) {
 //  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
 //  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
 function wordLayout(pp, cell, head1, headN, ans = false) {
-  const key = `w1${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
+  const key = `w2${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
   const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 34, cols = pp.cols;
@@ -981,7 +981,7 @@ function wordLayout(pp, cell, head1, headN, ans = false) {
   return out;
 }
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v12${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v13${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
   const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 8 * MM, MIN_GAP = 6, MAX_GAP = 30, cols = pp.cols;
@@ -1091,6 +1091,8 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaperEB';font-weight:100 900;font-
 .paper .cell{break-inside:avoid}.paper .qq{word-break:keep-all}.paper .n{color:#555;font-size:9pt}.paper .en{font-family:${PAPER_FONT};font-weight:800}
 .paper .line{border-bottom:1px solid #999;min-height:22px;margin-top:4px;color:#1a3bb0;font-weight:700;word-break:keep-all}
 .paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page,.paper.pdf .sheet.wpage{height:296mm;min-height:0}
+.paper .en,.paper .line,.paper .wl,.paper .wl.full{font-weight:400}
+.paper h1{font-size:18pt;-webkit-text-stroke-width:.55px;letter-spacing:0}.paper .sen h1{font-size:15pt}.paper header.cont h1,.paper .sen header.cont h1{font-size:11pt;-webkit-text-stroke-width:.3px}
 @media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}`;
 function paperView() {
   const pp = S.paper;
