@@ -1055,7 +1055,8 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
   return `${want(false) ? wpages(false) : ''}${want(true) ? wpages(true) : ''}`;
 }
 const PAPER_FONT = `'NSRPaper','NanumSquareRound','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
-const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2')}
+const PAPER_CSS = `@font-face{font-family:'NSRPaperEB';font-weight:100 900;font-display:block;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2')}
+@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2')}
 @font-face{font-family:'NSRPaper';font-weight:400;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2')}
 @font-face{font-family:'NSRPaper';font-weight:500;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2')}
 @font-face{font-family:'NSRPaper';font-weight:700;font-display:block;src:url('fonts/NanumSquareRoundB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2') format('woff2')}
@@ -1064,7 +1065,7 @@ const PAPER_CSS = `@font-face{font-family:'NSRPaper';font-weight:300;font-displa
 .paper{font-family:${PAPER_FONT};color:#111;font-size:11.5pt}
 .paper .sheet{background:#fff;padding:14mm;margin:0 auto 18px;max-width:210mm;box-sizing:border-box}
 .paper header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
-.paper h1{font-size:16pt;margin:0;border:0;padding:0}.paper .wpage h1{font-weight:800;letter-spacing:-.2px}.paper .meta{font-size:9.5pt;color:#555;margin-top:4px}
+.paper h1{font-size:16pt;margin:0;border:0;padding:0}.paper h1,.paper .wpage h1{font-family:'NSRPaperEB',${PAPER_FONT};font-weight:800;letter-spacing:-.2px}.paper .meta{font-size:9.5pt;color:#555;margin-top:4px}
 .paper .who{font-size:10.5pt;white-space:nowrap}.paper .blank{display:inline-block;border-bottom:1px solid #111;margin:0 4px;vertical-align:-2px}
 .paper .ans-tag{color:#c00;font-size:12pt}
 .paper .mbrand{display:flex;align-items:center;gap:8px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -2007,7 +2008,7 @@ document.addEventListener('input', e => {
 
 (function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
   // 시험지 글꼴(나눔스퀘어라운드)을 미리 불러와요. 늦게 오면 시험지 배치를 다시 계산해요.
-  try { Promise.all([400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A'))).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
+  try { Promise.all([...[400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A')), document.fonts.load(`800 12px NSRPaperEB`, '가A')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
 })();
 (async function init() {
   try { store = await createStore(); }
