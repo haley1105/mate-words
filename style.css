@@ -316,4 +316,4 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .topbar,.topbar .pill{font-family:'Noto Sans KR',system-ui,sans-serif}
 .topbar .pill.review{font-family:'Noto Sans KR',system-ui,sans-serif;font-weight:700}.topbar .pill.review b{font-weight:900}
 .ph h1{font-family:'NSRPaperEB','NSRPaper','Noto Sans KR',sans-serif;font-weight:800;-webkit-text-stroke-width:.6px;letter-spacing:-.2px}
-.cats .cat-head .name,.cats .book,.cats .edit-row .label,.cats .edit-grp{font-family:'NSRPaperEB','NSRPaper','Noto Sans KR',sans-serif;font-weight:800}
+.cats,.cats button{font-family:'Noto Sans KR',system-ui,sans-serif}.cats .cat-head .name,.cats .book,.cats .edit-row .label,.cats .edit-grp{font-weight:900}.cats .book.sub{font-weight:700}
