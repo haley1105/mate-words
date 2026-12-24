@@ -468,7 +468,9 @@ function middle() {
           const out = [], seen = {};
           books.forEach(b => { if (!b.group) out.push({ b }); else if (!seen[b.group]) { seen[b.group] = { group: b.group, list: [] }; out.push(seen[b.group]); seen[b.group].list.push(b); } else seen[b.group].list.push(b); });
           return out.map(o => o.b ? `<button class="book ${S.bookId === o.b.id ? 'on' : ''}" data-a="pick-book" data-id="${o.b.id}">${esc(o.b.name)}</button>`
-            : `<div class="bgroup"><div class="bg-name">${esc(o.group)}</div><div class="bg-books">${o.list.map(b => `<button class="bchip ${S.bookId === b.id ? 'on' : ''}" data-a="pick-book" data-id="${b.id}">${esc(b.name)}</button>`).join('')}</div></div>`).join('');
+            : (() => { const key = c.id + '|' + o.group, gOpen = S.openGrp && S.openGrp[key] !== undefined ? S.openGrp[key] : o.list.some(b => b.id === S.bookId);
+                return `<div class="bgroup ${gOpen ? 'open' : ''}"><button class="book bg-head" data-a="toggle-grp" data-id="${esc(key)}" aria-expanded="${gOpen}">${esc(o.group)}<span class="bg-chev">${gOpen ? '▾' : '▸'}</span></button>
+                ${gOpen ? `<div class="bg-books">${o.list.map(b => `<button class="book sub ${S.bookId === b.id ? 'on' : ''}" data-a="pick-book" data-id="${b.id}">${esc(b.name)}</button>`).join('')}</div>` : ''}</div>`; })()).join('');
         })()
         : `<div class="empty-books">${isTeacher() ? '책이 없어요. 목록 편집에서 추가하세요.' : '배정된 세트가 없어요'}</div>`}</div>` : ''}
     </div>`;
@@ -1486,6 +1488,7 @@ async function act(a, ds) {
     case 'teacher-rename': { const v = await ask('선생님 이름 (적은 그대로 보여요)', store.user.name); if (typeof v !== 'string' || !v.trim()) return;
       const n = v.trim().slice(0, 20); if (n === store.user.name) return;
       return guarded(async () => { await store.setTeacherName(n); toast('이름을 바꿨어요'); render(); }); }
+    case 'toggle-grp': { S.openGrp = S.openGrp || {}; const k = ds.id, cur = S.openGrp[k] !== undefined ? S.openGrp[k] : D.books.some(b => b.id === S.bookId && (b.categoryId + '|' + b.group) === k); S.openGrp[k] = !cur; return render(); }
     case 'teacher-pw-toggle': S.teacherPw = !S.teacherPw; S.loginErr = ''; return render();
     case 'login-google': S.loginErr = '';
       return guarded(async () => { try { await store.loginTeacherGoogle(); } catch (e) { S.loginErr = e.message; render(); } });
