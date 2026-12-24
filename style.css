@@ -1,3 +1,6 @@
+@font-face{font-family:'NanumGothicWeb';font-weight:400;font-display:swap;src:url('fonts/NanumGothic.subset.woff2') format('woff2')}
+@font-face{font-family:'NanumGothicWeb';font-weight:700;font-display:swap;src:url('fonts/NanumGothicBold.subset.woff2') format('woff2')}
+@font-face{font-family:'NanumGothicWeb';font-weight:800;font-display:swap;src:url('fonts/NanumGothicExtraBold.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:400;font-display:swap;src:url('fonts/Pretendard-Regular.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:500;font-display:swap;src:url('fonts/Pretendard-Medium.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:600;font-display:swap;src:url('fonts/Pretendard-SemiBold.subset.woff2') format('woff2')}
@@ -321,7 +324,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .import-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#FFF8D6;border:1px solid #F3DC74;border-radius:14px;padding:12px 16px;margin-bottom:18px;font-size:14px}
 .topbar,.topbar .pill{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}
 .topbar .pill.review{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;font-weight:700}.topbar .pill.review b{font-weight:900}
-.ph h1{font-family:'NSRPaperEB','NSRPaper','Noto Sans KR',sans-serif;font-weight:800;-webkit-text-stroke-width:.6px;letter-spacing:-.2px}
+.ph h1{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:800;letter-spacing:-.3px}
 .cats,.cats button{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}.cats .cat-head .name,.cats .book,.cats .edit-row .label,.cats .edit-grp{font-weight:900}.cats .book.sub{font-weight:700}
 .unit{justify-content:center;padding:20px 22px}.unit.add{min-height:96px}
 .unit .edit{font-weight:800}
@@ -331,3 +334,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 /* 진하게 요청한 글자: 위쪽 버튼과 같은 Noto Sans KR 굵은 글꼴 */
 .unit .edit,.linkbtn,.settings .lb,.settings .seg,.settings .chip{font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif}
 .unit .edit,.linkbtn{font-weight:800}.settings .lb{font-weight:900}.settings .seg,.settings .chip{font-weight:700}
+
+/* 단어 목록: 나눔고딕 */
+.words,.words .word,.words .word .en,.words .word .ko,.words button{font-family:'NanumGothicWeb','NanumGothic','Pretendard','Noto Sans KR',sans-serif}
+.words .word .en{font-weight:800}
