@@ -450,11 +450,17 @@ function middle() {
   if (S.edit) {
     return `<nav class="cats" aria-label="분류 편집">
     ${cats.map((c, ci) => `<div class="cat" style="padding:8px 8px 10px">
-      <div class="edit-row"><span class="ic"><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="-1" aria-label="${esc(c.name)} 위로" ${ci === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="1" aria-label="${esc(c.name)} 아래로" ${ci === cats.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label">${esc(c.name)}</span><span class="ic"><button class="icon-btn" data-a="cat-rename" data-id="${c.id}" aria-label="${esc(c.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="cat-del" data-id="${c.id}" aria-label="${esc(c.name)} 삭제">✕</button></span></div>
-      <div style="padding-left:4px;border-left:2px solid var(--line);margin:2px 0 8px 2px">
-      ${booksOfCat(c.id).map((b, bi, arr) => `<div class="edit-row"><span class="ic"><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="-1" aria-label="${esc(b.name)} 위로" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="1" aria-label="${esc(b.name)} 아래로" ${bi === arr.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label" style="font-weight:700">${b.group ? `<small class="muted" style="font-weight:500">${esc(b.group)} ·</small> ` : ''}${esc(b.name)}</span><span class="ic"><button class="icon-btn" data-a="book-rename" data-id="${b.id}" aria-label="${esc(b.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="book-del" data-id="${b.id}" aria-label="${esc(b.name)} 삭제">✕</button></span></div>`).join('')}
+      <div class="edit-row"><span class="ic"><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="-1" aria-label="${esc(c.name)} 위로" ${ci === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="1" aria-label="${esc(c.name)} 아래로" ${ci === cats.length - 1 ? 'disabled' : ''}>↓</button></span><button class="label edit-fold" data-a="edit-cat-toggle" data-id="${c.id}" aria-expanded="${!!(S.editOpen || {})[c.id]}"><span class="fold-chev">${(S.editOpen || {})[c.id] ? '▾' : '▸'}</span>${esc(c.name)}</button><span class="ic"><button class="icon-btn" data-a="cat-rename" data-id="${c.id}" aria-label="${esc(c.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="cat-del" data-id="${c.id}" aria-label="${esc(c.name)} 삭제">✕</button></span></div>
+      ${(S.editOpen || {})[c.id] ? `<div style="padding-left:4px;border-left:2px solid var(--line);margin:2px 0 8px 2px">
+      ${(() => { const all = booksOfCat(c.id), row = (b, bi, arr) => `<div class="edit-row"><span class="ic"><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="-1" aria-label="${esc(b.name)} 위로" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="1" aria-label="${esc(b.name)} 아래로" ${bi === arr.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label" style="font-weight:700">${esc(b.name)}</span><span class="ic"><button class="icon-btn" data-a="book-rename" data-id="${b.id}" aria-label="${esc(b.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="book-del" data-id="${b.id}" aria-label="${esc(b.name)} 삭제">✕</button></span></div>`;
+        const out = [], seen = {};
+        all.forEach((b, bi) => { if (!b.group) out.push(row(b, bi, all)); else if (!seen[b.group]) { seen[b.group] = true;
+          const key = c.id + '|' + b.group, gOpen = !!(S.editGrp || {})[key], list = all.filter(x => x.group === b.group);
+          out.push(`<button class="edit-row edit-grp" data-a="edit-grp-toggle" data-id="${esc(key)}" aria-expanded="${gOpen}"><span class="fold-chev">${gOpen ? '▾' : '▸'}</span>${esc(b.group)} <small class="muted">${list.length}</small></button>`
+            + (gOpen ? `<div class="edit-grp-books">${list.map(x => row(x, all.indexOf(x), all)).join('')}</div>` : '')); } });
+        return out.join(''); })()}
       </div>
-      <button class="addbtn" style="width:100%" data-a="book-add" data-id="${c.id}">+ 책 추가</button>
+      <button class="addbtn" style="width:100%" data-a="book-add" data-id="${c.id}">+ 책 추가</button>` : ''}
     </div>`).join('')}
     <button class="addbtn" data-a="cat-add">+ 목록 추가</button>
     <button class="linkbtn edit-toggle" data-a="edit-toggle">편집 끝내기</button></nav>`;
@@ -1492,6 +1498,8 @@ async function act(a, ds) {
       const n = v.trim().slice(0, 20); if (n === store.user.name) return;
       return guarded(async () => { await store.setTeacherName(n); toast('이름을 바꿨어요'); render(); }); }
     case 'toggle-grp': { S.openGrp = S.openGrp || {}; const k = ds.id, cur = S.openGrp[k] !== undefined ? S.openGrp[k] : D.books.some(b => b.id === S.bookId && (b.categoryId + '|' + b.group) === k); const open = !cur; S.openGrp = { [k]: open }; return render(); } // 한 번에 한 묶음만 펼쳐요
+    case 'edit-cat-toggle': S.editOpen = S.editOpen || {}; S.editOpen[ds.id] = !S.editOpen[ds.id]; return render();
+    case 'edit-grp-toggle': S.editGrp = S.editGrp || {}; S.editGrp[ds.id] = !S.editGrp[ds.id]; return render();
     case 'teacher-pw-toggle': S.teacherPw = !S.teacherPw; S.loginErr = ''; return render();
     case 'login-google': S.loginErr = '';
       return guarded(async () => { try { await store.loginTeacherGoogle(); } catch (e) { S.loginErr = e.message; render(); } });
@@ -1651,10 +1659,11 @@ async function act(a, ds) {
       if (!await sure(`"${c.name}" 분류를 삭제할까요?`)) return;
       return guarded(async () => { await store.remove('categories', c.id); D.cats = D.cats.filter(x => x.id !== c.id); render(); }); }
     case 'cat-move': return guarded(async () => { await reorder(D.cats, 'categories', ds.id, +ds.d); D.cats.sort(byOrder); render(); });
-    case 'book-add': { const v = await ask('교재 추가'); const list = parseBookInput(v); if (!list.length) return;
+    case 'book-add': { const v = await ask('교재 추가 (묶음 : 고1 / 3월, 6월, 9월)'); const list = parseBookInput(v); if (!list.length) return;
       return guarded(async () => { let order = booksOfCat(ds.id).length;
         for (const it of list) { const doc = { categoryId: ds.id, name: it.name, group: it.group, order: order++ }; const id = await store.add('books', doc); D.books.push({ id, ...doc }); }
-        D.books.sort(byOrder); S.open[ds.id] = true; render(); }); }
+        D.books.sort(byOrder); S.open[ds.id] = true; S.editOpen = { ...(S.editOpen || {}), [ds.id]: true };
+        if (list[0].group) S.editGrp = { ...(S.editGrp || {}), [ds.id + '|' + list[0].group]: true }; render(); }); }
     case 'book-rename': { const b = bookOf(ds.id), v = await ask('책 이름 (묶음은 고1 / 3월처럼 적어요)', bkFull(b)); const it = parseBookInput(v)[0]; if (!it) return;
       const name = parseBookInput(v).length > 1 ? String(v).split('/').pop().trim() : it.name;
       return guarded(async () => { await store.update('books', b.id, { name, group: it.group }); b.name = name; b.group = it.group; render(); }); }
