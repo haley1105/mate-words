@@ -754,3 +754,5 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 @media (max-width:760px){.folder .trow .btns button{min-height:36px;height:36px}.folder .rb .b.s{min-height:36px}}
 /* 얇은 진도 선: 퍼센트는 오른쪽 */
 .pg.thin{min-height:24px;padding:0;gap:12px;background:none}.pg.thin .grow{height:6px;border-radius:3px;background:linear-gradient(var(--deep),var(--deep)) no-repeat 0 0/var(--p,0%) 100% var(--quiet)}.folder .pg.thin .num{flex:none;width:40px}.folder .pg.thin b{font-size:14px;font-weight:600}
+/* Mbest 진도: 결석은 칸 오른쪽에 아이콘으로 */
+.bk1.abm{grid-template-columns:auto minmax(0,1fr) auto}.folder .bk1.abm .res{grid-column:3;grid-row:1;display:grid;justify-items:center;gap:0;color:#c8281e;font-size:12px;font-weight:600;line-height:15px}
