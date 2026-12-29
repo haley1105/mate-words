@@ -168,11 +168,11 @@ function todayBoard() {
     const mbs = mb.map(([m, y], j) => { const ok = y.lec.length > 0, v = x.abs ? '결석' : ok ? y.lec.join(', ') + '강' : '기록하기'; c.m[1]++; if (ok || x.abs) c.m[0]++;
       return `<button ${hl(ok, x.abs, 'k-mbest')} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
     return `<tr class="${first ? 'grp' : ''}"><td data-l="시간"><span class="num tm">${first ? s.time : `<span class="again">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
-      <td data-l="단어시험">${test}</td><td data-l="엠베스트"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td><td data-l="Words">${s.words ? `<div class="strong">${s.words[0]}</div><div class="mut sm">${s.words[1]}</div>` : '<span class="mut">쓰지 않음</span>'}</td></tr>`;
+      <td data-l="단어시험">${test}</td><td data-l="엠베스트"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0];
   return top(title, `오늘 ${here.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>단어시험 <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>엠베스트 <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
-    + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:9%">시간</th><th scope="col" style="width:13%">학생</th><th scope="col" style="width:29%">단어시험</th><th scope="col" style="width:32%">엠베스트</th><th scope="col" style="width:17%">WORDS</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:10%">시간</th><th scope="col" style="width:16%">학생</th><th scope="col" style="width:37%">단어시험</th><th scope="col" style="width:37%">엠베스트</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function testBoard() {
