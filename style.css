@@ -621,13 +621,10 @@ body:has(.m-card){background:var(--sel)}
 /* 이름을 골라 아래에서 자세히 보는 표: 고른 학생만 색으로 표시하고, 나머지는 밑줄도 없이 (커서를 올릴 때만 밑줄) */
 .t:has(tr.sel) tr:not(.sel) .nmb:not(:hover){text-decoration:none}
 
-/* 문장 배열: 문법 이름, 묶음 고치기 */
-.gram{display:flex;flex-wrap:wrap;gap:5px;justify-content:center}.gram span{padding:3px 9px;border-radius:7px;background:#e9effd;color:#2c4a94;font-size:13px;font-weight:500;line-height:1.4}
-.result-list .gram,.gemeta .gram{justify-content:flex-start}.result-list .gram{margin:4px 0}
+/* 문장 배열: 묶음 고치기 */
 .gehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding-bottom:8px}.gehead b{font-size:15px;font-weight:600}
 .gerow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;padding:9px 0;border-top:1px solid var(--line)}
 .gewords{display:flex;flex-wrap:wrap;align-items:center;gap:6px 5px;flex:1 1 480px;min-width:0}.gewords i{font-style:normal;margin-left:-3px}
 .geg{display:inline-flex;flex-wrap:wrap;padding:0 4px;border:1px solid var(--edge);border-radius:8px;background:var(--sel)}
 .geg button{min-height:30px;padding:0 3px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;font-weight:400;color:inherit;cursor:pointer}.geg button:disabled{cursor:default;opacity:1;color:inherit}
 @media (hover:hover){.geg button:not(:disabled):hover{box-shadow:inset 2px 0 0 #4d7a1c}}@media (pointer:coarse){.geg button{min-height:40px}}
-.gemeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}

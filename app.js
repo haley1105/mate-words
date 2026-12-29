@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229124814';
-import { groupsOf, readGroups, writeGroups, grammarOf } from './order.js?v=20261229124814';
-import { readOld, planImport } from './roster.js?v=20261229124814';
+import { createStore, teacherEmail } from './store.js?v=20261229125112';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229125112';
+import { readOld, planImport } from './roster.js?v=20261229125112';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -754,8 +754,7 @@ function groupEdit(text, sen) {
   if (!rows.length) return '';
   return `<div class="gedit"><div class="gehead"><b>배열 묶음</b><span class="help">낱말을 누르면 그 앞에서 묶음이 나뉘거나 합쳐져요.</span></div>${rows.map(r => {
     const w = sentenceOf(r.w), gs = groupsOf(w); let k = 0;
-    return `<div class="gerow"><div class="gewords">${gs.map(g => `<span class="geg">${g.t.map((t, x) => { const at = k++; return `<button type="button" data-a="ge-cut" data-i="${r.i}" data-k="${at}" ${at ? `aria-label="${esc(t)} 앞에서 ${x ? '나누기' : '합치기'}"` : 'disabled'}>${esc(t)}</button>`; }).join('')}</span>${g.p ? `<i>${esc(g.p)}</i>` : ''}`).join('')}</div>
-      <div class="gemeta">${gramLine(w)}${w.gs ? `<button type="button" class="linkbtn" data-a="ge-auto" data-i="${r.i}">자동으로</button>` : ''}</div></div>`; }).join('')}</div>`;
+    return `<div class="gerow"><div class="gewords">${gs.map(g => `<span class="geg">${g.t.map((t, x) => { const at = k++; return `<button type="button" data-a="ge-cut" data-i="${r.i}" data-k="${at}" ${at ? `aria-label="${esc(t)} 앞에서 ${x ? '나누기' : '합치기'}"` : 'disabled'}>${esc(t)}</button>`; }).join('')}</span>${g.p ? `<i>${esc(g.p)}</i>` : ''}`).join('')}</div>${w.gs ? `<button type="button" class="linkbtn" data-a="ge-auto" data-i="${r.i}">자동으로</button>` : ''}</div>`; }).join('')}</div>`;
 }
 function groupSave(i, k) { // k가 없으면 자동 묶음으로 되돌려요
   const ta = document.getElementById('words-text'), lines = ta.value.split(/\r?\n/), r = parseWords(lines[i])[0], w = sentenceOf(r); let en;
@@ -874,7 +873,7 @@ function studyView() {
       <div class="order-pool">${(() => { const sizes = it.groups || [it.tokens.length]; let k = 0;
         return sizes.map((sz, gi) => { const part = []; for (let x = 0; x < sz; x++, k++) { const ti = k; part.push(`<button class="tok" data-a="tok-add" data-i="${ti}" ${used.has(ti) || chk ? 'disabled' : ''}>${esc(it.tokens[ti])}</button>`); }
           return `<span class="tok-group"><span class="paren">(</span>${part.join('<span class="slash">/</span>')}<span class="paren">)${it.puncts && it.puncts[gi] ? esc(it.puncts[gi]) : ''}</span></span>`; }).join(''); })()}</div>
-      ${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(it.w.en)}`}</div>${gramLine(it.w)}<button class="primary" data-a="next" data-autofocus style="min-width:160px">다음</button>`
+      ${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(it.w.en)}`}</div><button class="primary" data-a="next" data-autofocus style="min-width:160px">다음</button>`
         : `<div class="row" style="justify-content:center"><button class="small-btn" data-a="tok-reset" style="height:50px">다시</button>
           <button class="primary" data-a="order-check" style="min-width:160px" ${it.built.length === it.tokens.length ? '' : 'disabled'}>${st.mode === 'test' ? '다음' : '확인'}</button></div>`}
     </div></div>`;
@@ -911,12 +910,11 @@ function studyView() {
       : `<button class="primary" type="submit" style="min-width:160px">${isSub ? '다음' : '확인'}</button>`}
     </form></div></div>`;
 }
-const gramLine = w => { const g = grammarOf(w); return g.length ? `<div class="gram">${g.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''; };
 function resultView(st) {
   if (st.mode === 'test') {
     const ok = st.items.filter(x => x.ok).length, wrong = st.items.map((x, j) => ({ ...x, j })).filter(x => !x.ok);
     return `<div class="qcard"><div class="sub">맞은 문제</div><div class="result-score">${ok} / ${st.items.length}</div>
-      ${wrong.length ? `<div class="result-list">${wrong.map(x => `<div><span class="en">${esc(x.w.en)}</span><span style="flex:1">${esc(x.w.ko)}${x.type === 'order' ? gramLine(x.w) : '<br>'}<span class="muted">내 답: ${esc(x.given || '(빈칸)')}</span></span>
+      ${wrong.length ? `<div class="result-list">${wrong.map(x => `<div><span class="en">${esc(x.w.en)}</span><span style="flex:1">${esc(x.w.ko)}<br><span class="muted">내 답: ${esc(x.given || '(빈칸)')}</span></span>
         ${x.type === 'sub' && !st.testId ? `<button class="small-btn" data-a="override" data-i="${x.j}">맞게 처리</button>` : ''}</div>`).join('')}</div>` : '<div class="feedback ok">모두 맞혔어요!</div>'}
       <div class="help">${st.testId ? '결과가 선생님께 전송됐어요. ' : ''}틀린 단어는 내일 복습 목록에 들어가요.</div>
       <div class="row" style="justify-content:center">${st.testId ? `<button class="small-btn" data-a="take-test" data-id="${st.testId}" style="height:50px">다시 보기</button>` : '<button class="small-btn" data-a="study" data-v="test" style="height:50px">다시 풀기</button>'}<button class="primary" data-a="study-quit" data-autofocus>${st.testId ? '시험 목록으로' : '세트로 돌아가기'}</button></div></div>`;
@@ -1034,7 +1032,7 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
     const cell = (i, ans) => { const w = pp.items[i], og = groupsOf(w), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
       const n = Math.max(1, Math.ceil(String(w.en).trim().split(/\s+/).length / per));
       const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.t.join(' ') + g.p).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
-      return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map((g, k) => `(&nbsp;${g.map(esc).join(' / ')}&nbsp;)${og.length === groups.length ? og[k].p : ''}`).join(' ')}${grammarOf(w).map(x => `<em${ans ? '' : ' class="off" aria-hidden="true"'}>${esc(x)}</em>`).join('')}</div>
+      return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map((g, k) => `(&nbsp;${g.map(esc).join(' / ')}&nbsp;)${og.length === groups.length ? og[k].p : ''}`).join(' ')}</div>
         <div class="wls">${'<i></i>'.repeat(n)}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
     const pages = ans => sentenceLayout(pp, cell, head, headN, ans).map((pg, pi) => `<section class="sheet sen page${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headN(ans, pi)}
       <div class="cols c${pp.cols}">${pg.cols.map(c => `<div class="col" style="gap:${c.gap.toFixed(1)}px">${c.items.map(i => cell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
@@ -1068,7 +1066,7 @@ const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-displa
 .paper .cols{flex:1;min-height:0;display:grid;column-gap:8mm;align-items:start}.paper .cols.c1{grid-template-columns:minmax(0,1fr)}.paper .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .col{display:flex;flex-direction:column;min-width:0}
 .paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
 .paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
-.paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .scr em{font-style:normal;font-size:8.5pt;font-weight:500;color:#1f3fae;margin-left:2mm;white-space:nowrap;line-height:1}.paper .scr em.off{visibility:hidden}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
+.paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
 .paper .wls{position:relative}.paper .wls>i{display:block;height:9.5mm;box-sizing:border-box;border-bottom:.3mm solid #555}.paper .wls>span{position:absolute;left:1mm;right:0;top:1mm;font-size:11.5pt;line-height:9.5mm;color:#1f3fae}.paper .c2 .wls>span{font-size:10.5pt}.paper .sl{color:#c0392b;font-weight:400}
 .paper.pdf .sheet{margin:0;height:296mm}
 @media print{@page{size:A4;margin:0}.paper .sheet{margin:0;break-after:page}.paper .sheet:last-child{break-after:auto}}
@@ -2475,7 +2473,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229124814'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229125112'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

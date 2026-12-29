@@ -1,4 +1,4 @@
-// 문장 순서 배열: 문장을 문법 단위 묶음으로 나누고, 묶음마다 어떤 문법인지 알려 줘요.
+// 문장 순서 배열: 문장을 문법 단위 묶음으로 나눠요.
 // 선생님이 괄호로 직접 나눈 문장(w.gs: 묶음마다 낱말 수)은 그대로 따라가요.
 const L = s => new Set(s.trim().split(/\s+/));
 const SUBJ = L('i you he she it we they');
@@ -139,58 +139,3 @@ export function readGroups(en) {
   return { en: chunks.join(' '), gs, ...(slash ? { chunks } : {}) };
 }
 export const writeGroups = w => { const g = groupsOf(w), sep = w.chunks ? ' / ' : ' ', e = (String(w.en).trim().match(/[.!?]+$/) || [''])[0]; return g.map(x => `(${x.t.join(sep)})${x.p}`).join(' ') + e; };
-
-// 문장에 든 중·고등 문법 이름 (또렷한 것만, 중요한 것부터 최대 3개)
-const VLIST = VB.join('|'), OBJ = "(?:me|him|her|us|them|you|people|someone|somebody|anyone|(?:the|my|his|her|our|their|your|a) \\w+)", ED = `(?:(?!hundred|indeed)\\w{3,}(?<!e)ed|agreed|${[...PP].join('|')})`;
-const ADJ = 'important|difficult|easy|hard|possible|impossible|necessary|natural|dangerous|strange|useful|helpful|better|good|fun|okay|nice|exciting|interesting|essential|wise|kind';
-const G = [
-  ['It ~ that 강조', /^it (?:is|was) (?:in|on|at|because|not until|the \w+|\w+) (?:[\w']+ ){0,4}?(?:that|who) (?!it )/, s => !new RegExp(`^it (is|was) (${ADJ}|clear|true|certain|likely|said|believed|known|so|such) `).test(s)],
-  ['가주어 It', new RegExp(`^it(?:'s| is| was) (?:[\\w]+ )?(?:${ADJ}|clear|true|certain|likely) (?:(?:for|of) [\\w' ]+? )?(?:to|that) `)],
-  ['가주어 It', new RegExp(`(?:,|think|thinks|thought|believe|that|because|but|and|so) it(?:'s| is| was) (?:${ADJ}) (?:for [\\w' ]+? )?to `)],
-  ['가목적어 it', new RegExp(`(?:find|finds|found|make|makes|made|think|thinks|thought) it (?:\\w+ly )?\\w+ (?:for \\w+ )?to `)],
-  ['so ~ that', /\bso (?!that)\w+ (?:\w+ )?that\b/], ['such ~ that', /\bsuch (?:a |an )?[\w ]{3,25} that\b/], ['so that', /\w so that\b/],
-  ['too ~ to부정사', new RegExp(`\\btoo \\w+ (?:for \\w+ )?to (?:be|${VLIST})\\b`)], ['enough to부정사', /\w+ enough to \w+/],
-  ['not only A but also B', /\bnot only\b.*\bbut\b/], ['both A and B', /\bboth \w+.* and\b/], ['either A or B', /\beither .* or\b/], ['neither A nor B', /\bneither .* nor\b/],
-  ['the 비교급, the 비교급', /^the (?:more|less|\w+er)\b.*, the (?:more|less|\w+er)\b/],
-  ['도치', /^(?:never|rarely|seldom|hardly|little|not only|only [\w ]+?) (?:do|does|did|have|has|had|is|was|were|can|could|will) \w+/],
-  ['가정법 과거완료', /\bif [^,]*\bhad (?:not )?\w+.*(?:would|could|might)(?: not)? have\b|(?:would|could|might) have .*\bif .* had\b/],
-  ['가정법 과거', /\bif (?!.*\bhad\b.*have)[^,]*\b(?:were|could|\w+ed|had|knew)\b[^,]*, .*\b(?:would|could|might) (?!have)/], ['가정법 (if 생략)', /^were (?:i|he|she|it|we|they)\b|^had (?:i|he|she|it|we|they) \w+.*(?:would|could|might) have/],
-  ['I wish 가정법', /\bwish(?:es)? (?:i|he|she|it|we|they) (?:could|were|had|would|\w+ed|knew)\b/], ['as if', /\bas (?:if|though) \w+/],
-  ['양보의 as', /^\w+ as (?:it|he|she|they|i|we) (?:may |might )?(?:seems?|is|was|were|be|are|am|looks?|sounds?)\b/],
-  ['with + 명사 + 분사', new RegExp(`\\bwith (?:his|her|my|their|its|your|the) \\w+ (?:closed|crossed|folded|turned|(?!during)\\w+ing)\\b`)],
-  ['분사구문', /^(?:not |having )?(?!during|nothing|everything|something|anything|spring|morning|evening|according)\w+ing\b[^,]*, (?!and|or)\w+/, s => !/^\w+ing\b[^,]*\b(?:is|was|makes|made)\b/.test(s)],
-  ['동명사 주어', /^(?!during|nothing|everything|something|anything|spring|morning|evening|according)\w+ing\b[^,]{0,40}? (?:is|was|makes|made|helps|can)\b/, s => !/^\w+ing\b[^,]*,/.test(s)],
-  ['사역동사', new RegExp(`\\b(?:make|makes|made|let|lets) ${OBJ} (?:${VLIST}|be)\\b`)],
-  ['have + 목적어 + p.p.', /\b(?:had|have|has|get|got) (?:my|his|her|their|our|your|the) \w+ (?:cut|repaired|fixed|stolen|checked|painted|washed|broken|done|cleaned|delivered)\b/],
-  ['지각동사', new RegExp(`\\b(?:see|saw|hear|heard|watch|watched|feel|felt|notice|noticed) ${OBJ} (?!during|and\\b)(?:\\w+ing|${VLIST})\\b`)],
-  ['목적어 + to부정사', new RegExp(`\\b(?:ask|want|tell|told|allow|encourage|expect|advise|order|enable|force|cause|help)(?:s|es|ed|d)? ${OBJ} (?:not )?to (?:be|${VLIST})\\b`)],
-  ['조동사 + have p.p.', new RegExp(`\\b(?:must|should|may|might|could|cannot|can't)(?: not)? have ${ED}\\b`), s => !/\bif\b|^had /.test(s)],
-  ['be supposed to', /\b(?:is|are|am|was|were|'re|'s|'m) (?:not )?supposed to\b|'(?:re|s|m) (?:not )?supposed to\b/], ['had better', /\bhad better\b/], ['used to', /\b(?:i|you|he|she|it|we|they|there|people|\w+) used to \w+/, s => !/(?:is|are|was|were|be|get|got) used to/.test(s)],
-  ['look forward to -ing', /\blook\w* forward to\b/], ['mind + -ing', /\bmind \w+ing\b/], ['spend + 시간 + -ing', /\bsp(?:end|ends|ent) [\w ]+? (?!during|morning|evening)\w+ing\b/, s => !/\bspen\w+ (?:the |every )?(?:morning|evening)/.test(s)],
-  ['cannot help -ing', /\b(?:cannot|can't|couldn't) help \w+ing\b/],
-  ['동격의 that', /\b(?:fact|idea|news|belief|hope|rumor|opinion) that\b/],
-  ['전치사 + 관계대명사', /\b(?:in|on|at|for|to|with|by|from|of|about) (?:which|whom)\b/],
-  ['관계대명사 which (계속적 용법)', /, which\b/], ['소유격 관계대명사 whose', /\w whose\b/, s => !/\b(?:know|knows|wonder|ask|asked|tell) whose\b/.test(s)],
-  ['관계대명사 what', /^what (?:i|you|he|she|we|they|\w+) [^,]*\b(?:is|was|made|makes)\b/, s => !/^what (?:is|are|was|were|do|does|did|a|an|kind|time)\b/.test(s) && !/\?/.test(s)],
-  ['관계대명사 what', /^what (?:is|was) \w+ (?:is|was) /],
-  ['간접의문문', /\b(?:realize|realized|find out|show|see|know|knows|knew|wonder|wondered|ask me|asked me|tell me|told me|depends on|understand|remember) (?:who|what|where|when|why|how|whether|if) (?!to\b)\w+/],
-  ['의문사 + to부정사', new RegExp(`\\b(?:how|what|where|when|which) to (?:be|${VLIST})\\b`)],
-  ['관계부사', /\b(?:place|house|city|town|school|country|room|day|time|year|moment|reason) (?:where|when|why) (?!to\b)\w+/],
-  ['관계대명사 who', /\b(?!know|knows|knew|ask|wonder|tell|told|me|was|is|only)\w+ who\b/, s => !/^it (is|was)\b/.test(s)], ['관계대명사 which', /\b(?!know|in|on|at|for|to|with|by|from|of|about)\w+ which\b/, s => !/, which/.test(s)],
-  ['접속사 that', /\b(?:say|says|said|(?:problem|point|truth|reason|important thing) is|think|thinks|thought|believe|believes|believed|know|knows|knew|hope|hopes|hear|heard|tell me|tells me|told (?:me|him|her|us|them)|realized?|found|show|shows|showed) that (?!is\b|was\b)\w+/],
-  ['관계대명사 that', /\b(?:the|a|an|this|these|those|every|all|everything|something|anything|nothing) (?:\w+ )?(?!is\b|was\b|are\b|were\b|fact|idea|news|belief|hope|rumor|opinion)\w+ that (?:i|you|he|she|it|we|they|is|are|was|were|has|have|can|will|\w+s|\w+ed)\b/, s => !/^it (is|was)\b|\b(?:so|such) .* that\b/.test(s)],
-  ['현재완료 진행', /\b(?:have|has|'ve|'s) been \w+ing\b/], ['과거완료', new RegExp(`\\bhad (?:never |already |just |not )?${ED}\\b`), s => !/\bif\b|^had |wish/.test(s)],
-  ['one of the 최상급', /\bone of the (?:most \w+|\w+est|best|worst)\b/], ['최상급', /\bthe (?:most \w+|(?!west|rest|forest|test|guest|nest|chest|contest|harvest)\w+est|best|worst)\b/, s => !/one of the/.test(s)],
-  ['원급 비교 as ~ as', /\bas (?!soon|long|far|well\b)\w+ as\b|\bas well as (?:i|you|he|she|we|they)\b/], ['비교급', /\b(?:more \w+|less \w+|\w+er) than\b/, s => !/(?:more|less|rather|other) than/.test(s)],
-  ['수동태', new RegExp(`\\b(?:is|are|was|were|be|been|being) (?:not |\\w+ly )?(?!interested|excited|tired|surprised|worried|scared|bored|pleased|supposed|satisfied|used|closed|gone|come|married|relaxed|amazed|shocked|run|put)${ED}\\b`)],
-  ['It takes + 시간 + to부정사', /^it (?:takes|took|will take) [\w ]*?(?:seconds?|minutes?|hours?|days?|weeks?|months?|years?|time) (?:for \w+ )?to \w+/],
-  ['명사를 꾸미는 분사', /^(?:the|a) \w+ (?!is|was|during|and\b)(?:\w+ing|written|made|\w+ed|taken|called|built|spoken) (?:in|by|on|to|at|from|next|with|the|a|under|over)\b.* (?:is|was|are|were|has|looks)\b/],
-  ['명령문, and/or', /^(?!i\b|he\b|she\b|we\b|they\b|you\b|it\b)\w+ [^,]*, (?:and|or) you(?:'ll| will)\b/],
-  ['현재완료', new RegExp(`\\b(?:have|has|haven't|hasn't) (?:never |ever |already |just |not |i |you |he |she |we |they )?${ED}\\b`), s => !/(?:must|should|may|might|could|would|cannot|can't)(?: not)? have|have been \w+ing|has been \w+ing/.test(s)],
-  ['접속사 although', /\b(?:al)?though\b/], ['접속사 even if', /\beven if\b/], ['접속사 unless', /\bunless\b/], ['접속사 as soon as', /\bas soon as\b/], ['because of + 명사', /\bbecause of\b/], ['접속사 because', /\bbecause (?!of)\w+/], ['접속사 while', /\bwhile (?!ago)\w+ \w+/], ['접속사 if', /^if .*, .*\bwill\b|\bwill\b.*\bif\b/]
-];
-export function grammarOf(w) {
-  const s = String(w.en).toLowerCase().replace(/[’‘]/g, "'").replace(/["“”]/g, '').replace(/\s+/g, ' ').trim(), out = [];
-  for (const [name, re, ok] of G) if (out.length < 3 && !out.includes(name) && re.test(s) && (!ok || ok(s))) out.push(name);
-  return out;
-}
