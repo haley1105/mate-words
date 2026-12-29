@@ -7,7 +7,7 @@ const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const pct = (a, b) => (b ? Math.round(a / b * 100) : 0) + '%';
 
-/* ───────── 예시 학생 8명 ───────── days: 0=월 … 4=금 */
+/* ───────── 예시 학생 18명 ───────── days: 0=월 … 4=금 */
 const ST = [
   { name: '김서연', grade: '중2', cls: '월수금반', time: '3:30', days: [0, 2, 4], test: ['능률 VOCA 중등 기본', 'Day', 12, 60], mb: [['수학', '일차함수', 13, 32, [0, 2], ['문제']]], words: ['시험 14 / 16', 'UNIT 02'], past: [3, 1, 4, 0, 2] },
   { name: '문가온', grade: '중1', cls: '월수금반', time: '3:30', days: [0, 2, 4], test: ['워드마스터 중등 실력', 'Day', 8, 40], mb: [['영어', '그래머 기초', 5, 24, [0, 2], ['암기']]], words: ['볼 시험 1개', 'UNIT 03'], past: [5, 2, null, 3, 1] },
@@ -17,8 +17,18 @@ const ST = [
   { name: '류이든', grade: '고1', cls: '매일반', time: '6:00', days: [0, 1, 2, 3, 4], test: null, mb: [['수학', '고등 수학 상', 17, 48, [0, 1, 3], []]], words: ['할 일 없어요', ''], past: [] },
   { name: '박지호', grade: '중1', cls: '화목반', time: '3:30', days: [1, 3], test: ['워드마스터 중등 실력', 'Day', 6, 40], mb: [['사회', '사회 개념', 11, 28, [1, 3], []]], words: ['할 일 없어요', ''], past: [2, 3, 1, 2, 4] },
   { name: '도하윤', grade: '중3', cls: '화목반', time: '4:20', days: [1, 3], test: ['능률 VOCA 중등 기본', 'Day', 18, 60], mb: [['영어', '중등 영문법 3', 7, 30, [1, 3], ['암기']]], words: ['할 일 없어요', ''], past: [6, null, 4, 5, 3] },
+  { name: '강민재', grade: '초5', cls: '화목반', time: '3:30', days: [1, 3], test: ['초등 필수 영단어', 'Unit', 7, 50], mb: [['수학', '초등 수학 5-2', 12, 30, [1, 3], ['문제']]], words: ['할 일 없어요', ''], past: [2, 1, 3, 0, 2] },
+  { name: '오수아', grade: '초6', cls: '화목반', time: '3:30', days: [1, 3], test: ['초등 필수 영단어', 'Unit', 18, 50], mb: [], words: ['할 일 없어요', ''], past: [1, 0, 2, 1, 1] },
+  { name: '신재윤', grade: '중1', cls: '화목반', time: '4:20', days: [1, 3], test: ['워드마스터 중등 실력', 'Day', 9, 40], mb: [['수학', '중1 수학 2학기', 19, 40, [1, 3], ['문제']]], words: ['할 일 없어요', ''], past: [4, 3, 2, 2, 1] },
+  { name: '한예린', grade: '중2', cls: '화목반', time: '4:20', days: [1, 3], test: ['능률 VOCA 중등 기본', 'Day', 14, 60], mb: [['과학', '중2 과학 2학기', 16, 36, [1, 3], ['암기']]], words: ['할 일 없어요', ''], past: [0, 2, 1, 1, 0] },
+  { name: '조은호', grade: '중2', cls: '화목반', time: '5:10', days: [1, 3], test: ['능률 VOCA 중등 기본', 'Day', 11, 60], mb: [], words: ['할 일 없어요', ''], past: [6, 4, 5, 3, 4] },
+  { name: '임채원', grade: '중3', cls: '매일반', time: '5:10', days: [0, 1, 2, 3, 4], test: ['능률 VOCA 중등 기본', 'Day', 33, 60], mb: [['국어', '중3 국어 기말', 8, 20, [0, 1, 3], ['암기', '문제']]], words: ['할 일 없어요', ''], past: [1, 2, 0, 1, 2] },
+  { name: '서도현', grade: '고1', cls: '고등반', time: '6:00', days: [1, 3], test: ['워드마스터 수능 2000', 'Day', 22, 50], mb: [['수학', '고등 수학 하', 14, 44, [1, 3], ['문제']]], words: ['할 일 없어요', ''], past: [3, 2, 4, 1, 3] },
+  { name: '윤가람', grade: '고2', cls: '고등반', time: '6:00', days: [1, 3], test: ['워드마스터 수능 2000', 'Day', 31, 50], mb: [['영어', '고2 영어 독해', 10, 28, [1, 3], []]], words: ['할 일 없어요', ''], past: [2, 2, 1, 0, 1] },
+  { name: '정유나', grade: '중1', cls: '월수금반', time: '4:20', days: [0, 2, 4], test: ['워드마스터 중등 실력', 'Day', 13, 40], mb: [['영어', '그래머 기초', 9, 24, [0, 2], ['암기']]], words: ['할 일 없어요', ''], past: [3, 1, 2, 2, 0] },
+  { name: '백시우', grade: '고1', cls: '월수금반', time: '5:10', days: [0, 2, 4], test: ['워드마스터 수능 2000', 'Day', 17, 50], mb: [['사회', '통합사회', 11, 30, [0, 2], []]], words: ['할 일 없어요', ''], past: [5, 3, 3, 4, 2] },
 ];
-const CLS = [['월수금반', '김민지', [1, 3, 5], '3:30'], ['화목반', '이정훈', [2, 4], '3:30'], ['매일반', '김민지', [1, 2, 3, 4, 5], '4:20']];
+const CLS = [['월수금반', '김민지', [1, 3, 5], '3:30'], ['화목반', '이정훈', [2, 4], '3:30'], ['매일반', '김민지', [1, 2, 3, 4, 5], '4:20'], ['고등반', '최유진', [2, 4], '6:00']];
 
 /* ───────── 예시 세트 ───────── */
 const W = s => s.trim().split('\n').map(l => { const i = l.indexOf('|'); return { en: l.slice(0, i).trim(), ko: l.slice(i + 1).trim() }; });
@@ -147,7 +157,20 @@ async function seedHw(store) {
   await store.set('tests', 'ex-t4', { title: 'UNIT 02', classIds: [cls.id], setIds: ['ex-u2'], kind: 'word', dir: 'en', qtype: 'mc', items, createdAt: at, by: '이정훈 선생님' });
   if (s) await store.set('submissions', `ex-t4_${s.id}_${at + 864e5}`, { testId: 'ex-t4', uid: s.id, name: s.name, classId: cls.id, score: 14, total: 16, at: at + 864e5, answers: items.map((x, i) => (i > 13 ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) });
 }
-async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); }
+// 나중에 더한 예시 학생(뒤쪽 10명)과 고등반. 이미 데모를 열어 본 기기에도 한 번 넣어요
+async function seedMore(store) {
+  if (await store.get('meta', 'seedst')) return;
+  await store.set('meta', 'seedst', { at: Date.now() });
+  const now = Date.now(), day = 864e5, year = new Date().getFullYear() - (new Date().getMonth() < 2 ? 1 : 0), classes = await store.list('classes'), stu = await store.list('students'), cid = Object.fromEntries(classes.map(c => [c.name, c.id]));
+  for (const [name, teacher, days, time] of CLS) if (!cid[name]) { cid[name] = 'ex-' + name; await store.set('classes', cid[name], { name, teacher, days, time, order: classes.length }); }
+  for (const [q, s] of ST.slice(8).entries()) { const old = stu.find(x => x.name === s.name), id = old ? old.id : 'ex-' + s.name;
+    if (!old) await store.set('students', id, { name: s.name, pin: '0000', classId: cid[s.cls], grade: s.grade, gradeYear: year, time: s.time, tools: { test: !!s.test, mbest: s.mb.length > 0, words: true }, createdAt: now });
+    if (s.cls !== '화목반' && s.cls !== '월수금반') continue;
+    for (const [set, W, k] of [['ex-u1', U1, 16 - q % 4], ['ex-u2', U2, 13 - q % 5]]) if (!(await store.get('progress', `${id}_${set}`))) await store.set('progress', `${id}_${set}`, { uid: id, setId: set, name: s.name, known: Object.fromEntries(W.slice(0, k).map(w => [key(w), true])), star: {}, review: {}, updatedAt: now - day });
+    const tid = s.cls === '화목반' ? 'ex-t4' : 'ex-t2', t = await store.get('tests', tid), at = now - day, miss = [1, 0, 3, 2][q % 4]; if (!t || !Array.isArray(t.items) || q === 1 || q === 4) continue;
+    await store.set('submissions', `${tid}_${id}_${at}`, { testId: tid, uid: id, name: s.name, classId: cid[s.cls], score: t.items.length - miss, total: t.items.length, at, answers: t.items.map((x, i) => (i >= t.items.length - miss ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); }
+}
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); }
 async function seedAll(store) {
   await seedCal(store);
   if (await store.get('meta', 'seed')) return;
@@ -265,7 +288,10 @@ ST.forEach((s, i) => { s.sb = []; const list = s.mb.map(m => ({ sub: m[0], cours
 const comes = () => ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd) || onDay(s, NOW).length || mOn(s, NOW).length).sort(([a], [b]) => a.time.localeCompare(b.time));
 const here = comes();
 const B = { tk: ['', ''], dl: null, st: null, bk: null, sub: { today: 0, wtest: 0, mbest: 0 },  ty: {}, ed: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], who: 4, mc: NOW, mm: '', mu: '', fresh: false };
-here.slice(0, 2).forEach(([s, i], q) => { if (s.books[0] && !HOL[NOW]) setRec(s.books[0], NOW, { status: 'done', total: 30, wrong: q ? 0 : 2 }); const u = !q && s.sb.find(u => mDue(u, NOW)); if (u) M[u.id + '_' + NOW] = { uid: u.id, i, date: NOW, lec: String(lastLec(u, NOW) + 1), mem: '', prob: '', memo: '' }; });
+// 오늘 기록 예시: 몇 명은 끝냈고, 한 명은 결석이에요
+here.forEach(([s, i], q) => { if (HOL[NOW] || ![0, 1, 2, 4, 6].includes(q)) return; const out = q === 6;
+  if (s.books[0]) setRec(s.books[0], NOW, out ? { status: 'absent' } : { status: 'done', total: 30, wrong: [2, 0, 1, 0, 3][q] }); const u = q !== 1 && s.sb.find(u => mDue(u, NOW));
+  if (u) M[u.id + '_' + NOW] = { uid: u.id, i, date: NOW, lec: out ? '' : String(lastLec(u, NOW) + 1), mem: u.mem && !out ? 'O' : '', prob: u.prob && !out ? 'O' : '', memo: '', ...(out ? { abs: true } : {}) }; });
 // 적고 있는 값: 새로 적은 것 → 저장된 기록 → 미리 정한 전체 개수
 const val = (p, d) => { const r = recAt(p, d) || {}; return { tot: r.total ?? p.count ?? '', wr: r.wrong ?? '', pg: r.page || '', ...B.ty[p.id + '_' + d] }; };
 const meta = s => `${s.grade}, ${s.cls}`;
