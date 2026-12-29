@@ -374,7 +374,7 @@ function dayView(tabs) {
   // 학생별: 왼쪽은 단어, 오른쪽은 문장이나 교재. 시험이 셋 이상이면 다음 줄로
   const lines = q => { const w = q.filter(x => x[2].kind === 'word'), o = q.filter(x => x[2].kind !== 'word'), out = []; while (w.length || o.length) { let a = w.shift() || null, b = o.shift() || w.shift() || null; if (!a && o.length) [a, b] = [b, o.shift()]; out.push([a, b]); } return out; };
   const byStu = () => { const g = [...new Set(L.map(x => x[1]))].map(i => L.filter(x => x[1] === i)).sort(([[a]], [[b]]) => gRank(a.grade) - gRank(b.grade) || a.name.localeCompare(b.name, 'ko'));
-    return `<div class="tsx" aria-hidden="true"><span>학생</span><div><span>단어</span><span>문장·교재</span></div></div><div class="tsl">${last(g, q => q.every(isAb), q => when(q[0])).map(q => `<section>${lines(q).map((x, n) => line(x, false, n)).join('')}</section>`).join('')}</div>`; };
+    return `<div class="tsx" aria-hidden="true"><span>학생</span><div><span>단어</span><span>문장/교재</span></div><span class="rc">기록</span></div><div class="tsl">${last(g, q => q.every(isAb), q => when(q[0])).map(q => `<section>${lines(q).map((x, n) => line(x, false, n)).join('')}</section>`).join('')}</div>`; };
   const bookBox = (tag, name, sub, q, more = '') => `<section class="tsk" style="--tt:${tcol(q[0][0])[1]};--m:${tcol(q[0][0])[0]}"><div class="tsbh"><span class="tsg" data-k="${tag}">${KIND[tag]}</span><h2>${esc(name)}</h2><small>${sub}</small>${more}</div><div>${last(q, isAb, when).map(x => line([x], true)).join('')}</div></section>`;
   const groups = [...new Map(L.map(([, , p]) => [p.book + '|' + p.kind, p])).values()].sort(byName);
   const go = (v, t, c) => `<button class="wkb" data-a="bd-go" data-v="${v}" aria-label="${t}">${c}</button>`;
