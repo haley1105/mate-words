@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229134423';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229134423';
-import { readOld, planImport } from './roster.js?v=20261229134423';
+import { createStore, teacherEmail } from './store.js?v=20261229134607';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229134607';
+import { readOld, planImport } from './roster.js?v=20261229134607';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -305,8 +305,8 @@ function fitPaperPreview() {
   pv.style.setProperty('--pz', z.toFixed(4));
 }
 window.addEventListener('resize', fitPaperPreview);
-// 글자를 쓰는 문제: 자판 위에 남는 자리를 셋으로 고르게 나눠요(막대와 단어, 단어와 답 칸, 답 칸과 자판 사이)
-// 자판 높이를 알 수 없는 곳(다른 화면 안에 열린 데모)에서는 보통 자판 높이로 어림해요. 정답이 나와도 자리는 그대로예요.
+// 글자를 쓰는 문제: 카드를 자판 바로 위까지 채워요. 자판이 내려가도 카드 크기는 그대로예요
+// 자판 높이를 알 수 없는 곳(다른 화면 안에 열린 데모)에서는 보통 자판 높이로 어림해요
 let keyTop = null, fullH = 0, fullW = 0;
 function spreadTyping() {
   const box = $app().querySelector('.typing .qcard'), inp = box && box.querySelector('#ans'); if (!box || !inp || !matchMedia('(pointer:coarse)').matches) return;
@@ -316,16 +316,14 @@ function spreadTyping() {
   if (fullH - h > 120) keyTop = h;
   const tall = Math.max(screen.height, screen.width), up = innerHeight > innerWidth;
   const low = keyTop || (up ? (fullH > tall * .7 ? fullH - tall * .39 : fullH) : 0);
-  const word = box.firstElementChild, form = inp.closest('form');
-  const used = word.offsetHeight + inp.getBoundingClientRect().bottom - form.getBoundingClientRect().top;
-  const gap = Math.max(8, Math.min(76, (low - (box.getBoundingClientRect().top + scrollY) - used) / 3));
-  $app().style.setProperty('--tg', Math.round(gap) + 'px');
+  const room = low - (box.getBoundingClientRect().top + scrollY) - 12;
+  $app().style.setProperty('--ch', Math.round(Math.max(190, Math.min(420, room))) + 'px');
 }
 if (window.visualViewport) window.visualViewport.addEventListener('resize', spreadTyping);
 // 휴대폰 자판이 올라와도 문제 단어가 늘 자판 위에 보이게: 단어가 가려지면 그만큼만 옮겨요
 function keepWord() {
   const inp = document.activeElement, box = inp && inp.id === 'ans' && inp.closest('.qcard'), vv = window.visualViewport; if (!box || !vv) return;
-  const top = box.firstElementChild.getBoundingClientRect().top - vv.offsetTop - 10, low = inp.getBoundingClientRect().bottom - vv.offsetTop - vv.height + 10;
+  const top = (box.querySelector('.q') || box.firstElementChild).getBoundingClientRect().top - vv.offsetTop - 10, low = inp.getBoundingClientRect().bottom - vv.offsetTop - vv.height + 10;
   const move = top < 0 ? top : low > 0 ? Math.min(low, top) : 0;
   if (Math.abs(move) > 1) window.scrollBy(0, move);
 }
@@ -897,8 +895,10 @@ function studyView() {
   const st = S.study;
   const total = st.mode === 'match' ? st.all.length : st.items.length;
   const pos = st.mode === 'match' ? Math.min(st.round * 6 + Object.keys(st.matched).length, total) : Math.min(st.i + 1, total);
-  const top = `<div class="study-top"><h2>${esc(st.title)}, ${st.review ? '카드' : MODE_NAME[st.mode]}</h2>${st.key && !st.done ? `<button class="g" data-a="study-again" ${studyPos(st)[0] ? '' : 'style="visibility:hidden"'}>처음부터</button>` : ''}<button class="g" data-a="study-quit">← 뒤로가기</button></div>
-    ${st.done ? '' : pgBar(pos - (st.mode === 'match' ? 0 : 1), total, '', `${pos} / ${total}`, 'step')}`;
+  // 맨 위는 모든 공부 화면이 똑같아요: 뒤로가기, 세트 이름, 진도, 얇은 막대
+  const name = st.review ? '카드' : MODE_NAME[st.mode], full = st.title.endsWith(name) ? st.title : `${st.title} ${name}`;
+  const top = `<div class="study-top"><button class="bk" data-a="study-quit" aria-label="뒤로가기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button><h2>${esc(full)}</h2>${st.key && !st.done ? `<button class="g" data-a="study-again" ${studyPos(st)[0] ? '' : 'hidden'}>처음부터</button>` : ''}${st.done ? '' : `<span class="cnt num">${pos} / ${total}</span>`}</div>
+    ${st.done ? '' : `<div class="sbar" style="--p:${pct(pos - (st.mode === 'match' ? 0 : 1), total)}%"></div>`}`;
   if (st.done) return `<div class="study">${top}${resultView(st)}</div>`;
   const it = st.items ? st.items[st.i] : null;
 
@@ -918,7 +918,7 @@ function studyView() {
   }
   if (it && it.type === 'order') {
     const used = new Set(it.built), chk = st.checked;
-    return `<div class="study">${top}<div class="qcard">
+    return `<div class="study ${st.mode === "test" ? "blu" : ""}">${top}<div class="qcard">
       <div class="q ${it.w.ko.length > 28 ? 'long' : ''}">${esc(it.w.ko)}</div>
       <div class="order-answer" aria-label="내가 만든 문장">${it.built.length ? it.built.map((ti, pos) => `<button class="tok on" data-a="tok-del" data-i="${pos}" ${chk ? 'disabled' : ''}>${esc(it.tokens[ti])}</button>`).join('') : '<span class="muted">아래 단어를 순서대로 눌러 문장을 만드세요</span>'}</div>
       <div class="order-pool">${(() => { const sizes = it.groups || [it.tokens.length]; let k = 0;
@@ -931,7 +931,7 @@ function studyView() {
   }
   if (st.mode === 'recall' || (st.mode === 'test' && it.type === 'mc')) {
     const dir = st.dir, q = promptOf(it.w, dir), ans = answerOf(it.w, dir), answered = st.mode === 'recall' && st.picked != null;
-    return `<div class="study">${top}<div class="qcard">
+    return `<div class="study ${st.mode === "test" ? "blu" : ""}">${top}<div class="qcard">
       <div class="q ${dir === 'en' ? 'en' : st.sentence ? '' : 'ko'} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>
       <p>알맞은 ${dir === 'en' ? '뜻' : (st.sentence ? '문장' : '단어')}을 골라 주세요.</p><div class="opts">${it.options.map((op, j) => {
         let cls = ''; if (answered) { if (op === ans) cls = 'right'; else if (j === st.picked) cls = 'wrong'; }
@@ -951,14 +951,13 @@ function studyView() {
   const isSub = st.mode === 'test';
   const q = st.mode === 'listen' ? '' : isSub ? it.w.en : it.w.ko;
   const chk = st.checked;
-  return `<div class="study typing">${top}<div class="qcard">
-    ${st.mode === 'listen' ? `<button class="outline" data-a="speak" data-v="${esc(it.w.en)}" style="min-width:200px">🔊 다시 듣기</button>` : `<div class="q ${isSub ? 'en' : st.sentence ? '' : 'ko'} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>`}
+  const lab = isSub ? '뜻을 쓰세요' : (st.sentence ? '영어 문장을 쓰세요' : '영어 철자를 쓰세요');
+  return `<div class="study typing blu">${top}<div class="qcard">
+    <div class="qmid">${st.mode === 'listen' ? `<button class="outline" data-a="speak" data-v="${esc(it.w.en)}" style="min-width:200px">🔊 다시 듣기</button>` : `<div class="q ${isSub ? 'en' : st.sentence ? '' : 'ko'} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>`}
+      <label class="${chk ? 'sr' : 'say'}" for="ans">${lab}</label>${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(isSub ? it.w.ko : it.w.en)}`}</div>` : ''}</div>
     <form data-form="answer" class="ansform">
-      <label class="field-label" for="ans">${isSub ? '뜻을 쓰세요' : (st.sentence ? '영어 문장을 쓰세요' : '영어 철자를 쓰세요')}</label>
       <input id="ans" class="answer-input" name="ans" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${isSub ? 'next' : 'done'}" spellcheck="false" ${chk ? `disabled value="${esc(chk.input)}"` : 'data-autofocus'}>
-      ${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(isSub ? it.w.ko : it.w.en)}`}</div>
-        <button class="primary" type="button" data-a="next" data-autofocus style="min-width:160px">다음</button>`
-      : `<button class="primary" type="submit" style="min-width:160px">${isSub ? '다음' : '확인'}</button>`}
+      ${chk ? '<button class="primary" type="button" data-a="next" data-autofocus>다음</button>' : `<button class="primary" type="submit">${isSub ? '다음' : '확인'}</button>`}
     </form></div></div>`;
 }
 function resultView(st) {
@@ -2556,7 +2555,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229134423'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229134607'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

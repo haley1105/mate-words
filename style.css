@@ -594,7 +594,6 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:699px){.swrap{padding-bottom:32px}.shead{margin-bottom:4px}}
 /* 글자를 써서 답하는 문제: 휴대폰·태블릿에서는 단어와 답 칸을 위쪽에 붙여서 자판에 가리지 않게 */
 .ansform{display:flex;flex-direction:column;gap:14px;align-items:center;width:100%}
-@media (max-width:1080px),(pointer:coarse){.study.typing{gap:10px}.focus .typing .qcard{flex:none;justify-content:flex-start}.typing .qcard{gap:12px;padding:6px 0 0}.typing .pg.step{min-height:30px}.typing .ansform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;max-width:560px}.typing .ansform>.field-label,.typing .ansform>.feedback{grid-column:1/-1;margin:0}.typing .answer-input{max-width:none;height:50px}.typing .ansform .primary{min-width:84px!important;min-height:50px;height:50px}.typing .ansform>.feedback{order:3}}
 /* 암기 카드: 버튼을 카드 안에. 카드가 너무 길어지지 않게 해서 손이 닿기 쉽게 */
 .flash{gap:0;padding:0 16px 16px;align-items:stretch;justify-content:flex-start}.flipb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0;padding:44px 8px 16px;border:0;background:none;color:inherit;border-radius:14px}
 .flash .q::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px #efe4a6}.flash .a,.flash .hint{min-height:34px;display:flex;align-items:center}
@@ -700,8 +699,6 @@ body:has(.m-card){background:var(--sel)}
 .dlg .mk.mini{min-height:36px;padding:0 10px;font-size:14px}.dlg .mk.mini[data-s=on]{border-color:var(--edge)}.dlg .mk.mini[data-s=abs]{border-color:var(--bad);background:#ffe4e0}.dlg .lin,.dlg .memo{height:36px;min-height:36px;border-radius:8px}
 @media (max-width:760px){.dlg .mk.mini,.dlg .lin,.dlg .memo{height:40px;min-height:40px}.dlg .lin{flex-basis:80px}}
 
-/* 글자를 쓰는 문제: 자판 위 자리를 고르게(--tg는 app.js의 spreadTyping) */
-@media (pointer:coarse){.typing .qcard{gap:var(--tg,24px);padding-top:var(--tg,24px)}}
 /* 학생 시험 목록 글자: 단어 화면의 세트 이름·버튼과 같은 크기와 굵기 */
 .swrap.swrap .todo h2{font-size:20px;font-weight:700;line-height:1.35}.swrap .todo{padding:16px}.swrap .todo p{margin:2px 0 14px;font-size:15px}.swrap.swrap .todo .primary{min-height:50px;font-size:16px;font-weight:500}.swrap.swrap .donerow b.num{font-weight:700}
 /* 학생 화면: 연두색은 얇은 막대에만, 칸은 흰 바탕 */
@@ -743,3 +740,15 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:760px){.tdy .lane.lane{border:0;padding:0}}
 @media (min-width:761px) and (max-width:1080px){.tdy .lane{padding-inline:8px}.tdy thead th:nth-child(1){width:58px}.tdy thead th:nth-child(2){width:80px}.tdy thead th:nth-child(5){width:112px}}
 @media (max-width:760px){.tdy td:nth-child(5):empty{display:none}}
+
+/* 공부 화면 맨 위: 뒤로가기 · 세트 이름 · 진도 · 얇은 막대 (모든 방법이 똑같이) */
+.study-top:has(.bk){flex-wrap:nowrap;gap:0 6px;min-height:44px}.study-top .bk{flex:none;display:grid;place-items:center;width:44px;height:44px;margin-left:-11px;padding:0;border:0;background:none;color:inherit;border-radius:10px}.study-top .bk+h2{min-width:0;font-size:17px;line-height:1.3;word-break:keep-all}.study-top .cnt{flex:none;font-size:16px}.study-top .g{flex:none;color:inherit}
+.study:has(.sbar){gap:12px}.sbar{--f:#4f74cf;flex:none;height:6px;border-radius:3px;overflow:hidden;background:#d3ddf7}.sbar::before{content:"";display:block;width:var(--p);height:100%;border-radius:3px;background:var(--f);transition:width .3s ease-out}
+.m-card .sbar{--f:#d9ab16;background:#fff}
+/* 테스트: 연한 파랑 바탕에 흰 카드(시안 1번) */
+body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px #c6d3f5}
+.focus .typing .qcard{flex:none}.typing .qcard{box-sizing:border-box;height:var(--ch,min(420px,62vh));justify-content:flex-start;gap:0;padding:14px}
+.typing .qmid{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}.typing .say,.typing .feedback{min-height:24px;font-size:15px;line-height:24px}.typing .say{color:#55554f;font-weight:400}.typing .feedback{font-size:17px}
+.typing .ansform{flex:none;display:flex;flex-direction:row;gap:8px}.typing .answer-input{flex:1;max-width:none;height:54px;border:2px solid #4f74cf;font-size:20px}.typing .answer-input:focus{outline:0;border-color:#2a3fa8}.typing .answer-input:disabled{border-color:#c6d3f5}.typing .ansform .primary{flex:none;width:80px;min-width:0;height:54px;min-height:54px;padding:0;border-radius:12px;font-size:17px}
+.study-top .g[hidden]{display:none}.study-top:has(.bk) .g{padding-inline:6px}
+.focus .blu:not(.typing) .qcard{flex:none;min-height:min(560px,70vh)}
