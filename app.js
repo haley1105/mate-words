@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229131014';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229131014';
-import { readOld, planImport } from './roster.js?v=20261229131014';
+import { createStore, teacherEmail } from './store.js?v=20261229131138';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229131138';
+import { readOld, planImport } from './roster.js?v=20261229131138';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1522,13 +1522,13 @@ const wchip = x => `<span class="wrw"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}<
 function resStudents(c, students, sets) {
   const cur = students.find(s => s.id === S.resStu) || students[0], ws = sets.filter(s => !isSen(s)), ss = sets.filter(isSen), tests = D.tests.filter(t => t.classIds.includes(c.id));
   const bar = (uid, list, n) => { if (!list.length) return ''; const [k, all] = knownIn(uid, list); return pgBar(k, all, n, `${pct(k, all)}%`); };
-  return `<table class="t fit rest"><thead><tr><th scope="col" style="width:15%">학생</th><th scope="col" style="width:25%">외운 정도</th><th scope="col" style="width:21%">최근 시험</th><th scope="col">아직 틀리는 단어</th></tr></thead><tbody>
+  return `<table class="t fit rest"><thead><tr><th scope="col" style="width:15%">학생</th><th scope="col" style="width:25%">외운 정도</th><th scope="col" style="width:21%">최근 시험</th><th scope="col">틀린 단어</th></tr></thead><tbody>
     ${students.map(s => { const mine = tests.filter(t => targetsOf(t, [s]).length), done = mine.map(t => [t, subOf(t.id, s.id)]).filter(x => x[1]).sort((a, b) => b[1].at - a[1].at), last = done[0], todo = mine.length - done.length;
       const wr = wrongOf(s.id, 'word').filter(o => !o.ok), sn = wrongOf(s.id, 'sentence').filter(o => !o.ok).length;
       return `<tr class="${s.id === cur.id ? 'sel' : ''}"><th scope="row"><button class="g nmb" data-a="res-stu" data-id="${s.id}" aria-pressed="${s.id === cur.id}" title="누르면 아래에 자세히 나와요">${esc(s.name)}</button></th>
         <td data-l="외운 정도"><div class="stack">${bar(s.id, ws, '단어')}${bar(s.id, ss, '문장')}${sets.length ? '' : '<span class="mut sm">배정된 세트 없음</span>'}</div></td>
         <td data-l="최근 시험"><div>${last ? `<b class="num">${last[1].score} / ${last[1].total}</b> <span class="sm">${esc(last[0].title)}</span>` : '<span class="mut sm">아직 본 시험 없음</span>'}${todo ? `<div class="sm badt">안 본 시험 ${todo}개</div>` : ''}</div></td>
-        <td data-l="틀리는 단어"><div class="wrws">${wr.slice(0, 5).map(x => `<span class="wrw"><b>${esc(x.w.en)}</b>${x.n > 1 ? `<i>${x.n}번</i>` : ''}</span>`).join('')}${wr.length > 5 ? `<span class="mut sm">외 ${wr.length - 5}개</span>` : ''}${sn ? `<span class="sm">문장 ${sn}개</span>` : ''}${wr.length || sn ? '' : `<span class="mut sm">${done.length ? '없음' : '-'}</span>`}</div></td></tr>`; }).join('')}
+        <td data-l="틀린 단어"><div class="wrws">${wr.slice(0, 5).map(x => `<span class="wrw"><b>${esc(x.w.en)}</b>${x.n > 1 ? `<i>${x.n}번</i>` : ''}</span>`).join('')}${wr.length > 5 ? `<span class="mut sm">외 ${wr.length - 5}개</span>` : ''}${sn ? `<span class="sm">문장 ${sn}개</span>` : ''}${wr.length || sn ? '' : `<span class="mut sm">${done.length ? '없음' : '-'}</span>`}</div></td></tr>`; }).join('')}
   </tbody></table>${resOne(cur, sets, tests)}`;
 }
 // 세트별 진도: 교재마다 한 묶음, 세트는 작은 칸(번호와 외운 개수). 외운 만큼 칸이 차요
@@ -1543,7 +1543,7 @@ function resOne(s, sets, tests) {
   const mine = tests.filter(t => targetsOf(t, [s]).length).map(t => [t, attemptsOf(t.id, s.id)]).sort((a, b) => (b[0].createdAt || 0) - (a[0].createdAt || 0)), prac = D.results.filter(r => r.setId !== '__test' && r.uid === s.id).slice(0, 5);
   return `<section class="sturec" aria-label="${esc(s.name)} 자세히"><div class="tbar"><h2>${esc(s.name)} <span class="mut sm">${study ? `최근 공부 ${fmtDate(study)}` : '아직 공부한 기록이 없어요'}</span></h2><span class="push"></span>${wrongOf(s.id, 'word').some(o => !o.ok) ? `<button class="b s" data-a="res-wr" data-id="${s.id}">틀린 단어로 시험 내기</button>` : ''}</div>
     <div><div><h3>세트별 진도</h3>${setTiles(s.id, sets)}</div>
-      <div><h3>아직 틀리는 단어 ${left.length}개${fixed ? ` <span class="mut">다시 봐서 맞힌 것 ${fixed}개</span>` : ''}</h3><div class="wrws">${left.map(wchip).join('') || `<span class="mut sm">${mine.some(x => x[1].length) ? '지금 틀리는 단어가 없어요' : '아직 본 시험이 없어요'}</span>`}</div></div></div>
+      <div><h3>틀린 단어 ${left.length}개${fixed ? ` <span class="mut">다시 봐서 맞힌 것 ${fixed}개</span>` : ''}</h3><div class="wrws">${left.map(wchip).join('') || `<span class="mut sm">${mine.some(x => x[1].length) ? '틀린 단어가 없어요' : '아직 본 시험이 없어요'}</span>`}</div></div></div>
     <h3>시험 점수</h3>${mine.length ? `<table class="t fit rt"><thead><tr><th scope="col" style="width:30%">시험</th><th scope="col" style="width:16%">점수</th><th scope="col">틀린 단어</th></tr></thead><tbody>${mine.map(([t, all]) => { const x = all[all.length - 1], bad = x ? (x.answers || []).map((an, i) => (an.ok ? null : t.items[i])).filter(Boolean) : [];
       return `<tr><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}" title="이 시험의 전체 결과 보기">${esc(t.title)}</button></th><td data-l="점수">${x ? `<div><b class="num">${x.score} / ${x.total}</b>${all.length > 1 ? ` <span class="mut sm">${all.length}번째</span>` : ''}</div>` : '<span class="badt sm">아직 안 봤어요</span>'}</td><td data-l="틀린 단어"><div class="sm">${x ? bad.map(w => esc(w.en)).join(', ') || '모두 맞았어요' : ''}</div></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut sm">이 학생에게 낸 시험이 없어요.</p>'}
     ${prac.length ? `<h3>혼자 연습한 점수</h3><p class="sm prac">${prac.map(r => `<span>${esc(r.setTitle)} <b class="num">${r.score} / ${r.total}</b> <span class="mut">${fmtDate(r.at)}</span></span>`).join('')}</p>` : ''}</section>`;
@@ -2536,7 +2536,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229131014'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229131138'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
