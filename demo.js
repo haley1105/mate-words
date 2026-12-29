@@ -439,12 +439,12 @@ function smallDialog() {
 const mDays = () => { const m = add(B.mc, -dow(B.mc)); return [0, 1, 2, 3, 4].map(q => add(m, q)); };
 const mList = d => ST.map((s, i) => [s, i, mOn(s, d)]).filter(x => x[2].length).sort(([a], [b]) => tmin(mTime(a, d)) - tmin(mTime(b, d)));
 const mLeft = (s, d) => mOn(s, d).some(u => { const r = mAt(u, d); return !wrote(r) && !(r && r.abs); });
-// 결석: 사람 모양에 가위표. 칸 오른쪽에 둬요
-const ABI = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="7.5" r="3.8"/><path d="M2.5 20c.4-3.9 3.2-6.2 7-6.2 1.5 0 2.8.4 3.9 1M16.5 15.5l5 5M21.5 15.5l-5 5"/></svg>';
+// 결석: 사람 모양에 가위표. 책 이름 아랫줄 오른쪽에 둬요
+const ABI = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9.5" cy="7.5" r="3.8"/><path d="M2.5 20c.4-3.9 3.2-6.2 7-6.2 1.5 0 2.8.4 3.9 1M16.5 15.5l5 5M21.5 15.5l-5 5"/></svg>';
 // 책 한 권: 과목 아이콘과 책 이름이 먼저 나오고, 누르면 그 책의 기록 창이 열려요
 function mChip(s, i, u, d) {
   const r = mAt(u, d), abs = r && r.abs, ok = wrote(r), late = !ok && !abs && d < NOW, say = `${s.name} ${short(d)} ${u.sub} ${u.course} ${abs ? '결석' : ok ? lecTxt(u, r.lec) : late ? '미기록' : '기록하기'}`;
-  const res = abs ? `${ABI}<span>결석</span>` : ok ? `${r.lec ? `<b class="num">${esc(lecTxt(u, r.lec))}</b>` : ''}${oxs(u, r)}` : late ? '<b class="badt">미기록</b>' : d === NOW ? '<span class="rec0">기록하기</span>' : '';
+  const res = abs ? `<span title="결석">${ABI}</span>` : ok ? `${r.lec ? `<b class="num">${esc(lecTxt(u, r.lec))}</b>` : ''}${oxs(u, r)}` : late ? '<b class="badt">미기록</b>' : d === NOW ? '<span class="rec0">기록하기</span>' : '';
   return `<button class="bk1 ${abs ? 'abm' : ''}" data-a="bd-open" data-id="${i}" data-v="m${u.id}" data-d="${d}" aria-label="${esc(say)}">${bdg(u.sub)}<span class="bkn">${esc(u.course)}${u.kind === 't' ? ' <span class="mut">(수업)</span>' : ''}</span>${res ? `<span class="res">${res}</span>` : ''}</button>`;
 }
 const stName = (s, i) => `<button class="g nmb" data-a="bd-st" data-v="${i}" title="누르면 진도 수정 창이 열려요">${s.name}</button>`;
