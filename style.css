@@ -716,3 +716,5 @@ body:has(.m-card){background:var(--sel)}
 .swrap{--deep:#acd29a}
 /* 암기 카드의 한글 뜻: 나눔고딕 얇게(Haley가 고른 글꼴) */
 .flash .q.en~.a{font-family:'NanumGothicWeb','Pretendard',sans-serif;font-weight:400}
+/* 암기 카드의 뜻: 쉼표마다 한 줄 */
+.flash .a,.flash .hint{flex-direction:column;min-height:calc(var(--ln,1)*34px);line-height:34px}.flash .q>span{display:block}

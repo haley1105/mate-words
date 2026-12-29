@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229133740';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133740';
-import { readOld, planImport } from './roster.js?v=20261229133740';
+import { createStore, teacherEmail } from './store.js?v=20261229133835';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133835';
+import { readOld, planImport } from './roster.js?v=20261229133835';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -903,11 +903,13 @@ function studyView() {
   const it = st.items ? st.items[st.i] : null;
 
   if (st.mode === 'memo') {
-    const q = promptOf(it.w, st.dir), a = answerOf(it.w, st.dir);
+    const q = promptOf(it.w, st.dir), a = answerOf(it.w, st.dir), en = st.dir === 'en';
+    // 뜻이 여러 개면 쉼표에서 줄을 나눠요(괄호 안 쉼표와 문장 해석은 그대로). 뒤집어도 영어 자리가 안 움직이게 줄 수만큼 자리를 미리 잡아요
+    const sen = ((it.w.sid && D.sets.find(x => x.id === it.w.sid)) || { type: st.sentence ? 'sentence' : '' }).type === 'sentence', ls = x => sen ? [x] : x.split(/,(?![^(\[]*[)\]])/).map(t => t.trim()).filter(Boolean), lines = x => ls(x).map(t => `<span>${esc(t)}</span>`).join('');
     return `<div class="study">${top}
-      <div class="flash"><button class="flipb" data-a="flip" aria-label="카드 뒤집기">
-        <span class="q ${st.dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</span>
-        ${st.flipped ? `<span class="a">${esc(a)}</span>` : `<span class="hint">눌러서 ${st.dir === 'en' ? '뜻' : '영어'} 보기</span>`}
+      <div class="flash" style="--ln:${en ? ls(a).length : 1}"><button class="flipb" data-a="flip" aria-label="카드 뒤집기">
+        <span class="q ${st.dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${en ? esc(q) : lines(q)}</span>
+        ${st.flipped ? `<span class="a">${en ? lines(a) : esc(a)}</span>` : `<span class="hint">눌러서 ${st.dir === 'en' ? '뜻' : '영어'} 보기</span>`}
       </button>
       <div class="cardbtns">
         <button class="b" data-a="speak" data-v="${esc(it.w.en)}" aria-label="발음 듣기">${ICON.speaker}</button>
@@ -2554,7 +2556,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133740'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133835'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
