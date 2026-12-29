@@ -168,11 +168,11 @@ function todayBoard() {
     const mbs = mb.map(([m, y], j) => { const ok = y.lec.length > 0, v = x.abs ? '결석' : ok ? y.lec.join(', ') + '강' : '기록하기'; c.m[1]++; if (ok || x.abs) c.m[0]++;
       return `<button ${hl(ok, x.abs, 'k-mbest')} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
     return `<tr class="${first ? 'grp' : ''}"><td data-l="시간"><span class="num tm">${first ? s.time : `<span class="again">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
-      <td data-l="단어시험">${test}</td><td data-l="엠베스트"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
+      <td data-l="Test">${test}</td><td data-l="Mbest"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0];
-  return top(title, `오늘 ${here.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>단어시험 <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>엠베스트 <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
-    + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:10%">시간</th><th scope="col" style="width:16%">학생</th><th scope="col" style="width:37%">단어시험</th><th scope="col" style="width:37%">엠베스트</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  return top(title, `오늘 ${here.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>Test <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>Mbest <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
+    + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:10%">시간</th><th scope="col" style="width:16%">학생</th><th scope="col" style="width:37%">Test</th><th scope="col" style="width:37%">Mbest</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function testBoard() {
@@ -233,8 +233,8 @@ function dialog(tab) {
   return `<div class="dback" data-a="bd-close"></div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bd-t" tabindex="-1" ${f}>
     <div class="dhead"><h2 id="bd-t">${s.name}</h2><span>${meta(s)}</span><button class="b push ${d.abs ? 'red' : ''}" data-a="bd-dabs" aria-pressed="${d.abs}">${d.abs ? '결석 취소' : '결석'}</button></div>
     <div class="dbody">${d.abs ? `<p>${withT ? '이날 시험과 수업이 모두 결석으로 남아요. 시험 범위는 다음 시험일에 그대로 나와요.' : '이날 듣는 과목이 모두 결석으로 남아요.'}</p>` : `
-      ${withT ? `<section><div class="dh"><span class="mtag">단어시험</span><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="mut">${s.test[0]}</span></div><div class="ins">${numIn(d, 'bd-dnum', s.name)}</div></section>` : ''}
-      ${mb.map(([m, j]) => `<section><div class="dh"><span class="mtag">엠베스트</span><b>${m[0]}</b><span class="mut">${m[1]}</span></div>
+      ${withT ? `<section><div class="dh"><span class="mtag">Test</span><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="mut">${s.test[0]}</span></div><div class="ins">${numIn(d, 'bd-dnum', s.name)}</div></section>` : ''}
+      ${mb.map(([m, j]) => `<section><div class="dh"><span class="mtag">Mbest</span><b>${m[0]}</b><span class="mut">${m[1]}</span></div>
         <div class="dr" role="group" aria-label="${m[0]} 진도"><span>진도</span>${[1, 2, 3, 4].map(q => { const n = m[2] + q; return cell(d.m[j].lec.includes(n), false, n + '강', `data-a="bd-lec" data-id="${j}" data-v="${n}"`); }).join('')}</div>
         ${m[5].map(k => `<div class="dr" role="group" aria-label="${m[0]} ${k}"><span>${k}</span>${cell(d.m[j].k[k] === 'O', false, 'O', `data-a="bd-ox" data-id="${j}" data-v="${k}O"`)}${cell(d.m[j].k[k] === 'X', true, 'X', `data-a="bd-ox" data-id="${j}" data-v="${k}X"`)}</div>`).join('')}</section>`).join('')}`}
       <div class="pf-btns"><button class="b" data-a="bd-close">취소</button><button class="b k" data-a="bd-save">저장</button></div></div></div>`;
