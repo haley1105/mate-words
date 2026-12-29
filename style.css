@@ -614,3 +614,5 @@ body:has(.m-card){background:var(--sel)}
 /* 달력 칸: 커서를 올리면 오른쪽 아래에 작은 + (자리는 그대로) */
 .cald{position:relative;cursor:pointer}.cald::after{content:'';position:absolute;right:5px;bottom:5px;z-index:2;width:20px;height:20px;border-radius:50%;opacity:0;pointer-events:none;background:linear-gradient(#1a1a1a,#1a1a1a) center/10px 1.5px no-repeat,linear-gradient(#1a1a1a,#1a1a1a) center/1.5px 10px no-repeat,var(--mark)}
 .cald:focus-visible::after,.cald[data-sel]::after{opacity:1}@media (hover:hover){.cald:hover::after{opacity:1}}
+/* 이름을 골라 아래에서 자세히 보는 표: 고른 학생만 색으로 표시하고, 나머지는 밑줄도 없이 (커서를 올릴 때만 밑줄) */
+.t:has(tr.sel) tr:not(.sel) .nmb:not(:hover){text-decoration:none}
