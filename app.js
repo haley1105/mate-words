@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229154220';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229154220';
-import { readOld, planImport } from './roster.js?v=20261229154220';
+import { createStore, teacherEmail } from './store.js?v=20261229154349';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229154349';
+import { readOld, planImport } from './roster.js?v=20261229154349';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1336,7 +1336,7 @@ function testReportView() {
     const who = subs.filter(x => x.answers && x.answers[i] && !x.answers[i].ok).map(x => x.name);
     return { it, i, ok, n: ans.length, who, rate: ans.length ? pct(ok, ans.length) : null, wrongs: [...new Set(ans.filter(a => !a.ok).map(a => a.given).filter(Boolean))].slice(0, 3) }; });
   const sorted = [...qstat].sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101));
-  return `<div><button class="linkbtn" data-a="report-close" style="font-size:14px">← ${S.view === 'given' ? '낸 시험으로' : inQuiz ? '시험 만들기로' : esc(c ? clsName(c) : '반') + '으로'}</button></div>
+  return `<div><button class="linkbtn" data-a="report-close" style="font-size:14px">← ${S.view === 'given' ? '시험으로' : inQuiz ? '시험 만들기로' : esc(c ? clsName(c) : '반') + '으로'}</button></div>
   <div class="ph" style="margin-top:-12px"><div><h1>${esc(t.title)}</h1><div class="sub" style="margin-top:10px">${t.items.length}문항 · ${QTYPE_NAME[t.qtype] || ''} · ${fmtDate(t.createdAt)} 출제 · ${t.studentIds && t.studentIds.length ? `대상 학생 ${t.studentIds.length}명` : '반 전체'}</div></div>
     <button class="small-btn danger" data-a="test-del" data-id="${t.id}">시험 삭제</button></div>
   <div class="stats">
@@ -2127,7 +2127,7 @@ function teacherShell() {
     body = band(h, m, [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']], 'psub', p) + peopleView();
   } else if (tab === 'words') {
     if (!['sets', 'given', 'classes', 'wrong'].includes(S.view)) S.view = 'sets';
-    body = band({ sets: '단어장', given: '낸 시험', classes: '시험 결과', wrong: '틀린 단어' }[S.view], { sets: `세트 ${D.sets.length}개`, given: '온라인으로 낸 시험을 고치고, 마감하고, 지워요.', classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['given', '낸 시험'], ['classes', '시험 결과'], ['wrong', '틀린 단어']], 'wsub', S.view)
+    body = band({ sets: '단어장', given: '시험', classes: '결과', wrong: '복습' }[S.view], { sets: `세트 ${D.sets.length}개`, given: '온라인으로 낸 시험을 고치고, 마감하고, 지워요.', classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['given', '시험'], ['classes', '결과'], ['wrong', '복습']], 'wsub', S.view)
       + (S.view === 'given' ? `<main class="panel given" aria-live="polite">${panel()}</main>` : `<div class="layout ${S.view === 'sets' ? '' : 'bycls'}">${middle()}<main class="panel" aria-live="polite">${S.view === 'sets' ? importBanner() : ''}${panel()}</main></div>`);
   } else if (demo) body = demo.board(tab, D);
   else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
@@ -2648,7 +2648,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229154220'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229154349'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
