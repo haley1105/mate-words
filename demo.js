@@ -137,7 +137,17 @@ async function seedMiss(store) {
   }
 }
 export const seed = async store => { await seedMain(store); await seedGrammar(store); };
-async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); }
+// 숙제(선생님이 낸 Words 시험) 예시: 화목반. 박지호는 끝냈고 도하윤은 아직이에요
+async function seedHw(store) {
+  if (await store.get('meta', 'seedhw')) return;
+  await store.set('meta', 'seedhw', { at: Date.now() });
+  const cls = (await store.list('classes')).find(c => c.name === '화목반'), stu = await store.list('students'), at = Date.now() - 2 * 864e5, s = stu.find(x => x.name === '박지호');
+  if (!cls || !(await store.get('sets', 'ex-u2'))) return;
+  const items = U2.map((w, i) => { const o = [w.ko]; for (let j = 1; o.length < 4; j++) o.push(U2[(i + j * 3) % U2.length].ko); const r = i % 4; [o[0], o[r]] = [o[r], o[0]]; return { ...w, sid: 'ex-u2', type: 'mc', options: o }; });
+  await store.set('tests', 'ex-t4', { title: 'UNIT 02', classIds: [cls.id], setIds: ['ex-u2'], kind: 'word', dir: 'en', qtype: 'mc', items, createdAt: at, by: '이정훈 선생님' });
+  if (s) await store.set('submissions', `ex-t4_${s.id}_${at + 864e5}`, { testId: 'ex-t4', uid: s.id, name: s.name, classId: cls.id, score: 14, total: 16, at: at + 864e5, answers: items.map((x, i) => (i > 13 ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) });
+}
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); }
 async function seedAll(store) {
   await seedCal(store);
   if (await store.get('meta', 'seed')) return;
@@ -276,25 +286,32 @@ const top = (h, p, extra = '') => `<div class="band"><h1>${h}</h1><p role="statu
 
 // 전체를 먼저, 틀림을 다음에. 이름을 칸 안에 넣어 두 칸을 구별해요
 const numIn = (v, ch, name, i, p) => (isBook(p) ? [['pg', '진도', '진도 쪽수']] : [['tot', '전체', '전체 개수'], ['wr', '틀림', '틀린 수']]).map(([k, t, l]) => `<label class="nin"><span>${t}</span><input class="num" inputmode="numeric" maxlength="${k === 'pg' ? 6 : 3}" data-ch="${ch}" data-id="${i}" data-b="${p.id}" data-k="${k}" value="${esc(v[k])}" placeholder="${k === 'pg' ? '~00p' : 0}" aria-label="${name} ${esc(p.book)} ${l}"></label>`).join('');
-// Today: 학생마다 한 줄, Test · Mbest · 숙제를 같은 모양의 칸으로. 수업이 없으면 칸을 비워요
-const HW = {};   // 숙제 여부 HW['학생_날짜'] = 'O' 또는 'X'
-if (here[0]) HW[here[0][1] + '_' + NOW] = 'O';
-const tcell = (k, i, v, on, abs, top, unit, res, say) => `<button class="tc ${k}" data-s="${abs ? 'abs' : on ? 'on' : ''}" data-a="bd-open" data-id="${i}" data-v="${v}" aria-label="${say}"><span class="tl">${top}</span><b class="num">${unit}</b><span class="rs num">${res}</span></button>`;
+// Today: 학생마다 한 줄, Test · Mbest · 숙제(Haley가 고른 시안 2-1: 바탕은 흰색, 끝난 칸 구석에만 작은 색 체크). 없으면 칸을 비워요
+const CK = '<svg class="ck" width="19" height="19" viewBox="-4 -4 32 32" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 5 5 9-11"/></svg>';
+const tcell = (k, go, on, abs, top, unit, res, say) => { const t = go ? 'button' : 'div';
+  return `<${t} class="tc ${k}" data-s="${abs ? 'abs' : on ? 'on' : ''}" ${go ? `data-a="bd-open" ${go}` : 'role="group"'} aria-label="${say}"><span class="tl">${top}</span>${on && !abs ? CK : ''}<b class="num">${unit}</b><span class="rs num">${res}</span></${t}>`; };
+// 숙제: 선생님이 낸 Words 시험. 일주일 안에 낸 것과, 한 달 안에 냈는데 아직 안 본 것. 학생이 보면 저절로 체크돼요
+function homework(s) {
+  const u = (D.students || []).find(x => x.name === s.name); if (!u) return [];
+  const day = 864e5, ago = t => Date.now() - (t.createdAt || 0);
+  return (D.tests || []).filter(t => !t.paper && (t.studentIds && t.studentIds.length ? t.studentIds.includes(u.id) : (t.classIds || []).includes(u.classId)))
+    .map(t => ({ t, sub: (D.subs || []).filter(x => x.testId === t.id && x.uid === u.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0] }))
+    .filter(({ t, sub }) => ago(t) < 7 * day || (!sub && ago(t) < 30 * day)).reverse();
+}
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0], h: [0, 0] };
   const now = comes(), rows = now.map(([s, i], q) => {
-    const first = !q || now[q - 1][0].time !== s.time;
+    const first = !q || now[q - 1][0].time !== s.time, nm = t => `<span class="nm">${esc(t)}</span>`;
     const test = onDay(s, NOW).map(p => { const r = recAt(p, NOW), ab = r && r.status === 'absent', u = esc(unitTxt(p, NOW)); c.t[1]++; if (r) c.t[0]++;
-      return tcell('k-test', i, 't' + p.id, r, ab, `<span class="nm">${esc(p.book)}</span>`, u, r ? resTxt(p, r) : '기록', `${s.name} Test ${esc(p.book)} ${u}, ${r ? resTxt(p, r) : '기록하기'}`); }).join('');
+      return tcell('k-test', `data-id="${i}" data-v="t${p.id}"`, r, ab, nm(p.book), u, r ? resTxt(p, r) : '기록', `${s.name} Test ${esc(p.book)} ${u}, ${r ? resTxt(p, r) : '기록하기'}`); }).join('');
     const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW), ab = !!(r && r.abs), on = wrote(r), l = lastLec(u, NOW); c.m[1]++; if (on || ab) c.m[0]++;
-      return tcell('k-mbest', i, 'm' + u.id, on, ab, `${bdg(u.sub)}<span class="nm">${esc(u.course)}</span>`, on ? esc(lecTxt(u, r.lec)) || '기록함' : l ? `<span class="was">지난 ${esc(cntU(u, l))}</span>` : '', ab ? '결석' : on ? oxs(u, r) : '기록', `${s.name} Mbest ${u.sub} ${esc(u.course)}, ${ab ? '결석' : on ? esc(lecTxt(u, r.lec)) : '기록하기'}`); }).join('');
+      return tcell('k-mbest', `data-id="${i}" data-v="m${u.id}"`, on, ab, nm(u.course), `${u.sub} ${on ? esc(lecTxt(u, r.lec)) : l ? `<span class="was">지난 ${esc(cntU(u, l))}</span>` : ''}`, ab ? '결석' : on ? oxs(u, r) : '기록', `${s.name} Mbest ${u.sub} ${esc(u.course)}, ${ab ? '결석' : on ? esc(lecTxt(u, r.lec)) : '기록하기'}`); }).join('');
     const st = [...onDay(s, NOW).map(p => (recAt(p, NOW) || {}).status === 'absent'), ...mOn(s, NOW).map(u => !!(mAt(u, NOW) || {}).abs)], out = st.length > 0 && st.every(Boolean); // 결석이면 숙제 칸도 비워요
-    const h = HW[i + '_' + NOW]; if (!out) { c.h[1]++; if (h) c.h[0]++; }
-    const hb = (v, t) => `<button class="hw" data-a="bd-hw" data-id="${i}" data-v="${v}" data-s="${h === v ? v : ''}" aria-pressed="${h === v}" aria-label="${s.name} 숙제 ${t}">${v}</button>`;
-    return `<tr class="${first ? 'grp' : ''}"><td class="ti num">${first ? s.time : `<span class="again">${s.time}</span>`}</td><th scope="row"><b>${s.name}</b><span>${s.grade}</span></th>
-      <td class="lane"><div class="cs">${test}</div></td><td class="lane"><div class="cs">${mbs}</div></td><td class="lane">${out ? '' : `<div class="hws" role="group" aria-label="${s.name} 숙제">${hb('O', '해 옴')}${hb('X', '안 해 옴')}</div>`}</td></tr>`;
+    const hw = out ? '' : homework(s).map(({ t, sub }) => { c.h[1]++; if (sub) c.h[0]++; const v = sub ? `${sub.score} / ${sub.total}` : '아직', k = t.wrong ? '틀린 단어 시험' : t.kind === 'sentence' ? '문장 시험' : '단어 시험';
+      return tcell('k-hw', '', !!sub, false, nm(k), esc(t.title), v, `${s.name} 숙제 ${k} ${esc(t.title)}, ${v}`); }).join('');
+    return `<tr class="${first ? 'grp' : ''}"><td class="ti num">${first ? s.time : `<span class="again">${s.time}</span>`}</td><th scope="row"><b>${s.name}</b><span>${s.grade}</span></th>${[test, mbs, hw].map(x => `<td class="lane"><div class="cs">${x}</div></td>`).join('')}</tr>`;
   }).join('');
-  const left = c.t[1] - c.t[0] + c.m[1] - c.m[0] + c.h[1] - c.h[0], head = (k, t, [a, b]) => `<th scope="col" class="lane ${k}"><span class="hd"><i></i>${t}<b class="num">${a} / ${b}</b></span></th>`;
+  const left = c.t[1] - c.t[0] + c.m[1] - c.m[0], head = (k, t, [a, b]) => `<th scope="col" class="lane ${k}"><span class="hd"><i></i>${t}<b class="num">${a} / ${b}</b></span></th>`;
   return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`)
     + (now.length ? `<div><table class="tdy"><thead><tr><th scope="col">시간</th><th scope="col">학생</th>${head('k-test', 'Test', c.t)}${head('k-mbest', 'Mbest', c.m)}${head('k-hw', '숙제', c.h)}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
 }
@@ -652,7 +669,6 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-bdel') { const q = plan(B.bk.edit), s = ST[q.i]; return sure(`${s.name} 학생에게서 "${q.book}" 교재를 뺄까요? 기록도 함께 없어져요.`).then(ok => { if (!ok) return; s.books = s.books.filter(b => b !== q); for (const r of recsOf(q.id)) delete R[r.pid + '_' + r.date]; B.bk = null; toast('교재를 뺐어요'); render(); }); }
   if (a === 'bd-bfin') { plan(B.bk.edit).done = true; toast('끝낸 교재로 옮겼어요. 기록은 그대로 남아요'); }
   if (a === 'bd-bsave') { const m = saveBook(); if (!Array.isArray(m)) return toast(m); toast(m[0]); }
-  if (a === 'bd-hw') { const k = ds.id + '_' + NOW; if (HW[k] === ds.v) delete HW[k]; else HW[k] = ds.v; }
   if (a === 'bd-open') { from = `[data-a="bd-open"][data-id="${ds.id}"][data-v="${ds.v}"]${ds.d ? `[data-d="${ds.d}"]` : ''}`; openDay(i, ds.d || NOW, /^m./.test(ds.v) ? ds.v.slice(1) : ''); }
   if (['bd-dabs', 'bd-mab', 'bd-mout', 'bd-min', 'bd-ox'].includes(a)) { const r = d.m[ds.id];
     if (a === 'bd-dabs') { d.abs = !d.abs; if (!d.abs && d.was) for (const q in d.m) d.m[q].abs = false; }
