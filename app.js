@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229130213';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130213';
-import { readOld, planImport } from './roster.js?v=20261229130213';
+import { createStore, teacherEmail } from './store.js?v=20261229130331';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130331';
+import { readOld, planImport } from './roster.js?v=20261229130331';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -428,10 +428,10 @@ function middle() {
       ${open ? `<div class="books">${books.length ? (() => {
           const out = [], seen = {};
           books.forEach(b => { if (!b.group) out.push({ b }); else if (!seen[b.group]) { seen[b.group] = { group: b.group, list: [] }; out.push(seen[b.group]); seen[b.group].list.push(b); } else seen[b.group].list.push(b); });
-          return out.map(o => o.b ? `<button class="book ${S.bookId === o.b.id ? 'on' : ''}" data-a="pick-book" data-id="${o.b.id}">${esc(o.b.name)}</button>`
+          return out.map(o => o.b ? `<button class="book ${S.bookId === o.b.id ? 'on' : ''}" data-a="pick-book" data-id="${o.b.id}"><span class="bkn">${esc(o.b.name)}</span></button>`
             : (() => { const key = c.id + '|' + o.group, gOpen = S.openGrp && S.openGrp[key] !== undefined ? S.openGrp[key] : o.list.some(b => b.id === S.bookId);
                 return `<div class="bgroup ${gOpen ? 'open' : ''}"><button class="book bg-head" data-a="toggle-grp" data-id="${esc(key)}" aria-expanded="${gOpen}">${esc(o.group)}<span class="bg-chev">${gOpen ? '▾' : '▸'}</span></button>
-                ${gOpen ? `<div class="bg-books">${o.list.map(b => `<button class="book sub ${S.bookId === b.id ? 'on' : ''}" data-a="pick-book" data-id="${b.id}">${esc(b.name)}</button>`).join('')}</div>` : ''}</div>`; })()).join('');
+                ${gOpen ? `<div class="bg-books">${o.list.map(b => `<button class="book sub ${S.bookId === b.id ? 'on' : ''}" data-a="pick-book" data-id="${b.id}"><span class="bkn">${esc(b.name)}</span></button>`).join('')}</div>` : ''}</div>`; })()).join('');
         })()
         : `<div class="empty-books">${isTeacher() ? '책이 없어요. 목록 편집에서 추가하세요.' : '배정된 세트가 없어요'}</div>`}</div>` : ''}
     </div>`;
@@ -2525,7 +2525,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130213'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130331'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
