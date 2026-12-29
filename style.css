@@ -1,13 +1,10 @@
 @font-face{font-family:'Fredoka';font-weight:300 700;font-display:swap;src:url('fonts/Fredoka-Variable.woff2') format('woff2')}
 @font-face{font-family:'NanumGothicWeb';font-weight:400;font-display:swap;src:url('fonts/NanumGothic.subset.woff2') format('woff2')}
 @font-face{font-family:'NanumGothicWeb';font-weight:700;font-display:swap;src:url('fonts/NanumGothicBold.subset.woff2') format('woff2')}
-@font-face{font-family:'NanumGothicWeb';font-weight:700;font-display:swap;src:url('fonts/NanumGothicExtraBold.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:400;font-display:swap;src:url('fonts/Pretendard-Regular.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:500;font-display:swap;src:url('fonts/Pretendard-Medium.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:600;font-display:swap;src:url('fonts/Pretendard-SemiBold.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:700;font-display:swap;src:url('fonts/Pretendard-Bold.subset.woff2') format('woff2')}
-@font-face{font-family:'Pretendard';font-weight:700;font-display:swap;src:url('fonts/Pretendard-ExtraBold.subset.woff2') format('woff2')}
-@font-face{font-family:'Pretendard';font-weight:700;font-display:swap;src:url('fonts/Pretendard-Black.subset.woff2') format('woff2')}
 :root{
   --bg:#fff; --card:#fff; --line:#ebebe7; --line2:#b9b9b1; --edge:#a8a8a0; --text:#1a1a1a; --sub:#55554f; --muted:#55554f; --quiet:#f3f3f0;
   --primary:#1a1a1a; --navy:#1a1a1a; --link:#1a1a1a; --sel:#fdf7d8; --selText:#1a1a1a; --ok:#1E7A46; --bad:#a32b08; --focus:#1f3fae;
@@ -601,3 +598,9 @@ body:has(.m-card){background:var(--sel)}
 .mybook{flex:none;font-size:14px;color:var(--sub);white-space:nowrap}.shead .b,.shead .g{flex:none;white-space:nowrap}
 .wrset>div:first-child .seg{flex:1 1 auto;padding:0 6px}
 @media (max-width:480px){.shead .wid{display:none}.shead{gap:6px}.shead .mybook{font-size:12px}}
+/* 학생 화면 글자 굵기: 제목과 단어는 600, 버튼·이름은 500까지만 */
+.swrap.swrap :is(h1,h2,h3,b,.num,.q,.primary,.result-score,.feedback){font-weight:600}
+.swrap.swrap :is(.push,.lb,.field-label,.count-dot,.chip,.seg,.pickb,.b,.opt,.tile,.tok,.small-btn,.linkbtn,.sgroup h2,.setrow b,.donerow b,.nv[aria-current]){font-weight:500}
+.swrap.swrap :is(.pg .num,.word .ko){font-weight:400}.swrap.swrap :is(.setrow,.donerow) b.num{font-weight:500}
+/* 복습 노랑: 화면에서 또렷하게 */
+.swrap .review{background:#fde48a}body:has(.m-card){background:#fdeeb0}.m-card .flash::before{background:#f6dc7c}.m-card .pg.step{--f:#f0cf52}
