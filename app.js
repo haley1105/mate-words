@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229130008';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130008';
-import { readOld, planImport } from './roster.js?v=20261229130008';
+import { createStore, teacherEmail } from './store.js?v=20261229130213';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130213';
+import { readOld, planImport } from './roster.js?v=20261229130213';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -580,10 +580,7 @@ function detailView(set) {
 
   <div class="two">
     <section class="box"><h2>테스트</h2>
-      ${isTeacher() ? `<div class="field-label">문항 수</div>
-      ${pickCount(sen)}
-      ${sen ? '' : '<div class="field-label">유형</div>'}` : ''}
-      ${sen ? '' : `${pickType()}`}
+      ${isTeacher() || !sen ? `<div class="ddrow">${pickRow(sen, isTeacher())}</div>` : ''}
       <button class="primary" data-a="study" data-v="test" style="margin-top:auto">${go('test', '테스트 시작')}</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
@@ -616,6 +613,7 @@ function dropPick(label, act, list, cur) {
   return `<details class="dd"><summary aria-label="${label}: ${on[1]}" data-dd="${act}">${on[1]}</summary><div class="ddl" role="group" aria-label="${label}">${list.map(([v, n]) => `<button type="button" data-a="${act}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div></details>`;
 }
 const pickCount = sen => (sen ? dropPick('문항 수', 'opt-scount', [['10', '10문항'], ['15', '15문항'], ['20', '20문항']], S.opt.scount) : dropPick('문항 수', 'opt-count', [['50', '50문항'], ['100', '100문항'], ['all', '전체']], S.opt.count));
+const pickRow = (sen, count = true) => `${count ? `<div><div class="field-label">문항 수</div>${pickCount(sen)}</div>` : ''}${sen ? '' : `<div><div class="field-label">유형</div>${pickType()}</div>`}`;
 const pickType = () => dropPick('유형', 'opt-qtype', [['mc', '객관식'], ['sub', '주관식 (뜻)'], ['mix', '객관식 + 주관식']], S.opt.qtype);
 document.addEventListener('click', e => document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details.dd[open]').forEach(d => { d.open = false; d.firstElementChild.focus(); }); });
@@ -641,10 +639,7 @@ function quizView() {
   </section>`}
   <div class="two">
     <section class="box"><h2>테스트</h2>
-      <div class="field-label">문항 수</div>
-      ${pickCount(sen)}
-      ${sen ? '' : `<div class="field-label">유형</div>
-      ${pickType()}`}
+      <div class="ddrow">${pickRow(sen)}</div>
       <button class="primary" data-a="study" data-v="test" data-mix="1" style="margin-top:auto">테스트 시작</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
@@ -686,9 +681,9 @@ function madePapers(sets, sen) {
 // 시험지 저장·불러오기 (섞인 순서까지 그대로. Firestore는 겹친 배열을 못 넣어서 글자로 바꿔 넣어요)
 async function savePaper(pp) {
   const doc = { paper: true, classIds: [], bookId: pp.bookId, setIds: pp.setIds, kind: pp.sentence ? 'sentence' : 'word', title: pp.title, cols: pp.cols, dir: pp.dir, count: pp.items.length, data: JSON.stringify(pp.items), createdAt: Date.now(), by: store.user.name };
-  const old = pp.savedId && !pp.used && D.papers.find(t => t.id === pp.savedId);
-  if (old) { await store.set('tests', old.id, doc); Object.assign(old, doc); }
-  else { pp.savedId = await store.add('tests', doc); pp.used = false; D.papers.push({ id: pp.savedId, ...doc }); }
+  const old = pp.savedId && D.papers.find(t => t.id === pp.savedId);
+  if (old) { doc.createdAt = old.createdAt; Object.assign(old, doc); await store.set('tests', old.id, doc); }
+  else { pp.savedId = await store.add('tests', doc); D.papers.push({ id: pp.savedId, ...doc }); }
 }
 const openPaper = t => ({ savedId: t.id, saved: true, back: 'quiz', bookId: t.bookId, setIds: t.setIds, sentence: t.kind === 'sentence', title: t.title, items: JSON.parse(t.data), dir: t.dir, cols: t.cols });
 const papersOf = pp => pp.list || [pp];
@@ -1117,13 +1112,23 @@ function paperView() {
       <button class="primary" data-a="paper-print" data-autofocus style="height:40px;font-size:14px;padding:0 14px;border-radius:10px">인쇄하기</button></div></div>
   <div class="paper paper-preview">${paperPages(pp)}</div>`;
 }
+const remix = (items, sentence) => { let out = shuffle(items); for (let k = 0; k < 9 && items.length > 1 && out[0] === items[0]; k++) out = shuffle(items);
+  return sentence ? out.map(w => ({ ...w, scr: scrambleGroups(w) })) : out; };
 async function printPaper(pp = S.paper, part = S.paperPart) {
   await loadPaperFonts(); try { await document.fonts.ready; } catch {}
-  pp.used = true; // 이미 인쇄한 시험지는 셔플해도 답지가 남도록 새로 저장해요
+  // 문제지를 인쇄할 때마다 문제 순서(문장은 배열 순서도)를 새로 섞고 저장해요. 답지만 인쇄할 때는 안 섞어서 마지막에 뽑은 문제지와 맞아요
+  let saving = null;
+  if (part !== 'a') {
+    papersOf(pp).forEach(x => { x.items = remix(x.items, x.sentence); x._layouts = {}; });
+    saving = Promise.all(papersOf(pp).map(savePaper));
+    saving.catch(() => {});
+    if (S.screen === 'paper') render();
+  }
   let root = document.getElementById('print-root');
   if (!root) { root = document.createElement('div'); root.id = 'print-root'; document.body.appendChild(root); }
   root.innerHTML = `<div class="paper">${paperPages(pp, part)}</div>`;
   try { window.print(); } catch { toast('이 화면에서는 인쇄가 막혀 있어요. "파일로 받기"로 받아서 인쇄해 주세요.'); }
+  if (saving) try { await saving; saveSnap(); } catch (e) { console.error(e); toast('섞은 순서를 저장하지 못했어요. 답지도 지금 인쇄해 주세요'); }
 }
 // 시험지를 A4 PDF 파일로 받기 (html2pdf.js를 처음 누를 때 불러와요)
 let h2pLoading = null;
@@ -1138,7 +1143,7 @@ function loadHtml2Pdf() {
   return h2pLoading;
 }
 async function pdfPaper() {
-  const pp = S.paper; if (!pp) return; pp.used = true;
+  const pp = S.paper; if (!pp) return;
   toast('PDF를 만드는 중이에요…');
   try {
     const h2p = await loadHtml2Pdf(); try { await document.fonts.ready; } catch {}
@@ -1793,7 +1798,7 @@ async function act(a, ds) {
     }
     case 'paper': { const pp = makePaper(set); if (!pp) return; return showPaper(pp); }
     case 'paper-new': { const old = S.paper, pp = old.mix ? makePaper(mixSet(), true) : makePaper(setOf(old.setId)); if (!pp) return;
-      pp.savedId = old.savedId; pp.used = old.used; S.paper = pp; render(); try { await savePaper(pp); saveSnap(); } catch (e) { console.error(e); toast('시험지를 저장하지 못했어요. 인쇄는 할 수 있어요'); } return; }
+      pp.savedId = old.savedId; S.paper = pp; render(); try { await savePaper(pp); saveSnap(); } catch (e) { console.error(e); toast('시험지를 저장하지 못했어요. 인쇄는 할 수 있어요'); } return; }
     case 'paper-each': return eachPapers();
     case 'pp-all': S.quiz.pp = flipAll(S.quiz.pp || [], quizPapers().map(t => t.id)); return render();
     case 'pp-view': return showPaper(pickedPapers());
@@ -2520,7 +2525,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130008'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130213'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

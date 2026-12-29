@@ -648,3 +648,8 @@ body:has(.m-card){background:var(--sel)}
 .ddl button{display:block;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:7px;background:none;font:inherit;font-size:15px;font-weight:500;text-align:left;color:inherit;cursor:pointer}
 .ddl button[aria-pressed=true]{background:var(--sel)}
 @media (hover:hover){.ddl button:not([aria-pressed=true]):hover{background:var(--quiet)}}
+
+/* 문항 수·유형을 한 줄에 */
+.ddrow{display:flex;gap:10px}.ddrow>div{flex:1 1 0;min-width:0}.ddrow .field-label{margin-bottom:6px}
+.dd summary{min-height:38px;padding:0 12px;font-size:14px;white-space:nowrap}.ddl button{min-height:36px;padding:0 8px;font-size:14px}
+@media (pointer:coarse){.dd summary,.ddl button{min-height:42px}}
