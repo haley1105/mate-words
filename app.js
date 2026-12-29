@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229121038';
-import { readOld, planImport } from './roster.js?v=20261229121038';
+import { createStore, teacherEmail } from './store.js?v=20261229121330';
+import { readOld, planImport } from './roster.js?v=20261229121330';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -556,7 +556,7 @@ function panel() {
   if (S.screen === 'editor') return editorView();
   if (S.screen === 'study' && S.study) return studyView();
   if (S.screen === 'paper' && S.paper) return paperView();
-  if (S.screen === 'quiz' && S.quiz && bookOf(S.quiz.bookId)) return quizView();
+  if (S.screen === 'quiz' && S.quiz && bookOf(S.quiz.bookId)) return isTeacher() && D.tests.some(t => t.id === S.reportTestId) ? testReportView() : quizView();
   if (S.screen === 'detail' && setOf(S.setId)) return detailView(setOf(S.setId));
   if (!isTeacher()) return studentSetsView();
   if (S.bookId && bookOf(S.bookId)) return unitsView(bookOf(S.bookId));
@@ -703,7 +703,55 @@ function quizView() {
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['1', '1단'], ['2', '2단']].map(([v, l]) => chip('opt-sshape', v, l, o.sshape === v)) : [['2', '2단'], ['3', '3단'], ['4', '4단']].map(([v, l]) => chip('opt-shape', v, l, o.shape === v))).join('')}</div>
       <button class="outline" data-a="quiz-paper" style="margin-top:auto">시험지 만들기</button>
     </section>
-  </div>`;
+  </div>
+  ${isTeacher() ? eachTestBox() + madeTests(sets) : ''}`;
+}
+/* 세트마다 시험 내기: 고른 세트 하나에 시험 하나씩, 고른 반에 한 번에 내요 */
+const quizSets = () => setsOfBook(S.quiz.bookId).filter(x => (x.type === 'sentence') === (S.quiz.kind === 'sentence') && S.quiz.sel.includes(x.id));
+// 아직 반을 고르지 않았으면, 고른 세트가 모두 배정된 반을 먼저 골라 둬요
+const quizClasses = () => { const on = quizSets(); return D.classes.map(c => c.id).filter(id => (S.quiz.cls ? S.quiz.cls.includes(id) : on.length && on.every(x => x.classIds.includes(id)))); };
+function eachTestBox() {
+  const n = quizSets().filter(x => x.words.length).length, cls = quizClasses();
+  return `<section class="box eachbox"><h2>세트마다 시험 내기</h2>
+    <div class="field-label">시험 볼 반</div>
+    ${D.classes.length ? `<div class="chips">${D.classes.map(c => { const on = cls.includes(c.id); return `<button class="chip sq ${on ? 'on' : ''}" data-a="quiz-cls" data-id="${c.id}" aria-pressed="${on}">${esc(clsName(c))}</button>`; }).join('')}</div>` : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
+    <button class="outline" data-a="quiz-each" ${n && cls.length ? '' : 'disabled'}>${!n ? '시험 범위에서 세트를 골라 주세요' : !cls.length ? '시험 볼 반을 골라 주세요' : `시험 ${n}개 한 번에 내기`}</button>
+  </section>`;
+}
+// 이 책으로 낸 시험 모음: 세트(유닛) 순서대로, 같은 세트는 새로 낸 것부터 (학생마다 따로 나가는 틀린 단어 시험은 빼요)
+function madeTests(sets) {
+  const at = new Map(sets.map((x, i) => [x.id, i])), first = t => Math.min(...t.setIds.map(id => at.get(id)));
+  const all = D.tests.filter(t => !t.wrong && (t.setIds || []).length && t.setIds.every(id => at.has(id)))
+    .sort((x, y) => first(x) - first(y) || x.setIds.length - y.setIds.length || (y.createdAt || 0) - (x.createdAt || 0));
+  return `<section class="box made"><h2>만든 시험 <span class="help">${all.length}개</span></h2>
+    ${all.length ? `<table class="t fit"><thead><tr><th scope="col" style="width:16%">세트</th><th scope="col" style="width:32%">시험</th><th scope="col" style="width:22%">반</th><th scope="col">본 학생</th><th scope="col">평균</th><th scope="col" style="width:80px"><span class="sr">삭제</span></th></tr></thead><tbody>
+    ${all.map(t => { const L = targetsOf(t, D.students.filter(s => t.classIds.includes(s.classId))), done = L.map(s => subOf(t.id, s.id)).filter(Boolean), avg = done.length ? Math.round(done.reduce((n, x) => n + pct(x.score, x.total), 0) / done.length) + '%' : '-';
+      return `<tr><td data-l="세트">${esc(rangeTitle(sets.filter(x => t.setIds.includes(x.id))))}</td><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}">${esc(t.title)}</button><div class="mut sm">${fmtDate(t.createdAt)}, ${t.items.length}문항, ${QTYPE_NAME[t.qtype] || ''}</div></th>
+        <td data-l="반">${t.classIds.map(id => D.classes.find(c => c.id === id)).filter(Boolean).map(c => esc(clsName(c))).join(', ') || '-'}</td><td data-l="본 학생">${done.length} / ${L.length}</td><td data-l="평균">${avg}</td>
+        <td class="r"><button class="b s" data-a="test-del" data-id="${t.id}" aria-label="${esc(t.title)} 삭제">삭제</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="help">아직 만든 시험이 없어요.</div>'}
+  </section>`;
+}
+async function createEachTests() {
+  const sets = quizSets().filter(x => x.words.length), classIds = quizClasses(), book = bookOf(S.quiz.bookId), sen = S.quiz.kind === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype;
+  if (!sets.length || !classIds.length) return;
+  await guarded(async () => {
+    const at = Date.now(); let made = 0;
+    try {
+      for (const set of sets) {
+        const src = { ...set, words: set.words.map(w => ({ ...w, sid: set.id })) }, picked = shuffle(src.words).slice(0, assignCount(src));
+        const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
+        const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...(w.chunks ? { chunks: w.chunks } : {}), type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
+        // 앞 세트가 목록에서 위에 오도록 시간을 조금씩 다르게 적어요
+        const doc = { title: `${sheetTitle(book, [set]) || set.title} 테스트`, classIds: [...classIds], setIds: [set.id], kind: sen ? 'sentence' : 'word', dir: S.opt.dir, qtype: qt, items, createdAt: at - made, by: store.user.name };
+        const id = await store.add('tests', doc); D.tests.push({ id, ...doc }); made++;
+      }
+      S.quiz.sel = []; S.quiz.cls = null; toast(`시험 ${made}개를 냈어요`);
+    } catch (e) { // 중간에 끊기면 이미 낸 세트는 골라 둔 것에서 빼서, 다시 눌러도 두 번 나가지 않아요
+      S.quiz.cls = classIds; const sent = sets.slice(0, made).map(x => x.id); S.quiz.sel = S.quiz.sel.filter(id => !sent.includes(id));
+      console.error(e); toast(`${made}개만 냈어요. 남은 세트는 다시 눌러 주세요`);
+    }
+    D.tests.sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)); render();
+  });
 }
 
 /* ───────── 세트 추가·수정 ───────── */
@@ -1309,15 +1357,15 @@ function myTestsView() {
 function testReportView() {
   const t = D.tests.find(x => x.id === S.reportTestId);
   if (!t) return '<div class="empty">시험을 찾을 수 없어요.</div>';
-  const c = D.classes.find(x => x.id === S.classId);
-  const students = targetsOf(t, D.students.filter(s => s.classId === (c && c.id)));
+  const inQuiz = S.view === 'sets', c = D.classes.find(x => x.id === S.classId); // 시험 만드는 화면에서 열면 시험을 받은 반을 모두 봐요
+  const students = targetsOf(t, D.students.filter(s => (inQuiz ? t.classIds.includes(s.classId) : s.classId === (c && c.id))));
   const subs = students.map(s => subOf(t.id, s.id)).filter(Boolean); // 학생마다 가장 최근 응시 기준
   const avg = subs.length ? Math.round(subs.reduce((a, x) => a + pct(x.score, x.total), 0) / subs.length) : 0;
   const qstat = t.items.map((it, i) => { const ans = subs.map(x => x.answers && x.answers[i]).filter(Boolean); const ok = ans.filter(a => a.ok).length;
     const who = subs.filter(x => x.answers && x.answers[i] && !x.answers[i].ok).map(x => x.name);
     return { it, i, ok, n: ans.length, who, rate: ans.length ? pct(ok, ans.length) : null, wrongs: [...new Set(ans.filter(a => !a.ok).map(a => a.given).filter(Boolean))].slice(0, 3) }; });
   const sorted = [...qstat].sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101));
-  return `<div><button class="linkbtn" data-a="report-close" style="font-size:14px">← ${esc(c ? clsName(c) : '반')}으로</button></div>
+  return `<div><button class="linkbtn" data-a="report-close" style="font-size:14px">← ${inQuiz ? '시험 만들기로' : esc(c ? clsName(c) : '반') + '으로'}</button></div>
   <div class="ph" style="margin-top:-12px"><div><h1>${esc(t.title)}</h1><div class="sub" style="margin-top:10px">${t.items.length}문항 · ${QTYPE_NAME[t.qtype] || ''} · ${fmtDate(t.createdAt)} 출제 · ${t.studentIds && t.studentIds.length ? `대상 학생 ${t.studentIds.length}명` : '반 전체'}</div></div>
     <button class="small-btn danger" data-a="test-del" data-id="${t.id}">시험 삭제</button></div>
   <div class="stats">
@@ -1804,7 +1852,10 @@ async function act(a, ds) {
     case 'paper-pdf': return pdfPaper();
     case 'paper-part': S.paperPart = S.paperPart === ds.v ? null : ds.v; return render();
     case 'paper-close': S.screen = S.paper.back || 'detail'; return render();
+    case 'quiz-cls': { const cur = quizClasses(); S.quiz.cls = cur.includes(ds.id) ? cur.filter(x => x !== ds.id) : [...cur, ds.id]; return render(); }
+    case 'quiz-each': return createEachTests();
     case 'quiz-open': {
+      S.reportTestId = null;
       S.quiz = { bookId: S.bookId, kind: S.unitKind === 'sentence' ? 'sentence' : 'word', sel: [] }; S.screen = 'quiz'; window.scrollTo({ top: 0 }); return render(); }
     case 'quiz-close': S.screen = 'list'; return render();
     case 'quiz-all': S.quiz.sel = flipAll(S.quiz.sel, setsOfBook(S.quiz.bookId).filter(x => (x.type === 'sentence') === (S.quiz.kind === 'sentence')).map(x => x.id)); return render();
@@ -2112,7 +2163,7 @@ async function mateAction(a, ds) {
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (demo) demo.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
-    case 'wsub': pauseTest(); S.view = ds.v; if (ds.v !== 'sets' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
+    case 'wsub': pauseTest(); S.reportTestId = null; S.view = ds.v; if (ds.v !== 'sets' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
     case 'psub': S.psub = ds.v; S.imp = null; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
     case 'p-pick': case 'p-new': { S.pStu = a === 'p-new' ? 'new' : ds.id; S.formErr = ''; render();
       const f = $app().querySelector('.pform'); if (f && f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'start' }); return true; } // 휴대폰에서는 명단 아래에 열려서 그쪽으로 옮겨 줘요
@@ -2511,7 +2562,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229121038'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229121330'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

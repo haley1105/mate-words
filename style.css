@@ -609,3 +609,5 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:760px){.tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:38px;height:38px;padding:0 10px}}
 .hbtns{display:flex;gap:6px}
 .two>.box{align-content:start}.two .field-label{line-height:20px}.two .chips .chip{height:44px;min-height:44px}
+/* 세트마다 시험 내기 · 만든 시험 */
+.eachbox,.made{display:flex;flex-direction:column;gap:12px}.eachbox .outline{width:100%}.eachbox .outline:disabled{border-color:var(--line2);color:var(--sub);cursor:default}.eachbox h2,.made h2{margin:0}
