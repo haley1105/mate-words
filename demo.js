@@ -140,15 +140,23 @@ export async function seed(store) {
 // 주말에 열면 다음 월요일 화면을 보여 줘요
 const T = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); while (d.getDay() % 6 === 0) d.setDate(d.getDate() + 1); return d; })();
 const wd = T.getDay() - 1, dl = d => `${d.getMonth() + 1}월 ${d.getDate()}일`, title = `${dl(T)} ${DOW[T.getDay()]}요일`;
-const here = ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd)).sort(([a], [b]) => a.time.localeCompare(b.time));
-const blank = s => ({ abs: false, tot: '30', wr: '', t: false, m: s.mb.map(() => ({ lec: [], k: {} })) });
-const B = { sub: { wtest: 0, mbest: 0 }, r: {}, at: null, d: null, by: 0, cls: here[0][0].cls, day: wd, who: 4, week: 0, fresh: false };
-here.slice(0, 2).forEach(([s, i], q) => { const r = blank(s); r.t = !!s.test; r.wr = q ? '0' : '2'; if (!q && s.mb.length && s.mb[0][4].includes(wd)) r.m[0].lec = [s.mb[0][2] + 1]; B.r[i] = r; });
+// 학생마다 Test 책 여러 권. titles가 있으면 Words에서 고른 책이라 번호 대신 세트 이름이 나와요
+ST.forEach(s => { s.books = s.test ? [{ id: 'p', book: s.test[0], kind: 'word', label: s.test[1], n: s.test[2], total: s.test[3], step: 1, days: s.days }] : []; });
+const todays = s => s.books.filter(b => b.days.includes(wd));
+const range = b => { const z = Math.min(b.n + b.step - 1, b.total || Infinity); return b.titles ? b.titles[b.n - 1] + (z > b.n ? ` ~ ${b.titles[z - 1]}` : '') : `${b.label} ${b.n}${z > b.n ? `–${z}` : ''}`.trim(); };
+const comes = () => ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd) || todays(s).length).sort(([a], [b]) => a.time.localeCompare(b.time));
+const here = comes();
+const blank = s => ({ abs: false, b: {}, m: s.mb.map(() => ({ lec: [], k: {} })) });
+const mark0 = () => ({ tot: '30', wr: '', t: false });
+const mk = (x, b) => x.b[b.id] || mark0(); // 그 책의 오늘 기록
+const B = { bk: null, sub: { wtest: 0, mbest: 0 }, r: {}, at: null, d: null, by: 0, cls: here[0][0].cls, day: wd, who: 4, week: 0, fresh: false };
+here.slice(0, 2).forEach(([s, i], q) => { const r = blank(s); if (s.books[0]) r.b.p = { tot: '30', wr: q ? '0' : '2', t: true }; if (!q && s.mb.length && s.mb[0][4].includes(wd)) r.m[0].lec = [s.mb[0][2] + 1]; B.r[i] = r; });
 const rec = i => B.r[i] || blank(ST[i]);
 const meta = s => `${s.grade}, ${s.cls}`;
 const hl = (on, abs, k = '') => `class="mk ${k}" data-s="${abs ? 'abs' : on ? 'on' : ''}"`;
 const pg = (p, l, r = '') => `<div class="pg" style="--p:${p}"><span class="grow">${l}</span><span class="num">${r}</span></div>`;
 const seg = (tab, names) => `<div class="tseg" role="group" aria-label="하위 메뉴">${names.map((n, i) => `<button data-a="bd-sub" data-v="${tab}" data-i="${i}" aria-pressed="${B.sub[tab] === i}">${n}</button>`).join('')}</div>`;
+const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const later = (label, cls = 'b') => `<button class="${cls}" data-a="bd-later">${label}</button>`;
 const EX = '<p class="exnote">예시 화면이에요. 눌러 볼 수 있지만 지어낸 학생이고, 새로고침하면 기록이 처음으로 돌아가요.</p>';
 const CHEV = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -157,48 +165,53 @@ const home = (t, away, i = 0) => `<button class="homeb" data-a="bd-home" data-i=
 const top = (h, p, extra = '') => `<div class="band"><h1>${h}</h1><p role="status">${p}</p>${extra}</div>${EX}`;
 
 // 전체를 먼저, 틀림을 다음에. 이름을 칸 안에 넣어 두 칸을 구별해요
-const numIn = (v, ch, name, i = '') => [['tot', '전체', '전체 단어 수'], ['wr', '틀림', '틀린 수']].map(([k, t, l]) => `<label class="nin"><span>${t}</span><input class="num" inputmode="numeric" maxlength="3" data-ch="${ch}" data-id="${i}" data-k="${k}" value="${v[k]}" placeholder="0" aria-label="${name} ${l}"></label>`).join('');
+const numIn = (v, ch, name, i, b) => [['tot', '전체', '전체 단어 수'], ['wr', '틀림', '틀린 수']].map(([k, t, l]) => `<label class="nin"><span>${t}</span><input class="num" inputmode="numeric" maxlength="3" data-ch="${ch}" data-id="${i}" data-b="${b.id}" data-k="${k}" value="${v[k]}" placeholder="0" aria-label="${name} ${esc(b.book)} ${l}"></label>`).join('');
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0] };
-  const rows = here.map(([s, i], q) => {
-    const x = rec(i), mb = s.mb.map((m, j) => [m, x.m[j]]).filter(([m]) => m[4].includes(wd)), first = !q || here[q - 1][0].time !== s.time;
-    const tv = x.abs ? '결석' : x.t ? `-${x.wr || 0} / ${x.tot}` : '기록하기';
-    if (s.test) { c.t[1]++; if (x.t || x.abs) c.t[0]++; }
-    const test = s.test ? `<button ${hl(x.t, x.abs, 'k-test')} data-a="bd-open" data-id="${i}" data-v="t" aria-label="${s.name} 단어시험 ${s.test[1]} ${s.test[2]}, ${tv}"><b class="num rg">${s.test[1]} ${s.test[2]}</b><span class="grow sm">${s.test[0]}</span><span class="num">${tv}</span></button>` : '<span class="mut sm">시험 없음</span>';
+  const now = comes(), rows = now.map(([s, i], q) => {
+    const x = rec(i), mb = s.mb.map((m, j) => [m, x.m[j]]).filter(([m]) => m[4].includes(wd)), first = !q || now[q - 1][0].time !== s.time;
+    const test = todays(s).map(b => { const k = mk(x, b), tv = x.abs ? '결석' : k.t ? `-${k.wr || 0} / ${k.tot}` : '기록하기'; c.t[1]++; if (k.t || x.abs) c.t[0]++;
+      return `<button ${hl(k.t, x.abs, 'k-test')} data-a="bd-open" data-id="${i}" data-v="t${b.id}" aria-label="${s.name} Test ${esc(range(b))}, ${tv}"><b class="num rg">${esc(range(b))}</b><span class="grow sm">${esc(b.book)}</span><span class="num">${tv}</span></button>`; }).join('');
     const mbs = mb.map(([m, y], j) => { const ok = y.lec.length > 0, v = x.abs ? '결석' : ok ? y.lec.join(', ') + '강' : '기록하기'; c.m[1]++; if (ok || x.abs) c.m[0]++;
       return `<button ${hl(ok, x.abs, 'k-mbest')} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
     return `<tr class="${first ? 'grp' : ''}"><td data-l="시간"><span class="num tm">${first ? s.time : `<span class="again">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
-      <td data-l="Test">${test}</td><td data-l="Mbest"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
+      <td data-l="Test"><div class="stack">${test || '<span class="mut sm">시험 없음</span>'}</div></td><td data-l="Mbest"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0];
-  return top(title, `오늘 ${here.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>Test <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>Mbest <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
+  return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>Test <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>Mbest <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
     + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:10%">시간</th><th scope="col" style="width:16%">학생</th><th scope="col" style="width:37%">Test</th><th scope="col" style="width:37%">Mbest</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function testBoard() {
   const sub = B.sub.wtest, tabs = seg('wtest', ['오늘 시험', '진도 설정', '기록표']);
-  if (sub === 1) return top('학생별 진도 설정', '시험이 끝나면 다음 범위로 저절로 넘어가요.', tabs) + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col">학생</th><th scope="col">교재</th><th scope="col">요일</th><th scope="col">다음 시험</th><th scope="col" style="width:24%">진행</th><th scope="col"><span class="sr">설정</span></th></tr></thead><tbody>
-    ${ST.filter(s => s.test).map(s => { const p = pct(s.test[2] - 1, s.test[3]); return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th><td data-l="교재">${s.test[0]}</td><td data-l="요일">${s.days.length === 5 ? '월–금' : s.days.map(d => DOW[d + 1]).join(', ')}</td><td data-l="다음 시험"><b class="num rg">${s.test[1]} ${s.test[2]}</b></td><td data-l="진행">${pg(p, `<span class="num">${p}</span>`)}</td><td class="r">${later('진도 설정')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  if (sub === 1) return top('학생별 진도 설정', '시험이 끝나면 다음 범위로 저절로 넘어가요.', tabs) + `<div class="tbar"><span class="push"></span><button class="b k s" data-a="bd-badd">책 추가</button></div>
+    <div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:15%">학생</th><th scope="col" style="width:25%">교재</th><th scope="col" style="width:13%">요일</th><th scope="col" style="width:14%">다음 시험</th><th scope="col" style="width:15%">진행</th><th scope="col" style="width:18%"><span class="sr">책 추가와 수정</span></th></tr></thead><tbody>
+    ${ST.map((s, i) => (s.books.length ? s.books : [null]).map((b, q) => { const p = b && b.total ? pct(b.n - 1, b.total) : '';
+      const btns = `<td class="r"><div class="rb">${b ? `<button class="b s" data-a="bd-bedit" data-id="${i}" data-v="${b.id}" aria-label="${s.name} ${esc(b.book)} 수정">수정</button>` : ''}${q ? '' : `<button class="b s" data-a="bd-badd" data-id="${i}" aria-label="${s.name} 책 추가">책 추가</button>`}</div></td>`;
+      const head = `<th scope="row"><span class="${q ? 'again' : ''}"><b class="sname">${s.name}</b><span class="mut sm bl">${meta(s)}</span></span></th>`;
+      return b ? `<tr class="${q ? '' : 'grp'}">${head}<td data-l="교재"><div>${esc(b.book)}<div class="mut sm">${b.kind === 'sentence' ? '문장' : '단어'}${b.titles ? ', Words 책' : ''}</div></div></td><td data-l="요일">${b.days.length === 5 ? '월–금' : b.days.map(d => DOW[d + 1]).join(', ')}</td><td data-l="다음 시험"><b class="num rg">${esc(range(b))}</b></td><td data-l="진행">${p ? pg(p, `<span class="num">${p}</span>`) : '<span class="mut sm">마지막 번호 없음</span>'}</td>${btns}</tr>`
+        : `<tr class="grp">${head}<td colspan="4"><span class="mut">아직 책이 없어요.</span></td>${btns}</tr>`; }).join('')).join('')}</tbody></table></div>`;
   if (sub === 2) {
     const cd = CLS.find(c => c[0] === B.cls)[2], dates = []; for (let d = T; dates.length < 5; d = addDays(d, -1)) if (cd.includes(d.getDay())) dates.unshift(d);
     const isT = iso(dates[4]) === iso(T);
-    const rows = ST.map((s, i) => [s, i]).filter(([s]) => s.test && s.cls === B.cls).map(([s, i]) => {
-      const x = rec(i), v = [...s.past]; if (isT) { v.shift(); v.push(x.abs ? null : x.t ? +x.wr || 0 : undefined); }
-      const num = v.filter(k => typeof k === 'number'); let n = s.test[2] - v.slice(0, isT ? 4 : 5).filter(k => typeof k === 'number').length;
-      return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>${v.map((k, q) => `<td data-l="${dates[q].getMonth() + 1}/${dates[q].getDate()} (${DOW[dates[q].getDay()]})"><div ${hl(typeof k === 'number', k === null)}><b class="num grow">${k === undefined ? '기록 전' : k === null ? '결석' : `${s.test[1]} ${n++}`}</b><span class="num">${typeof k === 'number' ? '-' + k : ''}</span></div></td>`).join('')}<td data-l="정답률"><b class="num tm">${pct(num.length * 30 - num.reduce((a, b) => a + b, 0), num.length * 30)}</b></td></tr>`; }).join('');
+    const rows = ST.map((s, i) => [s, i]).filter(([s]) => s.cls === B.cls).flatMap(([s, i]) => s.books.map(b => {
+      const x = rec(i), y = mk(x, b), old = b.id === 'p', v = old ? [...s.past] : Array(5).fill(''); // 새로 넣은 책은 오늘부터 기록이 쌓여요
+      if (isT) { if (old) v.shift(); else v.pop(); v.push(!b.days.includes(wd) ? '' : x.abs ? null : y.t ? +y.wr || 0 : undefined); }
+      const num = v.filter(k => typeof k === 'number'), past = v.slice(0, isT ? 4 : 5).filter(k => typeof k === 'number').length, all = num.reduce((a, _, q) => a + (isT && y.t && q === num.length - 1 ? +y.tot : 30), 0); let n = b.n - past;
+      return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${s.books.length > 1 ? esc(b.book) : meta(s)}</div></th>${v.map((k, q) => (k === '' ? '<td></td>' : `<td data-l="${dates[q].getMonth() + 1}/${dates[q].getDate()} (${DOW[dates[q].getDay()]})"><div ${hl(typeof k === 'number', k === null)}><b class="num grow">${k === undefined ? '기록 전' : k === null ? '결석' : old ? `${esc(b.label)} ${n++}` : esc(range(b))}</b><span class="num">${typeof k === 'number' ? '-' + k : ''}</span></div></td>`)).join('')}<td data-l="정답률"><b class="num tm">${num.length ? pct(all - num.reduce((a, c) => a + c, 0), all) : '-'}</b></td></tr>`; })).join('');
     return top('진도 기록표', '칠해진 칸은 기록한 날이에요.', tabs) + `<div class="tbar"><div class="optset" role="group" aria-label="반">${CLS.map(c => `<button class="pickb" data-a="bd-cls" data-v="${c[0]}" aria-pressed="${B.cls === c[0]}">${c[0]}</button>`).join('')}</div><span class="push"></span>${later('표 전체 CSV 복사')}</div>
       <div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:14%">학생</th>${dates.map(d => `<th scope="col">${d.getMonth() + 1}/${d.getDate()} (${DOW[d.getDay()]})</th>`).join('')}<th scope="col" style="width:11%">정답률</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
-  const L = here.filter(([s]) => s.test);
-  const row = ([s, i]) => { const x = rec(i), done = x.t && !x.abs;
+  const L = comes().flatMap(([s, i]) => todays(s).map(b => [s, i, b]));
+  const row = ([s, i, b]) => { const x = rec(i), y = mk(x, b), done = y.t && !x.abs, at = `data-id="${i}" data-v="${b.id}"`;
     return `<div class="trow"><div class="who"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></div>
-      <div ${hl(done, x.abs)}><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="grow">${s.test[0]}</span><b class="num">${x.abs ? '결석' : done ? `-${x.wr || 0} / ${x.tot}` : ''}</b></div>
-      <div class="ins">${x.abs ? '<span>다음 시험도 같은 범위예요.</span>' : done ? '' : numIn(x, 'bd-num', s.name, i)}</div>
-      <div class="btns"><button class="g" data-a="bd-abs" data-id="${i}">${x.abs ? '결석 취소' : '결석'}</button>${x.abs ? '' : `<button class="b" data-a="bd-rec" data-id="${i}" aria-label="${s.name} ${done ? '수정' : '기록'}">${done ? '수정' : '기록'}</button>`}</div></div>`; };
-  const books = [...new Set(L.map(([s]) => s.test[0]))].sort();
-  return top(title, `시험 ${L.length}개 중 ${L.filter(([, i]) => rec(i).t || rec(i).abs).length}개를 기록했어요.`, tabs)
-    + `<div class="tbar"><div class="optset" role="group" aria-label="보기 방식">${['학생별', '교재별'].map((n, i) => `<button class="pickb" data-a="bd-by" data-v="${i}" aria-pressed="${B.by === i}">${n}</button>`).join('')}</div><span class="push"></span>${later('추가 시험 넣기')}${later('일일테스트 넣기')}</div>`
-    + (B.by ? books.map(b => { const q = L.filter(([s]) => s.test[0] === b); return `<h2 class="bh">${b} ${q.length}명</h2>${q.map(row).join('')}`; }).join('') : L.map(row).join(''));
+      <div ${hl(done, x.abs)}><b class="num big">${esc(range(b))}</b><span class="grow">${esc(b.book)}</span><b class="num">${x.abs ? '결석' : done ? `-${y.wr || 0} / ${y.tot}` : ''}</b></div>
+      <div class="ins">${x.abs ? '<span>다음 시험도 같은 범위예요.</span>' : done ? '' : numIn(y, 'bd-num', s.name, i, b)}</div>
+      <div class="btns"><button class="g" data-a="bd-abs" ${at}>${x.abs ? '결석 취소' : '결석'}</button>${x.abs ? '' : `<button class="b" data-a="bd-rec" ${at} aria-label="${s.name} ${esc(b.book)} ${done ? '수정' : '기록'}">${done ? '수정' : '기록'}</button>`}</div></div>`; };
+  const books = [...new Set(L.map(([, , b]) => b.book))].sort();
+  return top(title, `시험 ${L.length}개 중 ${L.filter(([, i, b]) => mk(rec(i), b).t || rec(i).abs).length}개를 기록했어요.`, tabs)
+    + `<div class="tbar"><div class="optset" role="group" aria-label="보기 방식">${['학생별', '교재별'].map((n, i) => `<button class="pickb" data-a="bd-by" data-v="${i}" aria-pressed="${B.by === i}">${n}</button>`).join('')}</div><span class="push two"></span>${later('추가 시험 넣기', 'b s')}${later('일일테스트 넣기', 'b s')}</div>`
+    + (B.by ? books.map(b => { const q = L.filter(([, , y]) => y.book === b); return `<h2 class="bh">${esc(b)} ${q.length}명</h2>${q.map(row).join('')}`; }).join('') : L.map(row).join(''));
 }
 
 function mbestBoard() {
@@ -226,30 +239,76 @@ function mbestBoard() {
 }
 
 function dialog(tab) {
+  if (B.bk) return bookDialog();
   if (B.at === null) return '';
-  const s = ST[B.at], d = B.d, withT = tab !== 'mbest' && s.test, f = B.fresh ? 'data-autofocus' : ''; B.fresh = false;
+  const s = ST[B.at], d = B.d, tests = tab === 'mbest' ? [] : todays(s), withT = tests.length > 0, f = B.fresh ? 'data-autofocus' : ''; B.fresh = false;
   const cell = (on, bad, label, attrs) => `<button class="mk mini" data-s="${bad && on ? 'abs' : on ? 'on' : ''}" aria-pressed="${on}" ${attrs}>${label}</button>`;
   const mb = s.mb.map((m, j) => [m, j]).filter(([m]) => m[4].includes(wd));
   return `<div class="dback" data-a="bd-close"></div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bd-t" tabindex="-1" ${f}>
     <div class="dhead"><h2 id="bd-t">${s.name}</h2><span>${meta(s)}</span><button class="b push ${d.abs ? 'red' : ''}" data-a="bd-dabs" aria-pressed="${d.abs}">${d.abs ? '결석 취소' : '결석'}</button></div>
     <div class="dbody">${d.abs ? `<p>${withT ? '이날 시험과 수업이 모두 결석으로 남아요. 시험 범위는 다음 시험일에 그대로 나와요.' : '이날 듣는 과목이 모두 결석으로 남아요.'}</p>` : `
-      ${withT ? `<section><div class="dh"><span class="mtag">Test</span><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="mut">${s.test[0]}</span></div><div class="ins">${numIn(d, 'bd-dnum', s.name)}</div></section>` : ''}
+      ${tests.map(b => `<section><div class="dh"><span class="mtag">Test</span><b class="num big">${esc(range(b))}</b><span class="mut">${esc(b.book)}</span></div><div class="ins">${numIn(mk(d, b), 'bd-dnum', s.name, B.at, b)}</div></section>`).join('')}
       ${mb.map(([m, j]) => `<section><div class="dh"><span class="mtag">Mbest</span><b>${m[0]}</b><span class="mut">${m[1]}</span></div>
         <div class="dr" role="group" aria-label="${m[0]} 진도"><span>진도</span>${[1, 2, 3, 4].map(q => { const n = m[2] + q; return cell(d.m[j].lec.includes(n), false, n + '강', `data-a="bd-lec" data-id="${j}" data-v="${n}"`); }).join('')}</div>
         ${m[5].map(k => `<div class="dr" role="group" aria-label="${m[0]} ${k}"><span>${k}</span>${cell(d.m[j].k[k] === 'O', false, 'O', `data-a="bd-ox" data-id="${j}" data-v="${k}O"`)}${cell(d.m[j].k[k] === 'X', true, 'X', `data-a="bd-ox" data-id="${j}" data-v="${k}X"`)}</div>`).join('')}</section>`).join('')}`}
       <div class="pf-btns"><button class="b" data-a="bd-close">취소</button><button class="b k" data-a="bd-save">저장</button></div></div></div>`;
 }
 
-export const board = tab => (tab === 'today' ? todayBoard() : tab === 'wtest' ? testBoard() : mbestBoard()) + dialog(tab);
-export const isOpen = () => B.at !== null;
+// 책 추가·수정 창. B.bk = 적고 있는 내용 (who: 고른 학생 번호들, edit: 고치는 책 번호)
+let D = { cats: [], books: [], sets: [] };
+const wBooks = () => D.books.map(b => { const L = D.sets.filter(x => x.bookId === b.id).sort((x, y) => (x.order || 0) - (y.order || 0)), c = D.cats.find(x => x.id === b.categoryId);
+  return { id: b.id, name: [c && c.name, b.group, b.name].filter(Boolean).join(' '), titles: L.map(x => x.title), kind: L.length && L.every(x => x.type === 'sentence') ? 'sentence' : 'word' }; }).filter(b => b.titles.length);
+function bookDialog() {
+  const k = B.bk, W = wBooks(), w = W.find(x => x.id === k.src), ed = k.edit !== undefined, f = B.fresh ? 'data-autofocus' : ''; B.fresh = false;
+  const pick = (key, v, on, label) => `<button type="button" class="pickb" data-a="bd-bset" data-id="${key}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
+  const inp = (key, label, more = '', num = false) => `<label>${label}<input class="i" data-ch="bd-bk" data-k="${key}" value="${esc(k[key])}" ${num ? 'inputmode="numeric" maxlength="4"' : 'maxlength="40"'} autocomplete="off" ${more}></label>`;
+  const titles = ed ? k.titles : w && w.titles, words = ed ? !!k.titles : k.mode === 'words';
+  return `<div class="dback" data-a="bd-close"></div><div class="dlg pin" role="dialog" aria-modal="true" aria-labelledby="bd-t" tabindex="-1" ${f}>
+    <div class="dhead"><h2 id="bd-t">${ed ? '책 수정' : '책 추가'}</h2>${ed ? `<span>${ST[k.who[0]].name}</span>` : ''}</div><div class="dbody hform">
+    ${ed ? '' : `<div class="w optset" role="group" aria-label="넣는 방법">${pick('mode', 'words', words, 'Words 책 고르기')}${pick('mode', 'own', !words, '직접 넣기')}</div>`}
+    ${words ? (ed ? `<p class="w"><b>${esc(k.name)}</b></p>` : W.length ? `<label class="w">책<select class="i" data-ch="bd-bk" data-k="src">${W.map(b => `<option value="${b.id}" ${b.id === k.src ? 'selected' : ''}>${esc(b.name)} (${b.kind === 'sentence' ? '문장' : '단어'}, 세트 ${b.titles.length}개)</option>`).join('')}</select></label>` : '<p class="w">Words에 아직 책이 없어요. 직접 넣기를 눌러 주세요.</p>')
+      + (titles ? `<label>${ed ? '다음 시험' : '첫 시험'}<select class="i" data-ch="bd-bk" data-k="n">${titles.map((t, q) => `<option value="${q + 1}" ${+k.n === q + 1 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>${inp('step', '한 번에 볼 세트 수', '', true)}` : '')
+    : `<div class="w"><span class="fl">종류</span><div class="optset" role="group" aria-label="종류">${pick('kind', 'sentence', k.kind === 'sentence', '문장')}${pick('kind', 'word', k.kind === 'word', '단어')}</div></div>
+      <label class="w">교재 이름<input class="i" data-ch="bd-bk" data-k="name" value="${esc(k.name)}" maxlength="40" autocomplete="off" placeholder="${k.kind === 'sentence' ? '예: 천일문 기본' : '예: 능률 VOCA 중등 기본'}"></label>
+      ${inp('label', '단위', 'placeholder="예: UNIT"')}${inp('step', '한 번에 볼 양', '', true)}${inp('n', ed ? '다음 번호' : '시작 번호', '', true)}${inp('total', '마지막 번호 (몰라도 돼요)', '', true)}`}
+    ${ed ? '' : `<div class="w"><span class="fl">학생</span><div class="who2">${CLS.map(([c]) => { const L = ST.map((s, i) => [s, i]).filter(([s]) => s.cls === c), all = L.every(([, i]) => k.who.includes(i));
+      return `<div class="optset" role="group" aria-label="${c}"><button type="button" class="pickb cl" data-a="bd-bset" data-id="cls" data-v="${c}" aria-pressed="${all}">${c} 모두</button>${L.map(([s, i]) => pick('who', i, k.who.includes(i), s.name)).join('')}</div>`; }).join('')}</div></div>`}
+    <div class="w"><span class="fl">시험 요일${ed ? '' : ' (고르지 않으면 학생이 오는 날마다 봐요)'}</span><div class="optset" role="group" aria-label="시험 요일">${[0, 1, 2, 3, 4].map(q => pick('days', q, k.days.includes(q), DOW[q + 1])).join('')}</div></div>
+    <div class="pf-btns w">${ed ? '<button class="g danger" data-a="bd-bdel">책 빼기</button>' : ''}<button class="b" data-a="bd-close">취소</button><button class="b k" data-a="bd-bsave">${ed ? '저장' : '추가'}</button></div></div></div>`;
+}
+let seq = 0;
+// 창에 적은 내용을 학생에게 넣어요. 잘못된 곳이 있으면 알려 줄 말을 돌려줘요
+function saveBook() {
+  const k = B.bk, ed = k.edit !== undefined, w = !ed && k.mode === 'words' ? wBooks().find(x => x.id === k.src) : null;
+  if (!ed && k.mode === 'words' && !w) return '책을 골라 주세요';
+  const titles = ed ? k.titles : w && w.titles, name = (w ? w.name : k.name).trim(), n = Math.max(1, +k.n || 1), total = titles ? titles.length : +k.total || 0;
+  if (!name) return '교재 이름을 적어 주세요';
+  if (total && total < n) return '마지막 번호가 시작 번호보다 작아요';
+  if (!k.who.length) return '학생을 골라 주세요';
+  if (ed && !k.days.length) return '시험 요일을 골라 주세요';
+  const base = { book: name, kind: w ? w.kind : k.kind, label: k.label.trim(), n, total, step: Math.max(1, +k.step || 1), titles: titles || undefined };
+  if (ed) { Object.assign(ST[k.who[0]].books.find(b => b.id === k.edit), base, { days: [...k.days].sort() }); return ['저장했어요']; }
+  const fresh = k.who.filter(i => !ST[i].books.some(b => b.book === name)), dup = k.who.length - fresh.length;
+  if (!fresh.length) return '고른 학생은 이미 이 책을 하고 있어요';
+  for (const i of fresh) ST[i].books.push({ ...base, id: 'n' + ++seq, days: k.days.length ? [...k.days].sort() : ST[i].days });
+  return [`${fresh.length}명에게 책을 넣었어요${dup ? `. 이미 하고 있는 ${dup}명은 그대로예요` : ''}`];
+}
+
+export const board = (tab, data) => { D = data; return (tab === 'today' ? todayBoard() : tab === 'wtest' ? testBoard() : mbestBoard()) + dialog(tab); };
+export const isOpen = () => B.at !== null || !!B.bk;
 const num = v => String(v).replace(/\D/g, '');
 let from = null;
-export function change(name, el) {   // 다시 그리지 않아요: 숫자를 적고 바로 버튼을 눌러도 눌리게
+export function change(name, el, render) {   // 다시 그리지 않아요: 숫자를 적고 바로 버튼을 눌러도 눌리게
+  const { id, b, k } = el.dataset;
+  if (name === 'bd-bk') { if (!B.bk) return; if (['n', 'step', 'total'].includes(k)) el.value = num(el.value); B.bk[k] = el.value;
+    if (k === 'src') { B.bk.n = 1; keep(render); const f = document.querySelector('[data-k="src"]'); if (f) f.focus({ preventScroll: true }); } return; }
   el.value = num(el.value);
-  if (name === 'bd-dnum') { if (B.d) B.d[el.dataset.k] = el.value; }
-  else B.r[el.dataset.id] = { ...rec(+el.dataset.id), [el.dataset.k]: el.value };
+  if (name === 'bd-dnum') { if (B.d) B.d.b[b] = { ...mark0(), ...B.d.b[b], [k]: el.value }; }
+  else { const x = rec(+id); B.r[id] = { ...x, b: { ...x.b, [b]: { ...mark0(), ...x.b[b], [k]: el.value } } }; }
 }
-export function act(a, ds, tab, { render, toast }) {
+// 창 안에서 고를 때 스크롤 자리가 그대로 있게
+const keep = render => { const o = document.querySelector('.dlg'), y = o ? o.scrollTop : 0; render(); const n = document.querySelector('.dlg'); if (n && o) n.scrollTop = y; };
+export function act(a, ds, tab, { render, toast, sure }) {
   const i = +ds.id, d = B.d, set = x => (B.r[i] = { ...rec(i), ...x });
   const bad = x => +(x.wr || 0) > +(x.tot || 0);
   if (a === 'bd-later') return toast('예시 화면이라 이 버튼은 아직 움직이지 않아요');
@@ -261,14 +320,22 @@ export function act(a, ds, tab, { render, toast }) {
   if (a === 'bd-day') B.day = +ds.v;
   if (a === 'bd-who') B.who = +ds.v;
   if (a === 'bd-abs') set({ abs: !rec(i).abs });
-  if (a === 'bd-rec') { const x = rec(i); if (!x.t && bad(x)) return toast('틀린 수가 전체보다 많아요'); set({ t: !x.t, wr: x.wr || '0' }); }
+  if (a === 'bd-rec') { const x = rec(i), y = mk(x, { id: ds.v }); if (!y.t && bad(y)) return toast('틀린 수가 전체보다 많아요'); set({ b: { ...x.b, [ds.v]: { ...y, t: !y.t, wr: y.wr || '0' } } }); }
+  if (a === 'bd-badd' || a === 'bd-bedit') { const one = ds.id !== undefined, W = wBooks(); from = `[data-a="${a}"]${one ? `[data-id="${ds.id}"]` : ''}${ds.v ? `[data-v="${ds.v}"]` : ''}`; B.fresh = true;
+    B.bk = { mode: W.length ? 'words' : 'own', src: W[0] ? W[0].id : '', kind: 'sentence', name: '', label: 'UNIT', n: 1, step: 1, total: '', who: one ? [i] : [], days: [] };
+    if (a === 'bd-bedit') { const b = ST[i].books.find(x => x.id === ds.v); Object.assign(B.bk, b, { edit: b.id, name: b.book, total: b.total || '', days: [...b.days] }); } }
+  if (a === 'bd-bset') { const k = B.bk, flip = (L, v) => (L.includes(v) ? L.filter(x => x !== v) : [...L, v]);
+    if (ds.id === 'mode') { k.mode = ds.v; k.n = 1; } else if (ds.id === 'kind') k.kind = ds.v; else if (ds.id === 'cls') { const L = ST.map((s, q) => q).filter(q => ST[q].cls === ds.v); k.who = L.every(q => k.who.includes(q)) ? k.who.filter(q => !L.includes(q)) : [...new Set([...k.who, ...L])]; } else k[ds.id] = flip(k[ds.id], +ds.v);
+    return keep(render); }
+  if (a === 'bd-bdel') { const s = ST[B.bk.who[0]], id = B.bk.edit; return sure(`${s.name} 학생에게서 "${s.books.find(b => b.id === id).book}" 책을 뺄까요?`).then(ok => { if (!ok) return; s.books = s.books.filter(b => b.id !== id); B.bk = null; toast('책을 뺐어요'); render(); }); }
+  if (a === 'bd-bsave') { const m = saveBook(); if (!Array.isArray(m)) return toast(m); toast(m[0]); }
   if (a === 'bd-open') { from = `[data-a="bd-open"][data-id="${ds.id}"][data-v="${ds.v}"]`; B.at = i; B.d = JSON.parse(JSON.stringify(rec(i))); B.fresh = true; }
   if (a === 'bd-dabs') d.abs = !d.abs;
   if (a === 'bd-lec') { const n = +ds.v, l = d.m[i].lec; d.m[i].lec = l.includes(n) ? l.filter(v => v !== n) : [...l, n].sort((x, y) => x - y); }
   if (a === 'bd-ox') { const k = ds.v.slice(0, -1), v = ds.v.slice(-1); d.m[i].k[k] = d.m[i].k[k] === v ? '' : v; }
-  if (a === 'bd-save') { if (tab !== 'mbest' && bad(d)) return toast('틀린 수가 전체보다 많아요'); if (tab !== 'mbest' && ST[B.at].test) d.t = d.wr !== ''; B.r[B.at] = d; }
-  const close = a === 'bd-save' || a === 'bd-close'; if (close) { B.at = null; B.d = null; }
+  if (a === 'bd-save') { if (tab !== 'mbest') { const L = todays(ST[B.at]); if (L.some(b => bad(mk(d, b)))) return toast('틀린 수가 전체보다 많아요'); for (const b of L) { const y = mk(d, b); d.b[b.id] = { ...y, t: y.wr !== '' }; } } B.r[B.at] = d; }
+  const close = a === 'bd-save' || a === 'bd-close' || a === 'bd-bsave'; if (close) { B.at = null; B.d = null; B.bk = null; }
   render();
   if (close && from) { const el = document.querySelector(from); if (el) el.focus({ preventScroll: true }); }
 }
-export const reset = () => { B.at = null; B.d = null; };
+export const reset = () => { B.bk = null; B.at = null; B.d = null; };

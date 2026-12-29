@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229105536';
-import { readOld, planImport } from './roster.js?v=20261229105536';
+import { createStore, teacherEmail } from './store.js?v=20261229110102';
+import { readOld, planImport } from './roster.js?v=20261229110102';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1863,7 +1863,7 @@ function teacherShell() {
     if (!['sets', 'classes'].includes(S.view)) S.view = 'sets';
     body = band(S.view === 'sets' ? '단어장' : '시험 결과', S.view === 'sets' ? `세트 ${D.sets.length}개` : '반을 고르면 점수와 진도가 나와요.', [['sets', '세트'], ['classes', '시험 결과']], 'wsub', S.view)
       + `<div class="layout">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
-  } else if (demo) body = demo.board(tab);
+  } else if (demo) body = demo.board(tab, D);
   else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
   return `<div class="mwrap"><header class="mhead">${LOGO}
     <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button><button class="g" data-a="logout">로그아웃</button></header>
@@ -1971,7 +1971,7 @@ const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg"
     <label class="w">수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
     <div class="pf-btns w"><button class="b" type="button" data-a="h-close">취소</button><button class="b k" type="submit">추가</button></div></form></div>`;
 async function mateAction(a, ds) {
-  if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast }); return true; }
+  if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast, sure }); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (demo) demo.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
@@ -2282,7 +2282,7 @@ function keepText(form) {
 
 async function onChange(name, el) {
   if (name.startsWith('im-')) return importChange(name, el);
-  if (name.startsWith('bd-')) return demo.change(name, el);
+  if (name.startsWith('bd-')) return demo.change(name, el, render);
   if (name === 'ct-stu') {
     const id = el.dataset.id, cur = S.ct.stu || []; S.ct.stu = el.checked ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
     return render();
@@ -2373,7 +2373,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229105536'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229110102'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

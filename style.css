@@ -474,3 +474,9 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:760px){.t.fit,.fit tbody,.fit tr{display:block}.fit thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.fit tr{padding:12px 0;border-top:1px solid var(--line)}.t.fit tr>*{display:block;border:0;padding:4px 0}.t.fit td[data-l]{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center}.fit td[data-l]::before{content:attr(data-l);font-size:14px;color:var(--sub)}.fit td[data-now]::before{color:#1a1a1a;font-weight:700}.fit td:has(>.stack:empty){display:none!important}.again{position:static;width:auto;height:auto;clip-path:none}.fit .plan .sm{display:inline}.fit td.r{text-align:left!important}}
 @media (max-width:760px){.trow .ins{flex:0 1 200px}.trow .nin{height:40px}.trow>.mk,.trow .btns button{min-height:40px}}
 .dbody.hform{padding-block:18px 20px}#toast{z-index:40}
+/* 작은 버튼과 책 추가 창 */
+.b.s{min-height:34px;padding:0 11px;border-radius:8px;font-size:14px}.rb{display:flex;justify-content:flex-end;gap:6px}.bl{display:block}.fl{display:block;margin-bottom:6px;font-size:14px}
+.dlg .pickb{min-height:38px;padding:0 13px;border-radius:9px}.who2{display:grid;gap:8px}.who2 .cl{min-width:108px;color:var(--sub);font-weight:500}.dbody.hform p{padding:0}.dbody .pf-btns .danger{margin-right:auto}
+@media (max-width:760px){.b.s{min-height:40px}.rb{justify-content:flex-start}.fit td:empty{display:none}.dlg .pickb{min-height:42px}.who2 .cl{min-width:0;flex:1 1 100%;text-align:left}}
+.dlg.pin{top:4vh;transform:translateX(-50%);max-height:92vh}
+@media (max-width:760px){.push.two{flex:0 0 100%;height:0}}

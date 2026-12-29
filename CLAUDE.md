@@ -11,6 +11,7 @@
 ## 화면 구성 (선생님)
 위쪽 탭: **Today(오늘, 데모만) · Test(단어시험) · Words · Mbest(엠베스트) · 관리(학생·반)**. 고른 탭은 아래 제목 띠와 이어지고, 하위 메뉴는 띠 오른쪽에 있어요. **오늘** 탭은 아직 데모에만 있어요(실제 기록과 이어지지 않음).
 - 데모 전용 파일 `demo.js`: 예시 학생·세트·시험 넣기(`seed`) + 오늘·단어시험·엠베스트 예시 화면(`board`, 기록은 저장 안 됨). 실제 사이트는 이 파일을 불러오지 않아요.
+  - Test 책: 학생마다 여러 권(`s.books`). 진도 설정의 "책 추가" 창(`bookDialog`/`saveBook`)에서 Words 책을 고르거나(`titles`에 세트 이름) 문장·단어 교재를 직접 넣어요. 실제 사이트의 Test 탭에는 아직 없어요.
 - **TEST**: `test/index.html` = 기존 "메이트 단어시험 진도표"(저장소 `haley1105/mate-test-management`)를 그대로 복사해 iframe으로 열어요.
 - **MBEST**: `mbest/index.html` = 기존 "엠베스트 진도 기록"(저장소 `haley1105/embest-records`)을 그대로 복사해 iframe으로 열어요.
   - 두 진도표는 Firebase **mate-test-records**(Google 로그인)를 그대로 써요. 예전 저장소와 같은 기록을 봐요.
