@@ -27,7 +27,7 @@ a{color:var(--link)}
 .hidden{display:none!important}
 
 /* 로고 */
-.logo{display:inline-block;font-family:var(--num);font-weight:700;line-height:1.1;padding:0 6px;border-radius:6px;background:linear-gradient(transparent 52%,#fbe98b 52%)}
+.logo{display:inline-flex;flex:none;color:#1a1a1a}.logo svg{display:block;height:27px;width:auto}
 
 /* 왼쪽 목록 + 내용 */
 .layout{display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:24px;row-gap:16px;align-items:start}
@@ -304,7 +304,7 @@ table.t{width:100%;border-collapse:collapse}
 /* 선생님 틀 */
 .mwrap{max-width:1360px;margin:0 auto;padding:22px clamp(10px,2.6vw,38px) 48px}
 .mhead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:0 4px 16px}
-.mhead .logo{font-size:36px}
+.mhead .logo{padding-left:4px}
 .mname{margin-left:auto;min-height:44px;padding:0 10px;border:0;background:none;font-weight:600}.mname:hover{text-decoration:underline}
 .tabs{display:flex;align-items:flex-end;gap:2px;padding:0 clamp(4px,1.4vw,18px)}
 .tab{box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 clamp(8px,1.6vw,22px);border:0;border-radius:12px 12px 0 0;background:none;color:var(--sub);font-size:17px;font-weight:600;white-space:nowrap}
@@ -334,7 +334,7 @@ table.t{width:100%;border-collapse:collapse}
 .ph2{font-size:24px;font-weight:700}
 .folder>:not(.band,.dback,.dlg){margin-inline:clamp(2px,1.2vw,16px)}
 .appframe{display:block;box-sizing:border-box;width:100%;height:max(680px,calc(100vh - 210px));margin-inline:0!important;border:1px solid var(--line);border-radius:12px;background:#fff}
-@media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.homeb{min-height:44px}.tseg{margin-left:0;flex:1 1 100%}.tseg button{min-height:44px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab .dot{width:7px;height:7px}}
+@media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.homeb{min-height:44px}.tseg{margin-left:0;flex:1 1 100%}.tseg button{min-height:44px}.mhead .logo svg{height:22px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab .dot{width:7px;height:7px}}
 
 /* 학생·반 */
 .pgrid{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start}
@@ -375,14 +375,13 @@ table.t{width:100%;border-collapse:collapse}
 .calw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
 .cald{grid-row:1/-1;display:flex;align-items:flex-start;padding:4px 6px;border:0;border-left:1px solid var(--line);background:none;font-size:15px;font-weight:500;text-align:left}.cald:nth-child(1){border-left:0}
 .cald span{display:grid;place-items:center;min-width:28px;height:28px;border-radius:50%}.cald.out span{opacity:.62}.cald:hover{background:#fafaf8}
-.cald[aria-current] span{background:#1a1a1a;color:#fff;font-weight:700}.cald[aria-pressed=true]{background:var(--c)}.cald:focus-visible{outline-offset:-3px}
+.cald[aria-current] span{background:#1a1a1a;color:#fff;font-weight:700}.cald[data-sel]{background:var(--c)}.cald:focus-visible{outline-offset:-3px}
 .calev{z-index:1;pointer-events:none;box-sizing:border-box;height:23px;margin:0 5px;padding:0 8px;border-radius:6px;background:var(--mark);font-size:14px;font-weight:600;line-height:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calev.on{background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}.calev.l{margin-left:0;border-radius:0 6px 6px 0}.calev.r{margin-right:0;border-radius:6px 0 0 6px}.calev.l.r{border-radius:0}
 .calkey{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:10px;font-size:14px;color:var(--sub)}.calkey span{display:flex;align-items:center;gap:7px}.calkey .calev{width:20px;height:14px;margin:0;padding:0;border-radius:4px}
 .calrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;min-height:52px;border-top:1px solid var(--line)}.calrow b{flex:0 0 250px}.calrow .g{margin-left:auto}
 @media (max-width:760px){.calh span{padding:8px 0;text-align:center}.cald{justify-content:center;padding:4px 0}.calev{margin:0 2px;padding:0 3px;font-size:12px;letter-spacing:-.03em;text-overflow:clip}.calrow{padding:8px 0}.calrow b{flex:1 1 100%}}
-.hform{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px;padding:4px 0 18px}
-.hform label{flex:1 1 160px}
+.hform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-block:20px}.hform .w{grid-column:1/-1}.hform .i{width:100%;min-width:0;box-sizing:border-box}
 @media (max-width:600px){.pf-grid{grid-template-columns:1fr}.pform{padding:18px 16px}.days{flex-wrap:wrap}}
 
 /* 예전 진도표에서 가져오기 */
@@ -412,7 +411,7 @@ table.t{width:100%;border-collapse:collapse}
 .plan{padding:4px 12px}
 .trow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:9px 0;border-top:1px solid var(--line)}
 .trow .who{flex:0 0 120px}.trow>.mk{flex:1 1 320px;width:auto}
-.ins{flex:0 0 224px;display:flex;align-items:center;gap:8px 14px}.nin{box-sizing:border-box;flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;padding:0 12px;border:1px solid #85857f;border-radius:10px;background:#fff;white-space:nowrap;cursor:text}.nin span{font-size:14px;color:var(--sub)}.nin input{flex:1;width:0;min-width:0;height:100%;padding:0;border:0;background:none;text-align:right;font-size:18px}.nin input:focus-visible{outline:none}.nin:focus-within{outline:3px solid var(--focus);outline-offset:2px}
+.ins{flex:0 0 172px;display:flex;align-items:center;gap:8px}.trow .nin{height:36px;padding:0 10px;border-radius:8px}.trow>.mk,.trow .btns button{min-height:36px}.nin{box-sizing:border-box;flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;padding:0 12px;border:1px solid #85857f;border-radius:10px;background:#fff;white-space:nowrap;cursor:text}.nin span{font-size:14px;color:var(--sub)}.nin input{flex:1;width:0;min-width:0;height:100%;padding:0;border:0;background:none;text-align:right;font-size:18px}.nin input:focus-visible{outline:none}.nin:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .btns{flex:0 0 148px;display:flex;justify-content:flex-end;gap:4px}
 .bh{margin:18px 0 6px;font-size:14px;font-weight:500;color:var(--sub)}
 .dw{min-width:52px}
@@ -435,7 +434,7 @@ table.t{width:100%;border-collapse:collapse}
 
 /* 로그인 */
 .lwrap{box-sizing:border-box;min-height:100vh;max-width:430px;margin:0 auto;padding:32px 22px;display:flex;flex-direction:column;justify-content:center;gap:34px}
-.lhead{text-align:center}.lhead .logo{padding:0 12px;border-radius:12px;font-size:84px;letter-spacing:-1px}.lhead p{margin-top:14px;font-size:18px}
+.lhead{text-align:center}.lhead .logo svg{height:64px}.lhead p{margin-top:14px;font-size:18px}
 .ltabs{display:flex;align-items:flex-end;gap:2px;padding:0 18px}
 .ltab{min-width:104px;min-height:52px;font-weight:600;border:0;border-radius:12px 12px 0 0;background:var(--quiet);font-size:17px}
 .ltab[aria-pressed=true]{background:var(--sel)}
@@ -447,7 +446,7 @@ table.t{width:100%;border-collapse:collapse}
 
 /* 학생 화면 (휴대폰 먼저) */
 .swrap{box-sizing:border-box;max-width:720px;min-height:100vh;margin:0 auto;padding:12px 20px 104px}
-.shead{display:flex;align-items:center;gap:8px;margin-bottom:12px}.shead .logo{font-size:22px}.shead .g{padding-right:0}
+.shead{display:flex;align-items:center;gap:8px;margin-bottom:12px}.shead .logo svg{height:20px}.shead .g{padding-right:0}
 .swrap .panel{gap:18px}
 .swrap .panel>h1{font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.5px}
 .snav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:6px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #e0e0db;background:#fff}
@@ -469,3 +468,9 @@ table.t{width:100%;border-collapse:collapse}
 body:has(.m-card){background:var(--sel)}
 .m-card .flash{flex:1;max-height:560px}.m-card .study-top .g{color:#1a1a1a}.m-card .pg.step{--f:#f3df7c;background-color:#fff}
 @media (min-width:700px){.swrap{padding-top:24px;padding-bottom:48px}.snav{position:static;justify-content:flex-start;gap:4px;margin:0 0 22px;padding:0;border:0}.nv{flex:none;padding:0 6px}}
+/* 폭이 줄어도 가로 스크롤이 생기지 않는 표: 칸이 같이 줄고, 휴대폰에서는 학생마다 위아래로 쌓여요 */
+.t.fit{table-layout:fixed}.fit td,.fit th{overflow-wrap:break-word;word-break:keep-all}.fit .mk{flex-wrap:wrap;column-gap:8px;row-gap:0}.fit .mk .grow{min-width:0}.again{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:1080px){.t.fit th,.t.fit td{padding-inline:5px}.fit .mk,.fit .plan{padding-inline:8px}.fit .plan .sm{display:block}.fit .rg{font-size:16px}.fit td.r .b{padding-inline:8px}}
+@media (max-width:760px){.t.fit,.fit tbody,.fit tr{display:block}.fit thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.fit tr{padding:12px 0;border-top:1px solid var(--line)}.t.fit tr>*{display:block;border:0;padding:4px 0}.t.fit td[data-l]{display:grid;grid-template-columns:76px minmax(0,1fr);gap:8px;align-items:center}.fit td[data-l]::before{content:attr(data-l);font-size:14px;color:var(--sub)}.fit td[data-now]::before{color:#1a1a1a;font-weight:700}.fit td:has(>.stack:empty){display:none!important}.again{position:static;width:auto;height:auto;clip-path:none}.fit .plan .sm{display:inline}.fit td.r{text-align:left!important}}
+@media (max-width:760px){.trow .ins{flex:0 1 200px}.trow .nin{height:40px}.trow>.mk,.trow .btns button{min-height:40px}}
+.dbody.hform{padding-block:18px 20px}#toast{z-index:40}

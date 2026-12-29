@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229104609';
-import { readOld, planImport } from './roster.js?v=20261229104609';
+import { createStore, teacherEmail } from './store.js?v=20261229105234';
+import { readOld, planImport } from './roster.js?v=20261229105234';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -350,7 +350,7 @@ function render() {
 }
 function renderInner() {
   const app = $app();
-  if (!store.user) { app.innerHTML = `<main class="lwrap"><div class="lhead"><h1><span class="logo">MATE</span></h1><p>메이트 국영수 학원</p></div>${loginView()}</main>`; afterRender(); return; }
+  if (!store.user) { app.innerHTML = `<main class="lwrap"><div class="lhead"><h1>${LOGO}</h1><p>메이트 국영수 학원</p></div>${loginView()}</main>`; afterRender(); return; }
   if (isTeacher()) { app.innerHTML = teacherShell(); afterRender(); return; }
   app.innerHTML = studentShell();
   afterRender();
@@ -424,7 +424,7 @@ function studentShell() {
   const todo = D.tests.filter(t => !subOf(t.id, store.user.uid)).length;
   const nav = [['sets', '단어 공부하기', ''], ['tests', '시험 보기', todo ? `<span class="count-dot" aria-label="볼 시험 ${todo}개">${todo}</span>` : '']]
     .map(([v, n, x]) => `<button class="nv nv-${v}" data-a="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span>${n}</span>${x}</button>`).join('');
-  return `<div class="swrap"><header class="shead"><span class="logo">MATE WORDS</span><b class="push">${esc(store.user.name)}</b><button class="g" data-a="logout">로그아웃</button></header>
+  return `<div class="swrap"><header class="shead">${LOGO}<b class="push">${esc(store.user.name)}</b><button class="g" data-a="logout">로그아웃</button></header>
     <nav class="snav" aria-label="메뉴">${nav}</nav><main class="panel" aria-live="polite">${panel()}</main></div>`;
 }
 const pgBar = (n, of, left, right, cls = '') => `<span class="pg ${cls}" style="--p:${pct(n, of)}%"><span class="grow">${left}</span><span class="num">${right}</span></span>`;
@@ -1837,6 +1837,8 @@ async function act(a, ds) {
 
 /* ───────── 메이트 통합 화면 (선생님): 오늘 · 단어시험 · 엠베스트 · WORDS · 학생·반 ───────── */
 // [값, 이름, 고른 탭과 제목 띠 색, 작은 네모 색]
+// 사이트 제목(시안 1번): MATE 글자 뒤에 노란 점. 크기는 CSS의 .logo svg 높이로 정해요
+const LOGO = `<span class="logo"><svg role="img" aria-label="MATE" viewBox="98 0 6060 1448"><g transform="translate(0 1448) scale(1 -1)"><g fill="currentColor"><path d="M572 1448 916 606H934L1278 1448H1752V0H1380V852H1368L1038 10H810L482 858H470V0H98V1448Z"/><path transform="translate(1765 0)" d="M44 0 526 1448H1044L1524 0H1114L1027 284H542L456 0ZM939 572 790 1058H778L630 572Z"/><path transform="translate(3225 0)" d="M56 1448H1304V1140H868V0H492V1140H56Z"/><path transform="translate(4555 0)" d="M98 1448H1132V1140H478V878H1078V570H478V308H1130V0H98Z"/></g><rect x="5830" width="328" height="328" rx="70" fill="#f8d93f"/></g></svg></span>`;
 const TABS = [['today', 'Today', '#fff8cf', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#ffecc2', '#fbb52e'], ['people', '관리', '#f0eafc', '']];
 const tabsNow = () => (demo ? TABS : TABS.slice(1)); // "오늘"은 아직 데모에만 있어요
 const TOOL = { test: 'Test', mbest: 'Mbest', words: 'Words' };
@@ -1855,7 +1857,7 @@ function teacherShell() {
   let body;
   if (tab === 'people') {
     const p = S.psub || 'students', imp = p === 'students' && S.imp;
-    const [h, m] = imp ? ['예전 진도표에서 가져오기', ''] : p === 'classes' ? [`반 ${D.classes.length}개`, '요일과 등원 시간을 정해요.'] : p === 'holidays' ? [calNav(), '날짜를 누르면 일정을 넣을 수 있어요.'] : [`학생 ${D.students.length}명`, '이름을 누르면 고칠 수 있어요.'];
+    const [h, m] = imp ? ['예전 진도표에서 가져오기', ''] : p === 'classes' ? [`반 ${D.classes.length}개`, '요일과 등원 시간을 정해요.'] : p === 'holidays' ? [calNav(), '날짜를 눌러도 일정을 넣을 수 있어요.'] : [`학생 ${D.students.length}명`, '이름을 누르면 고칠 수 있어요.'];
     body = band(h, m, [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']], 'psub', p) + peopleView();
   } else if (tab === 'words') {
     if (!['sets', 'classes'].includes(S.view)) S.view = 'sets';
@@ -1863,7 +1865,7 @@ function teacherShell() {
       + `<div class="layout">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
   } else if (demo) body = demo.board(tab);
   else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
-  return `<div class="mwrap"><header class="mhead"><span class="logo">MATE</span>
+  return `<div class="mwrap"><header class="mhead">${LOGO}
     <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button><button class="g" data-a="logout">로그아웃</button></header>
     <nav class="tabs" aria-label="메뉴">${tabs}</nav>
     <div class="folder tab-${tab}" style="--c:${t[2]}">${body}</div></div>`;
@@ -1931,8 +1933,8 @@ function classEditRow(c) {
     <div class="pf-btns">${c ? `<button type="button" class="g danger" data-a="c-del" data-id="${c.id}">삭제</button>` : ''}<button type="button" class="b" data-a="c-cancel">취소</button><button class="b k" type="submit">${c ? '저장' : '만들기'}</button></div>
   </form></td></tr>`;
 }
-// 방학·일정 달력. S.hol = 보고 있는 달과, 날짜를 눌러 고른 시작·끝
-const calS = () => (S.hol = S.hol || { m: today().slice(0, 7), from: '', to: '', title: '', off: '1' });
+// 방학·일정 달력. S.hol = 보고 있는 달, 일정 추가 창(open)과 누른 날짜(from)
+const calS = () => (S.hol = S.hol || { m: today().slice(0, 7), from: '', open: false });
 const chev = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 function calNav() {
   const [y, m] = calS().m.split('-').map(Number), away = calS().m !== today().slice(0, 7);
@@ -1950,22 +1952,24 @@ function peopleHolidays() {
       let n = lanes.findIndex(x => x < a); if (n < 0) n = lanes.length; lanes[n] = z;
       return `<span class="calev ${h.off === false ? 'on' : ''} ${h.from < ds[0] ? 'l' : ''} ${end(h) > ds[6] ? 'r' : ''}" style="grid-column:${a + 1}/${z + 2};grid-row:${n + 2}" aria-hidden="true">${esc(h.title)}</span>`; }).join('');
     weeks += `<div class="calw" style="grid-template-rows:34px repeat(${Math.max(2, lanes.length)},26px) 6px">${ds.map((k, i) => {
-      const ev = all.filter(h => h.from <= k && end(h) >= k).map(h => h.title), sel = c.from && k >= c.from && k <= (c.to || c.from);
-      return `<button class="cald ${k.slice(0, 7) !== c.m ? 'out' : ''} ${i === 0 ? 'sun' : ''}" style="grid-column:${i + 1}" data-a="h-day" data-v="${k}" aria-pressed="${!!sel}" ${k === t ? 'aria-current="date"' : ''} aria-label="${esc([mdate(k), ...ev].join(', '))}"><span>${+k.slice(8)}</span></button>`; }).join('')}${bars}</div>`;
+      const ev = all.filter(h => h.from <= k && end(h) >= k).map(h => h.title), sel = c.open && k === c.from;
+      return `<button class="cald ${k.slice(0, 7) !== c.m ? 'out' : ''} ${i === 0 ? 'sun' : ''}" style="grid-column:${i + 1}" data-a="h-day" data-v="${k}" aria-haspopup="dialog" ${sel ? 'data-sel' : ''} ${k === t ? 'aria-current="date"' : ''} aria-label="${esc([mdate(k), ...ev].join(', '))}"><span>${+k.slice(8)}</span></button>`; }).join('')}${bars}</div>`;
   }
   const L = all.filter(h => h.from.slice(0, 7) <= c.m && end(h).slice(0, 7) >= c.m);
-  return `<form data-form="holiday-add" class="hform">
-    <label>시작<input class="i" type="date" name="from" value="${c.from}" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to" value="${c.to}"></label>
-    <label>일정<input class="i" name="title" value="${esc(c.title)}" placeholder="예: 겨울방학" required></label>
-    <label>수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0" ${c.off === '0' ? 'selected' : ''}>평소처럼 나가요</option></select></label>
-    <button class="b k" type="submit">일정 추가</button></form>
+  return `<div class="tbar"><span class="push"></span><button class="b k" data-a="h-add">일정 추가</button></div>
   <div class="cal"><div class="calh" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>${weeks}</div>
   <div class="calkey" aria-hidden="true"><span><i class="calev"></i>시험과 수업이 없어요</span><span><i class="calev on"></i>평소처럼 나가요</span></div>
   <h2 class="bh">${m}월 일정</h2>
-  ${L.length ? L.map(h => `<div class="calrow"><b>${mdate(h.from)}${end(h) !== h.from ? ` ~ ${mdate(h.to)}` : ''}</b><span>${esc(h.title)}</span><span class="mut sm">${h.off === false ? '평소처럼 나가요' : '시험과 수업이 없어요'}</span><button class="g danger" data-a="holiday-del" data-id="${h.id}" aria-label="${esc(h.title)} 삭제">삭제</button></div>`).join('') : '<p class="mut">이 달에는 일정이 없어요.</p>'}`;
+  ${L.length ? L.map(h => `<div class="calrow"><b>${mdate(h.from)}${end(h) !== h.from ? ` ~ ${mdate(h.to)}` : ''}</b><span>${esc(h.title)}</span><span class="mut sm">${h.off === false ? '평소처럼 나가요' : '시험과 수업이 없어요'}</span><button class="g danger" data-a="holiday-del" data-id="${h.id}" aria-label="${esc(h.title)} 삭제">삭제</button></div>`).join('') : '<p class="mut">이 달에는 일정이 없어요.</p>'}${c.open ? calForm(c) : ''}`;
 }
-// 다시 그려도 적던 내용이 남도록 폼의 값을 옮겨 둬요
-function calKeep() { const f = $app().querySelector('[data-form="holiday-add"]'); if (f) for (const k of ['from', 'to', 'title', 'off']) calS()[k] = f.elements[k].value; return calS(); }
+// 일정 추가 창: 버튼이나 날짜를 누르면 열려요. 달력은 그대로 있어요
+const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="h-t" style="width:min(480px,calc(100vw - 24px))">
+  <div class="dhead"><h2 id="h-t">일정 추가</h2></div>
+  <form data-form="holiday-add" class="dbody hform">
+    <label class="w">일정<input class="i" name="title" placeholder="예: 겨울방학" autocomplete="off" required data-autofocus></label>
+    <label>시작<input class="i" type="date" name="from" value="${c.from}" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to"></label>
+    <label class="w">수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
+    <div class="pf-btns w"><button class="b" type="button" data-a="h-close">취소</button><button class="b k" type="submit">추가</button></div></form></div>`;
 async function mateAction(a, ds) {
   if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast }); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
@@ -1987,12 +1991,12 @@ async function mateAction(a, ds) {
       await guarded(async () => {
         for (const s of D.sets.filter(x => (x.classIds || []).includes(c.id))) { s.classIds = s.classIds.filter(x => x !== c.id); await store.update('sets', s.id, { classIds: s.classIds }); }
         await store.remove('classes', c.id); D.classes = D.classes.filter(x => x.id !== c.id); S.pCls = null; if (S.classId === c.id) S.classId = D.classes[0] ? D.classes[0].id : null; render(); }); return true; }
-    case 'h-mon': { const c = calKeep(), [y, m] = c.m.split('-').map(Number); c.m = ymd(new Date(y, m - 1 + +ds.v, 1)).slice(0, 7); render(); return true; }
-    case 'h-now': calKeep().m = today().slice(0, 7); render(); return true;
-    case 'h-day': { const c = calKeep(); // 처음 누르면 시작, 뒤의 날짜를 이어서 누르면 끝
-      if (c.from && !c.to && ds.v > c.from) c.to = ds.v; else { c.from = c.from === ds.v && !c.to ? '' : ds.v; c.to = ''; }
-      render(); return true; }
-    case 'holiday-del': { calKeep();  const h = D.holidays.find(x => x.id === ds.id); if (!h || !await sure(`"${h.title}" 일정을 삭제할까요?`)) return true;
+    case 'h-mon': { const c = calS(), [y, m] = c.m.split('-').map(Number); c.m = ymd(new Date(y, m - 1 + +ds.v, 1)).slice(0, 7); render(); return true; }
+    case 'h-now': calS().m = today().slice(0, 7); render(); return true;
+    case 'h-day': case 'h-add': Object.assign(calS(), { open: true, from: ds.v || '' }); render(); return true;
+    case 'h-close': { const c = calS(), el = c.from ? `[data-a="h-day"][data-v="${c.from}"]` : '[data-a="h-add"]'; c.open = false; c.from = ''; render();
+      const b = $app().querySelector(el); if (b) b.focus({ preventScroll: true }); return true; }
+    case 'holiday-del': { const h = D.holidays.find(x => x.id === ds.id); if (!h || !await sure(`"${h.title}" 일정을 삭제할까요?`)) return true;
       await guarded(async () => { await store.remove('holidays', h.id); D.holidays = D.holidays.filter(x => x.id !== h.id); render(); }); return true; }
   }
   return false;
@@ -2049,8 +2053,9 @@ async function mateForm(name, fd, form) {
   if (name === 'holiday-add') {
     const from = String(fd.get('from') || ''), to0 = String(fd.get('to') || ''), title = String(fd.get('title') || '').trim();
     if (!from || !title) return true;
+    if (to0 && to0 < from) { toast('끝 날짜가 시작 날짜보다 빨라요'); return true; }
     const to = to0 && to0 > from ? to0 : '', h = { from, to, title, off: fd.get('off') !== '0' };
-    await guarded(async () => { const id = await store.add('holidays', h); D.holidays.push({ id, ...h }); S.hol = { m: from.slice(0, 7), from: '', to: '', title: '', off: '1' }; toast(`${title} 일정을 넣었어요`); render(); });
+    await guarded(async () => { const id = await store.add('holidays', h); D.holidays.push({ id, ...h }); S.hol = { m: from.slice(0, 7), from: '', open: false }; toast(`${title} 일정을 넣었어요`); render(); });
     return true;
   }
   return false;
@@ -2333,11 +2338,11 @@ document.addEventListener('click', e => {
   e.preventDefault();
   act(el.dataset.a, el.dataset);
 });
-// 데모의 기록 창: Esc로 닫고, Tab은 창 안에서만 돌아요
+// 데모의 기록 창과 일정 추가 창: Esc로 닫고, Tab은 창 안에서만 돌아요
 document.addEventListener('keydown', e => {
-  const box = demo && demo.isOpen() && $app().querySelector('.dlg'); if (!box) return;
-  if (e.key === 'Escape') { e.preventDefault(); act('bd-close', {}); }
-  if (e.key === 'Tab') { const L = [...box.querySelectorAll('button,input')], i = L.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? L[L.length - 1] : null) : i === L.length - 1 ? L[0] : null; if (to) { e.preventDefault(); to.focus(); } }
+  const box = $app().querySelector('.dlg'); if (!box) return;
+  if (e.key === 'Escape') { e.preventDefault(); act(demo && demo.isOpen() ? 'bd-close' : 'h-close', {}); }
+  if (e.key === 'Tab') { const L = [...box.querySelectorAll('button,input,select')], i = L.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? L[L.length - 1] : null) : i === L.length - 1 ? L[0] : null; if (to) { e.preventDefault(); to.focus(); } }
 });
 // 이름·PIN 칸에서 엔터를 누르면 바로 추가돼요 (버튼 없이)
 document.addEventListener('keydown', e => {
@@ -2368,7 +2373,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229104609'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229105234'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

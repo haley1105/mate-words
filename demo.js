@@ -167,27 +167,27 @@ function todayBoard() {
     const test = s.test ? `<button ${hl(x.t, x.abs, 'k-test')} data-a="bd-open" data-id="${i}" data-v="t" aria-label="${s.name} 단어시험 ${s.test[1]} ${s.test[2]}, ${tv}"><b class="num rg">${s.test[1]} ${s.test[2]}</b><span class="grow sm">${s.test[0]}</span><span class="num">${tv}</span></button>` : '<span class="mut sm">시험 없음</span>';
     const mbs = mb.map(([m, y], j) => { const ok = y.lec.length > 0, v = x.abs ? '결석' : ok ? y.lec.join(', ') + '강' : '기록하기'; c.m[1]++; if (ok || x.abs) c.m[0]++;
       return `<button ${hl(ok, x.abs, 'k-mbest')} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
-    return `<tr class="${first ? 'grp' : ''}"><td><span class="num tm">${first ? s.time : `<span class="sr">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
-      <td>${test}</td><td><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td><td>${s.words ? `<div class="strong">${s.words[0]}</div><div class="mut sm">${s.words[1]}</div>` : '<span class="mut">쓰지 않음</span>'}</td></tr>`;
+    return `<tr class="${first ? 'grp' : ''}"><td data-l="시간"><span class="num tm">${first ? s.time : `<span class="again">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
+      <td data-l="단어시험">${test}</td><td data-l="엠베스트"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td><td data-l="Words">${s.words ? `<div class="strong">${s.words[0]}</div><div class="mut sm">${s.words[1]}</div>` : '<span class="mut">쓰지 않음</span>'}</td></tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0];
   return top(title, `오늘 ${here.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>단어시험 <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>엠베스트 <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
-    + `<div class="tscroll"><table class="t" style="min-width:1000px"><thead><tr><th scope="col" style="width:9%">시간</th><th scope="col" style="width:13%">학생</th><th scope="col" style="width:29%">단어시험</th><th scope="col" style="width:32%">엠베스트</th><th scope="col" style="width:17%">WORDS</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:9%">시간</th><th scope="col" style="width:13%">학생</th><th scope="col" style="width:29%">단어시험</th><th scope="col" style="width:32%">엠베스트</th><th scope="col" style="width:17%">WORDS</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function testBoard() {
   const sub = B.sub.wtest, tabs = seg('wtest', ['오늘 시험', '진도 설정', '기록표']);
-  if (sub === 1) return top('학생별 진도 설정', '시험이 끝나면 다음 범위로 저절로 넘어가요.', tabs) + `<div class="tscroll"><table class="t" style="min-width:900px"><thead><tr><th scope="col">학생</th><th scope="col">교재</th><th scope="col">요일</th><th scope="col">다음 시험</th><th scope="col" style="width:24%">진행</th><th scope="col"><span class="sr">설정</span></th></tr></thead><tbody>
-    ${ST.filter(s => s.test).map(s => { const p = pct(s.test[2] - 1, s.test[3]); return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th><td>${s.test[0]}</td><td>${s.days.length === 5 ? '월–금' : s.days.map(d => DOW[d + 1]).join(', ')}</td><td><b class="num rg">${s.test[1]} ${s.test[2]}</b></td><td>${pg(p, `<span class="num">${p}</span>`)}</td><td class="r">${later('진도 설정')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  if (sub === 1) return top('학생별 진도 설정', '시험이 끝나면 다음 범위로 저절로 넘어가요.', tabs) + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col">학생</th><th scope="col">교재</th><th scope="col">요일</th><th scope="col">다음 시험</th><th scope="col" style="width:24%">진행</th><th scope="col"><span class="sr">설정</span></th></tr></thead><tbody>
+    ${ST.filter(s => s.test).map(s => { const p = pct(s.test[2] - 1, s.test[3]); return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th><td data-l="교재">${s.test[0]}</td><td data-l="요일">${s.days.length === 5 ? '월–금' : s.days.map(d => DOW[d + 1]).join(', ')}</td><td data-l="다음 시험"><b class="num rg">${s.test[1]} ${s.test[2]}</b></td><td data-l="진행">${pg(p, `<span class="num">${p}</span>`)}</td><td class="r">${later('진도 설정')}</td></tr>`; }).join('')}</tbody></table></div>`;
   if (sub === 2) {
     const cd = CLS.find(c => c[0] === B.cls)[2], dates = []; for (let d = T; dates.length < 5; d = addDays(d, -1)) if (cd.includes(d.getDay())) dates.unshift(d);
     const isT = iso(dates[4]) === iso(T);
     const rows = ST.map((s, i) => [s, i]).filter(([s]) => s.test && s.cls === B.cls).map(([s, i]) => {
       const x = rec(i), v = [...s.past]; if (isT) { v.shift(); v.push(x.abs ? null : x.t ? +x.wr || 0 : undefined); }
       const num = v.filter(k => typeof k === 'number'); let n = s.test[2] - v.slice(0, isT ? 4 : 5).filter(k => typeof k === 'number').length;
-      return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>${v.map(k => `<td><div ${hl(typeof k === 'number', k === null)}><b class="num grow">${k === undefined ? '기록 전' : k === null ? '결석' : `${s.test[1]} ${n++}`}</b><span class="num">${typeof k === 'number' ? '-' + k : ''}</span></div></td>`).join('')}<td><b class="num tm">${pct(num.length * 30 - num.reduce((a, b) => a + b, 0), num.length * 30)}</b></td></tr>`; }).join('');
+      return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>${v.map((k, q) => `<td data-l="${dates[q].getMonth() + 1}/${dates[q].getDate()} (${DOW[dates[q].getDay()]})"><div ${hl(typeof k === 'number', k === null)}><b class="num grow">${k === undefined ? '기록 전' : k === null ? '결석' : `${s.test[1]} ${n++}`}</b><span class="num">${typeof k === 'number' ? '-' + k : ''}</span></div></td>`).join('')}<td data-l="정답률"><b class="num tm">${pct(num.length * 30 - num.reduce((a, b) => a + b, 0), num.length * 30)}</b></td></tr>`; }).join('');
     return top('진도 기록표', '칠해진 칸은 기록한 날이에요.', tabs) + `<div class="tbar"><div class="optset" role="group" aria-label="반">${CLS.map(c => `<button class="pickb" data-a="bd-cls" data-v="${c[0]}" aria-pressed="${B.cls === c[0]}">${c[0]}</button>`).join('')}</div><span class="push"></span>${later('표 전체 CSV 복사')}</div>
-      <div class="tscroll"><table class="t" style="min-width:940px"><thead><tr><th scope="col" style="width:14%">학생</th>${dates.map(d => `<th scope="col">${d.getMonth() + 1}/${d.getDate()} (${DOW[d.getDay()]})</th>`).join('')}<th scope="col" style="width:11%">정답률</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:14%">학생</th>${dates.map(d => `<th scope="col">${d.getMonth() + 1}/${d.getDate()} (${DOW[d.getDay()]})</th>`).join('')}<th scope="col" style="width:11%">정답률</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   const L = here.filter(([s]) => s.test);
   const row = ([s, i]) => { const x = rec(i), done = x.t && !x.abs;
@@ -212,7 +212,7 @@ function mbestBoard() {
   let left = 0; const wk = B.week, week = [0, 1, 2, 3, 4].map(d => addDays(T, d - wd + wk * 7));
   const past = (m, d) => m[2] + wk * m[4].length - m[4].filter(k => k > d).length + m[4].filter(k => k >= wd).length; // 그날까지 들은 강의
   const rows = own.map(([s, i]) => { const x = rec(i);
-    return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></th>${week.map((_, d) => `<td><div class="stack">${s.mb.map((m, j) => {
+    return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></th>${week.map((w, d) => `<td data-l="${w.getDate()}일 (${DOW[w.getDay()]})" ${!wk && d === wd ? 'data-now' : ''}><div class="stack">${s.mb.map((m, j) => {
       if (!m[4].includes(d)) return ''; const l = x.m[j].lec;
       if (wk < 0 || (!wk && d < wd)) return past(m, d) > 0 ? `<div ${hl(true)}><b>${m[0]}</b><span class="num">${past(m, d)}강</span></div>` : '';
       if (wk > 0 || d > wd) return `<div class="plan"><b>${m[0]}</b> <span class="mut sm">${m[1]}</span></div>`;
@@ -222,7 +222,7 @@ function mbestBoard() {
   const go = (v, t, c) => `<button class="wkb" data-a="bd-week" data-v="${v}" aria-label="${t}">${c}</button>`;
   return `<div class="band"><div class="wknav">${go(-1, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, wk)}</h1>${go(1, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
       <p role="status">${home(`${dl(week[0])} ~ ${dl(week[4])}`, wk, 1)}${wk ? '' : left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
-    <div class="tscroll"><table class="t" style="min-width:1000px"><thead><tr><th scope="col" style="width:11%">학생</th>${week.map((d, q) => `<th scope="col" style="width:${wk ? 17.8 : q === wd ? 30 : 14.7}%">${isNow(q) ? `<b class="now">${d.getDate()}일 (${DOW[d.getDay()]}) 오늘</b>` : `${d.getDate()}일 (${DOW[d.getDay()]})`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:11%">학생</th>${week.map((d, q) => `<th scope="col" style="width:${wk ? 17.8 : q === wd ? 30 : 14.7}%">${isNow(q) ? `<b class="now">${d.getDate()}일 (${DOW[d.getDay()]}) 오늘</b>` : `${d.getDate()}일 (${DOW[d.getDay()]})`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function dialog(tab) {

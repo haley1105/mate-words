@@ -16,7 +16,7 @@
   - 두 진도표는 Firebase **mate-test-records**(Google 로그인)를 그대로 써요. 예전 저장소와 같은 기록을 봐요.
   - 앞으로는 이 저장소의 `test/`, `mbest/`만 고쳐요. 예전 두 저장소는 보관용.
 - **WORDS**: 단어장(세트·시험 결과). 원래 MATE WORDS 기능.
-- **관리**: 학생(학년·반·등원 시간·쓰는 메뉴 스위치), 반(선생님·요일·기본 등원 시간), 방학·일정(월 달력, `peopleHolidays`).
+- **관리**: 학생(학년·반·등원 시간·쓰는 메뉴 스위치), 반(선생님·요일·기본 등원 시간), 방학·일정(월 달력, `peopleHolidays`. 넣는 칸은 "일정 추가" 창 `calForm`에 모아 둠).
 - **예전 진도표에서 가져오기**(관리 → 학생): mate-test-records의 TEST·MBEST 학생을 이름으로 합쳐 명단에 넣어요. 예전 Firebase는 **읽기만** 해요(`store.old`). 맞춰 보는 계산은 `roster.js`, 화면·저장은 `app.js`의 `importView`/`importSave`.
   - 가져온 학생은 `links: {test:[id], mbest:[id]}`로 예전 문서와 이어져서 다시 눌러도 두 번 들어가지 않아요.
   - 처음엔 `login:false`(PIN 없음). 학생 칸에서 PIN을 넣으면 계정이 생기고 문서 id가 계정 번호로 바뀌어요(`makeLogin`).
@@ -29,7 +29,8 @@
 - 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작) → `store.js`(데모 localStorage / Firebase) → `config.js`.
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
 - 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.
-- 글꼴: Pretendard(본문), Fredoka(로고·영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 Pretendard: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
+- 사이트 제목: MATE + 노란 점(Haley가 고른 시안 1번). `app.js`의 `LOGO`(SVG) 하나를 로그인·선생님·학생 화면이 같이 써요. 브라우저 탭 그림은 `index.html`의 `rel="icon"`.
+- 글꼴: Pretendard(본문), Fredoka(영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 Pretendard: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
 - Firebase(WORDS·관리): 프로젝트 **mate-words-web**. `config.js`에 실제 설정(공개해도 되는 값). **데모용 config로 덮어쓰지 말 것.**
 - 선생님 Google 계정: `haleycharm464@gmail.com` (config.js `TEACHER_GOOGLE_EMAILS`, firestore.rules `isGoogleTeacher`).
 - `firestore.rules`는 Haley가 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
@@ -45,6 +46,7 @@
 - 실제 사이트에 올리는 것은 Haley가 "올려줘"라고 할 때.
 - 디자인: 흰 바탕, 회색 배경 최소로. 메뉴 색은 고른 탭·제목 띠·고른 목록에만 연하게(Today 연노랑 #fff8cf, Test 파랑 #e9effd, Words 초록 #eef7df, Mbest 주황에 가까운 노랑 #ffecc2, 관리 보라 #f0eafc). 기록한 칸·막대·달력 일정은 탭 색에 맞춰요(`--mark`: Test #cddafb, Words #dcf0bd, Mbest 살구 #ffcb94, 관리 #ddd1f8. Today 표에서는 칸 종류를 따라감), 검은 버튼은 그 화면의 주된 일 하나에만.
 - **움직임 최소화**: 누르거나 고를 때 탭·버튼·옆 내용의 크기와 자리가 바뀌지 않게 해요. 고른 표시는 색·테두리로만, 굵기를 바꿀 때는 폭을 미리 잡아 둬요(`.tw`). 새 기능도 똑같이.
+- **가로 스크롤 없이**: 표는 `.t.fit`(폭에 맞춰 줄고, 휴대폰에서는 `data-l` 이름표와 함께 위아래로 쌓임)으로 만들어요. 관리·Words 표는 휴대폰에서 아직 가로 스크롤이 남아 있어요.
 - 학생 화면 색: 복습·카드 노랑, 외운 단어 초록 #dcf0bd, 시험 파랑 #cddafb. 초록만 쓰지 않기.
 
 ## 다음 할 일 (제안)
