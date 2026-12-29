@@ -27,6 +27,9 @@ service cloud.firestore {
       allow write: if isTeacher() && request.auth.uid == uid;
     }
 
+    // 방학·일정: 로그인한 사람은 읽기, 선생님만 쓰기
+    match /holidays/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
+
     // 분류·책: 로그인한 사람은 읽기, 선생님만 쓰기
     match /categories/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
     match /books/{id}      { allow read: if signedIn(); allow write: if isTeacher(); }

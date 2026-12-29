@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261224232428';
+import { createStore, teacherEmail } from './store.js?v=20261229182228';
 
 let store;
-const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [] };
+const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
 const S = {
   view: 'sets',            // sets | classes
   open: {},                // 펼친 분류
@@ -100,15 +100,15 @@ const ICON = {
 async function loadAll() {
   const u = store.user, T = u.role === 'teacher';
   // 모든 목록을 한 번에 같이 불러와요 (차례로 기다리지 않게)
-  const [cats, books, sets, classes, students, prog, results, tests, subs] = await Promise.all(T ? [
+  const [cats, books, sets, classes, students, prog, results, tests, subs, holidays] = await Promise.all(T ? [
     store.list('categories'), store.list('books'),
     store.list('sets'), store.list('classes'), store.list('students'), store.list('progress'), store.list('results'),
-    store.list('tests'), store.list('submissions'),
+    store.list('tests'), store.list('submissions'), store.list('holidays').catch(() => []),
   ] : [
     store.list('categories'), store.list('books'),
     store.list('sets', [['classIds', 'array-contains', u.classId]]),
     store.get('classes', u.classId), Promise.resolve([]), store.list('progress', [['uid', '==', u.uid]]), Promise.resolve([]),
-    store.list('tests', [['classIds', 'array-contains', u.classId]]), store.list('submissions', [['uid', '==', u.uid]]),
+    store.list('tests', [['classIds', 'array-contains', u.classId]]), store.list('submissions', [['uid', '==', u.uid]]), store.list('holidays').catch(() => []),
   ]);
   const N = { cats: cats.sort(byOrder), books: books.sort(byOrder) };
   // 데모: 비어 있는 모의고사 목록에 고1~고3 예시 책을 한 번 채워 줘요
@@ -117,7 +117,7 @@ async function loadAll() {
     if (mock) for (let i = 0; i < MOCK_BOOKS.length; i++) { const doc = { categoryId: mock.id, ...MOCK_BOOKS[i], order: i }; N.books.push({ id: await store.add('books', doc), ...doc }); }
   }
   N.tests = (T ? tests : tests.filter(t => !t.studentIds || t.studentIds.includes(u.uid))).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)); // 지정된 학생에게만 보여요
-  N.subs = subs; N.sets = sets;
+  N.subs = subs; N.sets = sets; N.holidays = holidays || [];
   N.classes = T ? classes.sort(byOrder) : (classes ? [classes] : []);
   N.students = T ? students.sort(byOrder) : [];
   N.allProg = T ? prog : []; N.results = T ? results.sort((a, b) => (b.at || 0) - (a.at || 0)) : [];
@@ -127,7 +127,7 @@ async function loadAll() {
   return N;
 }
 /* 지난번에 불러온 자료를 기기에 저장해 두고, 새로고침하면 그걸로 먼저 화면을 보여줘요 */
-const DATA_KEYS = ['cats', 'books', 'sets', 'classes', 'students', 'prog', 'allProg', 'results', 'tests', 'subs'];
+const DATA_KEYS = ['cats', 'books', 'sets', 'classes', 'students', 'prog', 'allProg', 'results', 'tests', 'subs', 'holidays'];
 const dataKey = uid => 'mate-words-data-' + uid;
 function readDataCache(uid) {
   if (store.mode !== 'firebase') return null;
@@ -169,7 +169,7 @@ window.addEventListener('pagehide', flushProg);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushProg(); });
 
 /* ───────── 화면 상태 기억 (새로고침해도 이어서) ───────── */
-const SNAP_FIELDS = ['view', 'open', 'bookId', 'setId', 'screen', 'opt', 'study', 'quiz', 'paper', 'classId', 'unitKind', 'stuFilter', 'asgCat', 'asgBook', 'asgKind', 'editorSetId', 'editorBookId', 'editorType', 'draft', 'assign', 'reportTestId', 'testFilter', 'progKind', 'ct', 'paperPart'];
+const SNAP_FIELDS = ['tab', 'psub', 'view', 'open', 'bookId', 'setId', 'screen', 'opt', 'study', 'quiz', 'paper', 'classId', 'unitKind', 'stuFilter', 'asgCat', 'asgBook', 'asgKind', 'editorSetId', 'editorBookId', 'editorType', 'draft', 'assign', 'reportTestId', 'testFilter', 'progKind', 'ct', 'paperPart'];
 const snapKey = () => 'mate-words-ui-' + (store.user ? store.user.uid : '');
 function saveSnap() {
   if (!store || !store.user) return;
@@ -350,6 +350,7 @@ function render() {
 function renderInner() {
   const app = $app();
   if (!store.user) { app.innerHTML = `<div class="wrap"><div class="brand login-brand"><div class="logo">MATE WORDS</div></div>${loginView()}</div>`; afterRender(); return; }
+  if (isTeacher()) { app.innerHTML = teacherShell(); afterRender(); return; }
   app.innerHTML = `<div class="wrap">${brand()}<div class="layout ${!isTeacher() && S.view === 'sets' ? 'no-mid' : ''}">${side()}${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div></div>`;
   afterRender();
 }
@@ -1629,6 +1630,7 @@ async function guarded(fn) {
 async function act(a, ds) {
   if (a !== 'class-menu') S.classMenu = false;
   const set = setOf(S.setId);
+  if (isTeacher() && await mateAction(a, ds)) return;
   switch (a) {
     case 'login-tab': S.loginTab = ds.v; S.loginErr = ''; return render();
     case 'demo-reset': if (await sure('데모 데이터를 모두 지울까요?')) store.resetDemo(); return;
@@ -1865,7 +1867,237 @@ async function act(a, ds) {
   }
 }
 
+/* ───────── 메이트 통합 화면 (선생님): 오늘 · 단어시험 · 엠베스트 · WORDS · 학생·반 ───────── */
+const TABS = [['wtest', 'TEST', '#a0bcfb'], ['mbest', 'MBEST', '#ffc49c'], ['words', 'WORDS', '#c4f28a'], ['people', '관리', '#ffffff']];
+const TOOL = { test: ['단어시험', '#a0bcfb'], mbest: ['엠베스트', '#ffc49c'], words: ['WORDS', '#c4f28a'] };
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+const toolsOf = s => ({ test: true, mbest: false, words: true, ...((s && s.tools) || {}) });
+const clsOf = id => D.classes.find(c => c.id === id);
+const daysOf = c => (c && Array.isArray(c.days) ? c.days : []);
+const daysLabel = ds => { const a = [...ds].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)); return a.length === 5 && [1, 2, 3, 4, 5].every(d => a.includes(d)) ? '월–금' : a.map(d => DOW[d]).join(', '); };
+const tmin = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})$/); if (!m) return 9999; let h = +m[1]; if (h < 9) h += 12; return h * 60 + +m[2]; };
+const holidayOn = d => D.holidays.find(h => h.from <= d && d <= (h.to || h.from));
+const tag = k => `<span class="mtag" style="--tb:${TOOL[k][1]}">${TOOL[k][0]}</span>`;
+const mdate = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
+
+function teacherShell() {
+  const u = store.user, tab = TABS.some(x => x[0] === S.tab) ? S.tab : 'words', t = TABS.find(x => x[0] === tab);
+  const INK = { today: '#2a2a2a', wtest: '#26324f', mbest: '#4c3323', words: '#34461d', people: '#2a2a2a' };
+  const tabs = TABS.map(([k, n, bg], i) => `<button class="ftb" data-a="tab" data-v="${k}" style="--i:${i};--c:${bg};--k:${INK[k]}" ${k === tab ? 'aria-current="page"' : ''}><span>${n}</span></button>`).join('');
+  let subs = [], label = '', body;
+  if (tab === 'people') {
+    const p = S.psub || 'students';
+    subs = [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']].map(([v, n]) => [v, n, p === v, 'psub']);
+    label = 'MATE 관리'; body = peopleView();
+  } else if (tab === 'words') {
+    if (!['sets', 'classes'].includes(S.view)) S.view = 'sets';
+    subs = [['sets', '세트'], ['classes', '시험 결과']].map(([v, n]) => [v, n, S.view === v, 'wsub']);
+    label = 'MATE WORDS';
+    body = `<div class="layout wl">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
+  } else {
+    label = tab === 'wtest' ? 'MATE TEST' : 'MATE MBEST'; body = soonView(tab);
+  }
+  const band = `<div class="fband" style="--tb:${t[2]}">${subs.map(([v, n, on, a]) => `<button class="fsub ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${n}</button>`).join('')}<b class="fband-r">${label}</b></div>`;
+  return `<div class="mwrap"><header class="mhead"><span class="mlogo">MATE</span><span class="mtagline">단어를 확실하게 외우는 방법, mate 단어장</span>
+    <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(u.name)}</button>
+    <button class="mout" data-a="logout">로그아웃</button></header>
+    <div class="fold">
+    <nav class="ftbs" aria-label="메뉴">${tabs}</nav>
+    <div class="fbox front tab-${tab}">${band}<div class="fbody">${body}</div></div></div></div>`;
+}
+
+function soonView(tab) {
+  const name = tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록', src = tab === 'wtest' ? './test/' : './mbest/';
+  // 실제 사이트에서는 기존 진도표를 그대로 이 칸 안에 열어요 (같은 기록, 같은 기능)
+  if (store.mode === 'demo') return `<div class="soon"><h1>${name}</h1><p>실제 사이트에서는 이 칸에 지금 쓰는 ${name}가 그대로 열려요. 기록도 그대로 이어져요.</p><p class="mut sm">데모에서는 진도표 기록 저장소에 연결할 수 없어서 열리지 않아요.</p></div>`;
+  return `<iframe class="appframe" src="${src}" title="${name}" loading="lazy"></iframe>`;
+}
+
+// WORDS 열: 볼 시험 → 복습할 단어 → 최근 시험 점수 순으로 하나만 보여 줘요
+function wordsStatus(s) {
+  if (!toolsOf(s).words) return ['안 써요', '', true];
+  const todo = D.tests.filter(t => (t.classIds || []).includes(s.classId) && (!t.studentIds || !t.studentIds.length || t.studentIds.includes(s.id)) && !subOf(t.id, s.id));
+  if (todo.length) return [`볼 시험 ${todo.length}개`, todo[0].title || ''];
+  let due = 0;
+  for (const st of D.sets.filter(x => (x.classIds || []).includes(s.classId))) due += dueWords(st, D.allProg.find(p => p.uid === s.id && p.setId === st.id) || null).length;
+  if (due) return [`복습할 단어 ${due}개`, ''];
+  const last = D.subs.filter(x => x.uid === s.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+  if (last && last.at > Date.now() - 7 * 864e5) { const t = D.tests.find(x => x.id === last.testId); return [`시험 ${last.score} / ${last.total}`, t ? t.title : '']; }
+  return ['할 일 없어요', '', true];
+}
+
+function todayView() {
+  const now = new Date(), d = today(), dow = now.getDay(), hol = holidayOn(d), off = hol && hol.off !== false;
+  const rows = off ? [] : D.students.filter(s => daysOf(clsOf(s.classId)).includes(dow))
+    .map(s => ({ s, c: clsOf(s.classId), time: s.time || (clsOf(s.classId) || {}).time || '' }))
+    .sort((a, b) => tmin(a.time) - tmin(b.time) || a.s.name.localeCompare(b.s.name, 'ko'));
+  const noDays = D.classes.length && !D.classes.some(c => daysOf(c).length);
+  const msg = off ? `오늘은 <b>${esc(hol.title)}</b>이라 쉬어요.` : rows.length ? `오늘 <b>${rows.length}명</b>이 와요.` : '오늘 오는 학생이 없어요.';
+  const tr = rows.map(({ s, c, time }) => {
+    const tl = toolsOf(s), w = wordsStatus(s);
+    return `<tr><td class="nowrap">${esc(time) || '<span class="mut">-</span>'}</td>
+      <th scope="row"><b class="sname">${esc(s.name)}</b><div class="mut sm">${esc([gradeNow(s), c && c.name].filter(Boolean).join(', '))}</div></th>
+      <td>${tl.test ? '<span class="mut">준비 중</span>' : '<span class="mut">안 봐요</span>'}</td>
+      <td>${tl.mbest ? '<span class="mut">준비 중</span>' : '<span class="mut">안 들어요</span>'}</td>
+      <td><div class="${w[2] ? 'mut' : 'strong'}">${esc(w[0])}</div>${w[1] ? `<div class="mut sm">${esc(w[1])}</div>` : ''}</td></tr>`;
+  }).join('');
+  return `<div class="mhead2"><h1>${now.getMonth() + 1}월 ${now.getDate()}일 ${DOW[dow]}요일</h1><p role="status">${msg}</p></div>
+  ${noDays ? `<div class="mnote">반마다 오는 요일을 정하면 그날 오는 학생이 여기에 나와요. <button class="b" data-a="tab" data-v="people" data-p="classes">반 요일 정하기</button></div>` : ''}
+  ${rows.length ? `<div class="tscroll"><table class="t today-t"><thead><tr><th scope="col" style="width:8%">시간</th><th scope="col" style="width:18%">학생</th>
+    <th scope="col">${tag('test')}</th><th scope="col">${tag('mbest')}</th><th scope="col" style="width:26%">${tag('words')}</th></tr></thead><tbody>${tr}</tbody></table></div>` : ''}`;
+}
+
+/* 학생·반 */
+function peopleView() {
+  const p = S.psub || 'students';
+  const sub = [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']].map(([v, n]) => `<button class="psub ${p === v ? 'on' : ''}" data-a="psub" data-v="${v}" aria-pressed="${p === v}">${n}</button>`).join('');
+  return `${p === 'classes' ? peopleClasses() : p === 'holidays' ? peopleHolidays() : peopleStudents()}`;
+}
+function peopleStudents() {
+  const L = [...D.students].sort((a, b) => byOrder(clsOf(a.classId) || { order: 999 }, clsOf(b.classId) || { order: 999 }) || a.name.localeCompare(b.name, 'ko'));
+  const at = S.pStu, isNew = at === 'new', cur = isNew ? null : D.students.find(x => x.id === at) || null;
+  const rows = L.map(s => { const tl = toolsOf(s), on = cur && cur.id === s.id, c = clsOf(s.classId);
+    return `<tr class="${on ? 'sel' : ''}"><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button></th>
+      <td>${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td>${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td>${esc(s.time || '') || '<span class="mut">-</span>'}</td>
+      <td><div class="tags">${['test', 'mbest', 'words'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
+  const form = (isNew || cur) ? studentForm(cur) : `<section class="pform empty-form"><p>왼쪽에서 학생 이름을 누르면 여기에서 고칠 수 있어요.</p><button class="b k" data-a="p-new">학생 추가</button></section>`;
+  return `<div class="pgrid"><div class="pmain">
+    <div class="mhead2"><h1>학생 ${D.students.length}명</h1><p>여기 한 번만 넣으면 세 메뉴에 같이 나와요.</p><button class="b k push" data-a="p-new">학생 추가</button></div>
+    ${D.students.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:20%">이름</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:20%">반</th><th scope="col" style="width:11%">등원</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      : '<div class="empty">아직 학생이 없어요. 학생 추가를 눌러 주세요.</div>'}
+  </div>${form}</div>${gradeList()}`;
+}
+function studentForm(s) {
+  const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s;
+  const sw = (k, text) => `<label class="tool-row" style="--on:${TOOL[k][1]}"><span class="tool-txt">${tag(k)}<span>${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
+  const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('');
+  return `<section class="pform" aria-label="학생 정보"><form data-form="person-save" class="pf">
+    <h2>${isNew ? '새 학생' : esc(s.name)}</h2>
+    <div class="pf-grid">
+      ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : ''}
+      <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
+      <label>반<select class="i" name="classId">${opts}</select></label>
+      <label>등원 시간<input class="i" name="time" value="${esc(s ? s.time || '' : '')}" placeholder="예: 3:30" inputmode="numeric"></label>
+      ${isNew ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" required></label>` : ''}
+    </div>
+    ${isNew ? '' : '<p class="mut sm">이름과 PIN은 로그인에 쓰여서 여기서 바꿀 수 없어요.</p>'}
+    ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}${sw('words', '반에 배정된 WORDS 세트로 공부해요')}
+    <div class="err">${esc(S.formErr)}</div>
+    <div class="pf-btns">${isNew ? '' : `<button type="button" class="g danger" data-a="p-del" data-id="${s.id}">삭제</button>`}<button type="button" class="b" data-a="p-cancel">취소</button><button class="b k" type="submit">${isNew ? '추가' : '저장'}</button></div>
+  </form></section>`;
+}
+function peopleClasses() {
+  const edit = S.pCls;
+  const row = c => {
+    const n = D.students.filter(s => s.classId === c.id).length, sets = D.sets.filter(s => (s.classIds || []).includes(c.id)).length;
+    if (edit === c.id) return classEditRow(c);
+    return `<tr><th scope="row"><b class="sname">${esc(c.name)}</b></th><td>${esc(c.teacher || '') || '<span class="mut">-</span>'}</td><td>${daysOf(c).length ? daysLabel(daysOf(c)) : '<span class="mut">정하지 않음</span>'}</td>
+      <td>${esc(c.time || '') || '<span class="mut">-</span>'}</td><td>${n}명</td><td>${sets}개</td><td class="r"><button class="b" data-a="c-edit" data-id="${c.id}">수정</button></td></tr>`;
+  };
+  return `<div class="mhead2"><h1>반 ${D.classes.length}개</h1><p>반에 정한 요일에 그 반 학생이 오늘 목록에 나와요.</p><button class="b k push" data-a="c-edit" data-id="new">반 만들기</button></div>
+  <div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">WORDS 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
+  <tbody>${D.classes.map(row).join('')}${edit === 'new' ? classEditRow(null) : ''}</tbody></table></div>
+  ${!D.classes.length && edit !== 'new' ? '<div class="empty">아직 반이 없어요. 반 만들기를 눌러 주세요.</div>' : ''}`;
+}
+function classEditRow(c) {
+  const ds = daysOf(c);
+  return `<tr class="sel"><td colspan="7"><form data-form="class-save" data-id="${c ? c.id : ''}" class="cform">
+    <label>반 이름<input class="i" name="name" value="${esc(c ? c.name : '')}" required data-autofocus></label>
+    <label>선생님<input class="i" name="teacher" value="${esc(c ? c.teacher || '' : '')}" placeholder="예: 김민지"></label>
+    <fieldset class="days"><legend>요일</legend>${[1, 2, 3, 4, 5, 6, 0].map(d => `<label class="day"><input type="checkbox" name="d${d}" ${ds.includes(d) ? 'checked' : ''}><span>${DOW[d]}</span></label>`).join('')}</fieldset>
+    <label>기본 등원 시간<input class="i" name="time" value="${esc(c ? c.time || '' : '')}" placeholder="예: 3:30" style="width:110px"></label>
+    <div class="pf-btns">${c ? `<button type="button" class="g danger" data-a="c-del" data-id="${c.id}">삭제</button>` : ''}<button type="button" class="b" data-a="c-cancel">취소</button><button class="b k" type="submit">${c ? '저장' : '만들기'}</button></div>
+  </form></td></tr>`;
+}
+function peopleHolidays() {
+  const L = [...D.holidays].sort((a, b) => a.from.localeCompare(b.from)), t = today();
+  return `<div class="mhead2"><h1>방학과 일정</h1><p>쉬는 날을 넣으면 그날은 오늘 목록이 비어요.</p></div>
+  <form data-form="holiday-add" class="hform">
+    <label>시작<input class="i" type="date" name="from" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to"></label>
+    <label>일정<input class="i" name="title" placeholder="예: 겨울방학" required></label>
+    <label>수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
+    <button class="b k" type="submit">일정 추가</button></form>
+  ${L.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:36%">날짜</th><th scope="col" style="width:26%">일정</th><th scope="col">수업</th><th scope="col"><span class="sr">삭제</span></th></tr></thead><tbody>
+  ${L.map(h => `<tr class="${(h.to || h.from) < t ? 'past' : ''}"><th scope="row"><b>${mdate(h.from)}${h.to && h.to !== h.from ? ` ~ ${mdate(h.to)}` : ''}</b></th><td>${esc(h.title)}</td><td>${h.off === false ? '평소처럼 나가요' : '시험과 수업이 없어요'}</td><td class="r"><button class="g danger" data-a="holiday-del" data-id="${h.id}">삭제</button></td></tr>`).join('')}
+  </tbody></table></div>` : '<div class="empty">아직 넣은 일정이 없어요.</div>'}`;
+}
+async function mateAction(a, ds) {
+  switch (a) {
+    case 'tab': pauseTest(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; window.scrollTo(0, 0); render(); return true;
+    case 'wsub': pauseTest(); S.view = ds.v; if (ds.v === 'classes' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
+    case 'psub': S.psub = ds.v; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
+    case 'p-pick': S.pStu = ds.id; S.formErr = ''; render(); return true;
+    case 'p-new': S.pStu = 'new'; S.formErr = ''; render(); return true;
+    case 'p-cancel': S.pStu = null; S.formErr = ''; render(); return true;
+    case 'p-del': { const s = D.students.find(x => x.id === ds.id); if (!s) return true;
+      if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
+      await guarded(async () => { await store.deleteStudent(s.id); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
+    case 'c-edit': S.pCls = ds.id; render(); return true;
+    case 'c-cancel': S.pCls = null; render(); return true;
+    case 'c-del': { const c = D.classes.find(x => x.id === ds.id); if (!c) return true;
+      if (D.students.some(s => s.classId === c.id)) { toast('반에 있는 학생을 먼저 다른 반으로 옮겨 주세요'); return true; }
+      if (!await sure(`"${c.name}" 반을 삭제할까요?`)) return true;
+      await guarded(async () => {
+        for (const s of D.sets.filter(x => (x.classIds || []).includes(c.id))) { s.classIds = s.classIds.filter(x => x !== c.id); await store.update('sets', s.id, { classIds: s.classIds }); }
+        await store.remove('classes', c.id); D.classes = D.classes.filter(x => x.id !== c.id); S.pCls = null; if (S.classId === c.id) S.classId = D.classes[0] ? D.classes[0].id : null; render(); }); return true; }
+    case 'holiday-del': { const h = D.holidays.find(x => x.id === ds.id); if (!h || !await sure(`"${h.title}" 일정을 삭제할까요?`)) return true;
+      await guarded(async () => { await store.remove('holidays', h.id); D.holidays = D.holidays.filter(x => x.id !== h.id); render(); }); return true; }
+  }
+  return false;
+}
+const cleanTime = v => { const m = String(v || '').trim().replace(/[.;]/g, ':').match(/^(\d{1,2})(?::?(\d{2}))?$/); return m ? `${+m[1]}:${m[2] || '00'}` : ''; };
+async function mateForm(name, fd, form) {
+  if (name === 'person-save') {
+    const at = S.pStu, isNew = at === 'new', cur = isNew ? null : D.students.find(x => x.id === at);
+    const tools = { test: fd.get('t_test') === 'on', mbest: fd.get('t_mbest') === 'on', words: fd.get('t_words') === 'on' };
+    const grade = cleanGrade(fd.get('grade')), classId = String(fd.get('classId') || ''), rawT = String(fd.get('time') || '').trim(), time = cleanTime(rawT);
+    if (rawT && !time) { S.formErr = '등원 시간은 3:30처럼 적어 주세요.'; render(); return true; }
+    if (isNew) {
+      const sname = String(fd.get('name') || '').trim(), pin = String(fd.get('pin') || '').trim();
+      if (!sname) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
+      if (!/^\d{4}$/.test(pin)) { S.formErr = 'PIN을 숫자 4자리로 적어 주세요.'; render(); return true; }
+      S.formErr = '';
+      await guarded(async () => {
+        try {
+          const gy = { grade, gradeYear: schoolYear() }, id = await store.createStudent({ name: sname, pin, classId, ...gy });
+          await store.update('students', id, { time, tools });
+          D.students.push({ id, name: sname, classId, ...gy, time, tools, ...(store.mode === 'demo' ? { pin } : {}) });
+          S.pStu = id; toast(`${sname} 학생을 추가했어요 (PIN ${pin})`);
+        } catch (e) { S.formErr = e.message; }
+        render();
+      });
+      return true;
+    }
+    if (!cur) return true;
+    const up = { time, tools }; if (grade !== gradeNow(cur)) Object.assign(up, { grade, gradeYear: schoolYear() }); if (classId !== (cur.classId || '')) up.classId = classId;
+    S.formErr = '';
+    await guarded(async () => { await store.update('students', cur.id, up); Object.assign(cur, up); toast(`${cur.name} 학생 정보를 저장했어요`); render(); });
+    return true;
+  }
+  if (name === 'class-save') {
+    const id = form.dataset.id, cname = String(fd.get('name') || '').trim(); if (!cname) return true;
+    const rawT = String(fd.get('time') || '').trim(), time = cleanTime(rawT);
+    if (rawT && !time) { toast('등원 시간은 3:30처럼 적어 주세요'); return true; }
+    const data = { name: cname, teacher: String(fd.get('teacher') || '').trim(), days: [0, 1, 2, 3, 4, 5, 6].filter(d => fd.get('d' + d) === 'on'), time };
+    await guarded(async () => {
+      if (id) { await store.update('classes', id, data); Object.assign(D.classes.find(c => c.id === id), data); }
+      else { const doc = { ...data, order: D.classes.length }, nid = await store.add('classes', doc); D.classes.push({ id: nid, ...doc }); }
+      S.pCls = null; toast(`${cname} 반을 저장했어요`); render();
+    });
+    return true;
+  }
+  if (name === 'holiday-add') {
+    const from = String(fd.get('from') || ''), to0 = String(fd.get('to') || ''), title = String(fd.get('title') || '').trim();
+    if (!from || !title) return true;
+    const to = to0 && to0 > from ? to0 : '', h = { from, to, title, off: fd.get('off') !== '0' };
+    await guarded(async () => { const id = await store.add('holidays', h); D.holidays.push({ id, ...h }); toast(`${title} 일정을 넣었어요`); render(); });
+    return true;
+  }
+  return false;
+}
+
 async function onForm(name, fd, form) {
+  if (isTeacher() && await mateForm(name, fd, form)) return;
   if (name === 'login-student') {
     S.loginErr = '';
     return guarded(async () => { try { await store.loginStudent(fd.get('name'), fd.get('pin')); } catch (e) { S.loginErr = e.message; render(); } });
@@ -2049,7 +2281,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; render(); return; }
     const setup = () => {
-      S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
+      S.tab = 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
       if (isTeacher()) { if (cats[0]) { S.open[cats[0].id] = true; const b = visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; } }
       else { cats.forEach(c => (S.open[c.id] = true)); const b = cats[0] && visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; }
