@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229114643';
-import { readOld, planImport } from './roster.js?v=20261229114643';
+import { createStore, teacherEmail } from './store.js?v=20261229114759';
+import { readOld, planImport } from './roster.js?v=20261229114759';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -626,8 +626,8 @@ function detailView(set) {
 
   <div class="two">
     <section class="box"><h2>테스트</h2>
-      <div class="field-label">문항 수</div>
-      <div class="chips" style="flex-wrap:nowrap">${(sen ? [['10', '10문항', 'opt-scount', o.scount], ['15', '15문항', 'opt-scount', o.scount], ['20', '20문항', 'opt-scount', o.scount]] : [['50', '50문항', 'opt-count', o.count], ['100', '100문항', 'opt-count', o.count], ['all', '전체', 'opt-count', o.count]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
+      ${isTeacher() ? `<div class="field-label">문항 수</div>
+      <div class="chips" style="flex-wrap:nowrap">${(sen ? [['10', '10문항', 'opt-scount', o.scount], ['15', '15문항', 'opt-scount', o.scount], ['20', '20문항', 'opt-scount', o.scount]] : [['50', '50문항', 'opt-count', o.count], ['100', '100문항', 'opt-count', o.count], ['all', '전체', 'opt-count', o.count]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>` : `<p class="help" style="margin:0">이 세트의 ${sen ? '문장' : '단어'} ${n}개를 모두 시험 봐요.</p>`}
       <div class="field-label">유형</div>
       <div class="chips type-row">${(sen ? [['order', '순서 배열', 'opt-sqtype', o.sqtype], ['mc', '객관식', 'opt-sqtype', o.sqtype], ['sub', '주관식 (해석)', 'opt-sqtype', o.sqtype]] : [['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
       <button class="primary" data-a="study" data-v="test" style="margin-top:auto">테스트 시작</button>
@@ -786,14 +786,15 @@ function mixSet() {
 }
 function startStudy(mode, mix) {
   const set = mix ? mixSet() : setOf(S.setId); if (!set) return;
-  const ws = mix ? set.words : pool(set);
-  if (!ws.length) { toast(mix ? '시험 볼 세트를 골라 주세요' : '선택한 구간·범위에 단어가 없어요'); return; }
+  const whole = mode === 'test' && !isTeacher(); // 학생 테스트는 구간·범위와 상관없이 항상 세트 전체
+  const ws = mix || whole ? set.words : pool(set);
+  if (!ws.length) { toast(mix ? '시험 볼 세트를 골라 주세요' : whole ? '이 세트에 단어가 없어요' : '선택한 구간·범위에 단어가 없어요'); return; }
   const st = { mode, setId: set.id, title: set.title, sentence: set.type === 'sentence', back: mix ? 'quiz' : 'detail', i: 0, done: false, good: 0, bad: 0, dir: S.opt.dir };
   if (mode === 'order') { st.items = shuffle(ws).map(w => ({ w, type: 'order', ...scrambleItem(w), built: [] })); }
   else if (mode === 'memo') { st.items = ws.map(w => ({ w })); st.flipped = false; }
   else if (mode === 'match') { st.all = shuffle(ws); st.round = 0; setupMatch(st); }
   else if (mode === 'test') {
-    const n = st.sentence ? Math.min(+S.opt.scount, ws.length) : S.opt.count === 'all' ? ws.length : Math.min(+S.opt.count, ws.length);
+    const n = whole ? ws.length : st.sentence ? Math.min(+S.opt.scount, ws.length) : S.opt.count === 'all' ? ws.length : Math.min(+S.opt.count, ws.length);
     const picked = shuffle(ws).slice(0, n);
     const qt = st.sentence ? S.opt.sqtype : S.opt.qtype;
     const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
@@ -2455,7 +2456,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229114643'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229114759'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

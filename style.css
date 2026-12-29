@@ -103,7 +103,6 @@ h2{font-size:18px;font-weight:700}
 .type-row{flex-wrap:nowrap}
 .type-row{align-items:stretch}
 .type-row .chip{flex:1 1 0;min-width:0;text-align:center;padding:4px 6px;white-space:normal;word-break:keep-all;line-height:1.25;font-size:14px}
-@container (max-width:520px){.type-row{flex-wrap:wrap}.type-row .chip{flex:1 1 100%}}
 .modes{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
 .mode{text-align:left;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
 .mode:hover{border-color:#1a1a1a}
@@ -587,3 +586,5 @@ body:has(.m-card){background:var(--sel)}
 .swrap .backrow{margin:-14px 0 -20px -10px}.swrap .sg4{grid-template-columns:minmax(0,1fr)}.swrap .sg4>.wide{grid-column:auto}
 .swrap .modes{grid-template-columns:repeat(2,minmax(0,1fr))}.swrap .modes .mode{padding:11px 13px}.swrap .modes .mode:last-child:nth-child(odd){grid-column:1/-1}
 @media (min-width:700px){.swrap .snav{margin-bottom:12px}.swrap .backrow{margin:-6px 0 -14px -10px}.swrap .backrow .g{min-height:32px;height:32px}.swrap .modes{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.swrap .modes .mode:last-child:nth-child(odd){grid-column:auto}.swrap .mode span{font-size:13px;word-break:keep-all}}
+@container (max-width:520px){.type-row{gap:6px}.type-row .chip{padding:4px 3px;letter-spacing:-.02em}}
+@media (min-width:700px){.swrap .modes:has(.mode:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}}
