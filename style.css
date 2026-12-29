@@ -752,3 +752,5 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 .folder .trow .btns button{min-height:30px;height:30px;padding-block:0;border-radius:7px;font-size:14px}.folder .trow .btns .b{padding-inline:10px}.folder .rb .b.s{min-height:30px;padding-inline:9px;border-radius:7px}
 .folder .nin input{text-align:center}.nin input::placeholder{color:#767670;opacity:1;font-size:14px;font-weight:400}
 @media (max-width:760px){.folder .trow .btns button{min-height:36px;height:36px}.folder .rb .b.s{min-height:36px}}
+/* 얇은 진도 선: 퍼센트는 오른쪽 */
+.pg.thin{min-height:24px;padding:0;gap:12px;background:none}.pg.thin .grow{height:6px;border-radius:3px;background:linear-gradient(var(--deep),var(--deep)) no-repeat 0 0/var(--p,0%) 100% var(--quiet)}.folder .pg.thin .num{flex:none;width:40px}.folder .pg.thin b{font-size:14px;font-weight:600}

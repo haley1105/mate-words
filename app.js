@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229143943';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229143943';
-import { readOld, planImport } from './roster.js?v=20261229143943';
+import { createStore, teacherEmail } from './store.js?v=20261229144442';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229144442';
+import { readOld, planImport } from './roster.js?v=20261229144442';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -535,7 +535,7 @@ function unitsView(book) {
   const avgOf = s => { const ps = D.students.filter(x => s.classIds.includes(x.classId)).map(x => pct(knownCount(s, D.allProg.find(p => p.uid === x.id && p.setId === s.id) || null), s.words.length)); return ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null; };
   const rows = sets.map(s => { const v = avgOf(s);
     return `<li class="urow"><div><button class="rowname num" data-a="open-set" data-id="${s.id}">${esc(s.title)}</button><div class="mut sm">${s.type === 'sentence' ? '문장' : '단어'} ${s.words.length}개</div></div>
-      <div>${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, `<b class="num">${v}%</b>`, '')}</div>
+      <div>${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, '', `<b>${v}%</b>`, 'thin')}</div>
       <button class="b" data-a="set-edit" data-id="${s.id}" aria-label="${esc(s.title)} 수정">수정</button></li>`; });
   const uhead = `<div class="urow uhead" aria-hidden="true"><span>세트</span><span>학생들이 외운 ${kind === 'sentence' ? '문장' : '단어'}</span></div>`; // 가로로 두 세트씩: 01 옆에 02
   return `<div class="tbar"><h2 class="ph2">${esc(cat ? cat.name + ' ' : '')}${esc(bkFull(book))}</h2>
@@ -2555,7 +2555,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229143943'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229144442'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
