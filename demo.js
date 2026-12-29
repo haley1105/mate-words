@@ -90,7 +90,16 @@ My brother is taller than any other student in his class.|내 남동생은 반�
 I do not know where she went last night.|나는 그녀가 어젯밤에 어디에 갔는지 모른다.`);
 
 const key = w => w.en.trim().toLowerCase();
+// 달력 예시: 일정이 하나도 없을 때 한 번만 넣어요
+async function seedCal(store) {
+  if (await store.get('meta', 'seedcal')) return;
+  await store.set('meta', 'seedcal', { at: Date.now() });
+  if ((await store.list('holidays')).length) return;
+  const at = n => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - x.getDay() + 1 + n); return iso(x); }; // 이번 주 월요일부터 n일 뒤
+  for (const [from, to, title, off] of [[at(-10), '', '학부모 상담', false], [at(3), at(4), '예시 방학', true], [at(9), '', '보강 수업', false], [at(21), at(25), '예시 방학', true]]) await store.add('holidays', { from, to, title, off });
+}
 export async function seed(store) {
+  await seedCal(store);
   if (await store.get('meta', 'seed')) return;
   await store.set('meta', 'seed', { at: Date.now() });   // 데모에 이미 넣어 둔 자료는 그대로 두고, 예시만 더해요
   const now = Date.now(), day = 864e5, year = new Date().getMonth() >= 2 ? new Date().getFullYear() : new Date().getFullYear() - 1;
@@ -137,7 +146,7 @@ const B = { sub: { wtest: 0, mbest: 0 }, r: {}, at: null, d: null, by: 0, cls: h
 here.slice(0, 2).forEach(([s, i], q) => { const r = blank(s); r.t = !!s.test; r.wr = q ? '0' : '2'; if (!q && s.mb.length && s.mb[0][4].includes(wd)) r.m[0].lec = [s.mb[0][2] + 1]; B.r[i] = r; });
 const rec = i => B.r[i] || blank(ST[i]);
 const meta = s => `${s.grade}, ${s.cls}`;
-const hl = (on, abs) => `class="mk" data-s="${abs ? 'abs' : on ? 'on' : ''}"`;
+const hl = (on, abs, k = '') => `class="mk ${k}" data-s="${abs ? 'abs' : on ? 'on' : ''}"`;
 const pg = (p, l, r = '') => `<div class="pg" style="--p:${p}"><span class="grow">${l}</span><span class="num">${r}</span></div>`;
 const seg = (tab, names) => `<div class="tseg" role="group" aria-label="하위 메뉴">${names.map((n, i) => `<button data-a="bd-sub" data-v="${tab}" data-i="${i}" aria-pressed="${B.sub[tab] === i}">${n}</button>`).join('')}</div>`;
 const later = (label, cls = 'b') => `<button class="${cls}" data-a="bd-later">${label}</button>`;
@@ -155,9 +164,9 @@ function todayBoard() {
     const x = rec(i), mb = s.mb.map((m, j) => [m, x.m[j]]).filter(([m]) => m[4].includes(wd)), first = !q || here[q - 1][0].time !== s.time;
     const tv = x.abs ? '결석' : x.t ? `-${x.wr || 0} / ${x.tot}` : '기록하기';
     if (s.test) { c.t[1]++; if (x.t || x.abs) c.t[0]++; }
-    const test = s.test ? `<button ${hl(x.t, x.abs)} data-a="bd-open" data-id="${i}" data-v="t" aria-label="${s.name} 단어시험 ${s.test[1]} ${s.test[2]}, ${tv}"><b class="num rg">${s.test[1]} ${s.test[2]}</b><span class="grow sm">${s.test[0]}</span><span class="num">${tv}</span></button>` : '<span class="mut sm">시험 없음</span>';
+    const test = s.test ? `<button ${hl(x.t, x.abs, 'k-test')} data-a="bd-open" data-id="${i}" data-v="t" aria-label="${s.name} 단어시험 ${s.test[1]} ${s.test[2]}, ${tv}"><b class="num rg">${s.test[1]} ${s.test[2]}</b><span class="grow sm">${s.test[0]}</span><span class="num">${tv}</span></button>` : '<span class="mut sm">시험 없음</span>';
     const mbs = mb.map(([m, y], j) => { const ok = y.lec.length > 0, v = x.abs ? '결석' : ok ? y.lec.join(', ') + '강' : '기록하기'; c.m[1]++; if (ok || x.abs) c.m[0]++;
-      return `<button ${hl(ok, x.abs)} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
+      return `<button ${hl(ok, x.abs, 'k-mbest')} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
     return `<tr class="${first ? 'grp' : ''}"><td><span class="num tm">${first ? s.time : `<span class="sr">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
       <td>${test}</td><td><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td><td>${s.words ? `<div class="strong">${s.words[0]}</div><div class="mut sm">${s.words[1]}</div>` : '<span class="mut">쓰지 않음</span>'}</td></tr>`;
   }).join('');

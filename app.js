@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229103449';
-import { readOld, planImport } from './roster.js?v=20261229103449';
+import { createStore, teacherEmail } from './store.js?v=20261229103930';
+import { readOld, planImport } from './roster.js?v=20261229103930';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1848,14 +1848,14 @@ const daysLabel = ds => { const a = [...ds].sort((x, y) => ((x + 6) % 7) - ((y +
 const tag = k => `<span class="mtag">${TOOL[k]}</span>`;
 const mdate = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
 
-const band = (h, p, subs, a, cur) => `<div class="band"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}${subs ? `<div class="tseg" role="group" aria-label="하위 메뉴">${subs.map(([v, n]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${cur === v}">${n}</button>`).join('')}</div>` : ''}</div>`;
+const band = (h, p, subs, a, cur) => `<div class="band">${h.startsWith('<div') ? h : `<h1>${h}</h1>`}${p ? `<p>${p}</p>` : ''}${subs ? `<div class="tseg" role="group" aria-label="하위 메뉴">${subs.map(([v, n]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${cur === v}">${n}</button>`).join('')}</div>` : ''}</div>`;
 function teacherShell() {
   const L = tabsNow(), t = L.find(x => x[0] === S.tab) || L.find(x => x[0] === 'words'), tab = t[0];
-  const tabs = L.map(([k, n, c, dot]) => `<button class="tab" data-a="tab" data-v="${k}" style="--c:${c}" ${k === tab ? 'aria-current="page"' : ''}>${dot ? `<i class="dot" aria-hidden="true" style="background:${dot}"></i>` : ''}${n}</button>`).join('');
+  const tabs = L.map(([k, n, c, dot]) => `<button class="tab" data-a="tab" data-v="${k}" style="--c:${c}" ${k === tab ? 'aria-current="page"' : ''}>${dot ? `<i class="dot" aria-hidden="true" style="background:${dot}"></i>` : ''}<span class="tw" data-t="${n}">${n}</span></button>`).join('');
   let body;
   if (tab === 'people') {
     const p = S.psub || 'students', imp = p === 'students' && S.imp;
-    const [h, m] = imp ? ['예전 진도표에서 가져오기', ''] : p === 'classes' ? [`반 ${D.classes.length}개`, '요일과 등원 시간을 정해요.'] : p === 'holidays' ? ['방학과 일정', '쉬는 날을 넣어요.'] : [`학생 ${D.students.length}명`, '이름을 누르면 고칠 수 있어요.'];
+    const [h, m] = imp ? ['예전 진도표에서 가져오기', ''] : p === 'classes' ? [`반 ${D.classes.length}개`, '요일과 등원 시간을 정해요.'] : p === 'holidays' ? [calNav(), '날짜를 누르면 일정을 넣을 수 있어요.'] : [`학생 ${D.students.length}명`, '이름을 누르면 고칠 수 있어요.'];
     body = band(h, m, [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']], 'psub', p) + peopleView();
   } else if (tab === 'words') {
     if (!['sets', 'classes'].includes(S.view)) S.view = 'sets';
@@ -1931,17 +1931,41 @@ function classEditRow(c) {
     <div class="pf-btns">${c ? `<button type="button" class="g danger" data-a="c-del" data-id="${c.id}">삭제</button>` : ''}<button type="button" class="b" data-a="c-cancel">취소</button><button class="b k" type="submit">${c ? '저장' : '만들기'}</button></div>
   </form></td></tr>`;
 }
-function peopleHolidays() {
-  const L = [...D.holidays].sort((a, b) => a.from.localeCompare(b.from)), t = today();
-  return `<form data-form="holiday-add" class="hform">
-    <label>시작<input class="i" type="date" name="from" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to"></label>
-    <label>일정<input class="i" name="title" placeholder="예: 겨울방학" required></label>
-    <label>수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
-    <button class="b k" type="submit">일정 추가</button></form>
-  ${L.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:36%">날짜</th><th scope="col" style="width:26%">일정</th><th scope="col">수업</th><th scope="col"><span class="sr">삭제</span></th></tr></thead><tbody>
-  ${L.map(h => `<tr class="${(h.to || h.from) < t ? 'past' : ''}"><th scope="row"><b>${mdate(h.from)}${h.to && h.to !== h.from ? ` ~ ${mdate(h.to)}` : ''}</b></th><td>${esc(h.title)}</td><td>${h.off === false ? '평소처럼 나가요' : '시험과 수업이 없어요'}</td><td class="r"><button class="g danger" data-a="holiday-del" data-id="${h.id}">삭제</button></td></tr>`).join('')}
-  </tbody></table></div>` : '<div class="empty">아직 넣은 일정이 없어요.</div>'}`;
+// 방학·일정 달력. S.hol = 보고 있는 달과, 날짜를 눌러 고른 시작·끝
+const calS = () => (S.hol = S.hol || { m: today().slice(0, 7), from: '', to: '', title: '', off: '1' });
+const chev = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function calNav() {
+  const [y, m] = calS().m.split('-').map(Number), away = calS().m !== today().slice(0, 7);
+  return `<div class="wknav calnav"><button class="wkb" data-a="h-mon" data-v="-1" aria-label="이전 달">${chev('m15 5-7 7 7 7')}</button><h1><button class="homeb" data-a="h-now" ${away ? 'data-away' : ''} title="누르면 이번 달로 돌아와요">${y}년 ${m}월</button></h1><button class="wkb" data-a="h-mon" data-v="1" aria-label="다음 달">${chev('m9 5 7 7-7 7')}</button></div>`;
 }
+function peopleHolidays() {
+  const c = calS(), t = today(), [y, m] = c.m.split('-').map(Number), end = h => h.to || h.from;
+  const all = [...D.holidays].sort((a, b) => a.from.localeCompare(b.from) || end(b).localeCompare(end(a)));
+  const d = new Date(y, m - 1, 1); d.setDate(1 - d.getDay());
+  let weeks = '';
+  for (let w = 0; w < 6; w++) { // 달을 넘겨도 아래 내용이 움직이지 않게 늘 여섯 주를 보여 줘요
+    const ds = [...Array(7)].map(() => { const k = ymd(d); d.setDate(d.getDate() + 1); return k; });
+    const lanes = [], bars = all.filter(h => h.from <= ds[6] && end(h) >= ds[0]).map(h => {
+      const a = Math.max(0, ds.findIndex(k => k >= h.from)), z = end(h) >= ds[6] ? 6 : ds.indexOf(end(h));
+      let n = lanes.findIndex(x => x < a); if (n < 0) n = lanes.length; lanes[n] = z;
+      return `<span class="calev ${h.off === false ? 'on' : ''} ${h.from < ds[0] ? 'l' : ''} ${end(h) > ds[6] ? 'r' : ''}" style="grid-column:${a + 1}/${z + 2};grid-row:${n + 2}" aria-hidden="true">${esc(h.title)}</span>`; }).join('');
+    weeks += `<div class="calw" style="grid-template-rows:34px repeat(${Math.max(2, lanes.length)},26px) 6px">${ds.map((k, i) => {
+      const ev = all.filter(h => h.from <= k && end(h) >= k).map(h => h.title), sel = c.from && k >= c.from && k <= (c.to || c.from);
+      return `<button class="cald ${k.slice(0, 7) !== c.m ? 'out' : ''} ${i === 0 ? 'sun' : ''}" style="grid-column:${i + 1}" data-a="h-day" data-v="${k}" aria-pressed="${!!sel}" ${k === t ? 'aria-current="date"' : ''} aria-label="${esc([mdate(k), ...ev].join(', '))}"><span>${+k.slice(8)}</span></button>`; }).join('')}${bars}</div>`;
+  }
+  const L = all.filter(h => h.from.slice(0, 7) <= c.m && end(h).slice(0, 7) >= c.m);
+  return `<form data-form="holiday-add" class="hform">
+    <label>시작<input class="i" type="date" name="from" value="${c.from}" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to" value="${c.to}"></label>
+    <label>일정<input class="i" name="title" value="${esc(c.title)}" placeholder="예: 겨울방학" required></label>
+    <label>수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0" ${c.off === '0' ? 'selected' : ''}>평소처럼 나가요</option></select></label>
+    <button class="b k" type="submit">일정 추가</button></form>
+  <div class="cal"><div class="calh" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>${weeks}</div>
+  <div class="calkey" aria-hidden="true"><span><i class="calev"></i>시험과 수업이 없어요</span><span><i class="calev on"></i>평소처럼 나가요</span></div>
+  <h2 class="bh">${m}월 일정</h2>
+  ${L.length ? L.map(h => `<div class="calrow"><b>${mdate(h.from)}${end(h) !== h.from ? ` ~ ${mdate(h.to)}` : ''}</b><span>${esc(h.title)}</span><span class="mut sm">${h.off === false ? '평소처럼 나가요' : '시험과 수업이 없어요'}</span><button class="g danger" data-a="holiday-del" data-id="${h.id}" aria-label="${esc(h.title)} 삭제">삭제</button></div>`).join('') : '<p class="mut">이 달에는 일정이 없어요.</p>'}`;
+}
+// 다시 그려도 적던 내용이 남도록 폼의 값을 옮겨 둬요
+function calKeep() { const f = $app().querySelector('[data-form="holiday-add"]'); if (f) for (const k of ['from', 'to', 'title', 'off']) calS()[k] = f.elements[k].value; return calS(); }
 async function mateAction(a, ds) {
   if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast }); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
@@ -1963,7 +1987,12 @@ async function mateAction(a, ds) {
       await guarded(async () => {
         for (const s of D.sets.filter(x => (x.classIds || []).includes(c.id))) { s.classIds = s.classIds.filter(x => x !== c.id); await store.update('sets', s.id, { classIds: s.classIds }); }
         await store.remove('classes', c.id); D.classes = D.classes.filter(x => x.id !== c.id); S.pCls = null; if (S.classId === c.id) S.classId = D.classes[0] ? D.classes[0].id : null; render(); }); return true; }
-    case 'holiday-del': { const h = D.holidays.find(x => x.id === ds.id); if (!h || !await sure(`"${h.title}" 일정을 삭제할까요?`)) return true;
+    case 'h-mon': { const c = calKeep(), [y, m] = c.m.split('-').map(Number); c.m = ymd(new Date(y, m - 1 + +ds.v, 1)).slice(0, 7); render(); return true; }
+    case 'h-now': calKeep().m = today().slice(0, 7); render(); return true;
+    case 'h-day': { const c = calKeep(); // 처음 누르면 시작, 뒤의 날짜를 이어서 누르면 끝
+      if (c.from && !c.to && ds.v > c.from) c.to = ds.v; else { c.from = c.from === ds.v && !c.to ? '' : ds.v; c.to = ''; }
+      render(); return true; }
+    case 'holiday-del': { calKeep();  const h = D.holidays.find(x => x.id === ds.id); if (!h || !await sure(`"${h.title}" 일정을 삭제할까요?`)) return true;
       await guarded(async () => { await store.remove('holidays', h.id); D.holidays = D.holidays.filter(x => x.id !== h.id); render(); }); return true; }
   }
   return false;
@@ -2021,7 +2050,7 @@ async function mateForm(name, fd, form) {
     const from = String(fd.get('from') || ''), to0 = String(fd.get('to') || ''), title = String(fd.get('title') || '').trim();
     if (!from || !title) return true;
     const to = to0 && to0 > from ? to0 : '', h = { from, to, title, off: fd.get('off') !== '0' };
-    await guarded(async () => { const id = await store.add('holidays', h); D.holidays.push({ id, ...h }); toast(`${title} 일정을 넣었어요`); render(); });
+    await guarded(async () => { const id = await store.add('holidays', h); D.holidays.push({ id, ...h }); S.hol = { m: from.slice(0, 7), from: '', to: '', title: '', off: '1' }; toast(`${title} 일정을 넣었어요`); render(); });
     return true;
   }
   return false;
@@ -2339,7 +2368,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229103449'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229103930'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
