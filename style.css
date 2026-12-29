@@ -319,7 +319,8 @@ table.t{width:100%;border-collapse:collapse}
 .band p{font-size:14px}
 .wknav{display:flex;align-items:center;gap:2px;margin-left:-8px}.wknav h1{min-width:78px;text-align:center}
 .wkb{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none}.wkb:hover{background:rgba(255,255,255,.7)}
-.band .wknow{min-height:36px;padding:0 12px;font-size:14px}
+.homeb{min-height:36px;padding:0 6px;margin:0 -6px;border:0;border-radius:8px;background:none;font-weight:inherit;text-underline-offset:4px}.homeb:hover{background:rgba(255,255,255,.7)}.homeb[data-away]{text-decoration:underline}
+.wknav .homeb{margin:0}
 .tseg{display:flex;flex-wrap:wrap;gap:2px;margin-left:auto}
 .tseg button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:none;font-size:15px;font-weight:600}
 .tseg button:hover{background:rgba(255,255,255,.6)}
@@ -328,7 +329,7 @@ table.t{width:100%;border-collapse:collapse}
 .ph2{font-size:24px;font-weight:700}
 .folder>:not(.band,.dback,.dlg){margin-inline:clamp(2px,1.2vw,16px)}
 .appframe{display:block;box-sizing:border-box;width:100%;height:max(680px,calc(100vh - 210px));margin-inline:0!important;border:1px solid var(--line);border-radius:12px;background:#fff}
-@media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.band .wknow{min-height:44px}.tseg{margin-left:0}.tseg button{min-height:44px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab[aria-current]{font-size:15px}.tab .dot{width:8px;height:8px}}
+@media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.homeb{min-height:44px}.tseg{margin-left:0}.tseg button{min-height:44px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab[aria-current]{font-size:15px}.tab .dot{width:8px;height:8px}}
 
 /* 학생·반 */
 .pgrid{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start}
