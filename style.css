@@ -718,3 +718,6 @@ body:has(.m-card){background:var(--sel)}
 .flash .q.en~.a{font-family:'NanumGothicWeb','Pretendard',sans-serif;font-weight:400}
 /* 암기 카드의 뜻: 쉼표마다 한 줄 */
 .flash .a,.flash .hint{flex-direction:column;min-height:calc(var(--ln,1)*34px);line-height:34px}.flash .q>span{display:block}
+/* "뜻 → 단어": 크게 나오는 한글을 영어 단어(Fredoka)와 닮은 둥근 글꼴로 */
+@font-face{font-family:'NanumSquareRound';font-weight:600 800;font-display:swap;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2')}
+.swrap.swrap .q.ko,.study .q.ko{font-family:'NanumSquareRound','Pretendard',sans-serif}.flash .q.ko~.a{font-family:var(--num);font-weight:500}

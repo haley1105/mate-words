@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229133835';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133835';
-import { readOld, planImport } from './roster.js?v=20261229133835';
+import { createStore, teacherEmail } from './store.js?v=20261229133925';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133925';
+import { readOld, planImport } from './roster.js?v=20261229133925';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -908,7 +908,7 @@ function studyView() {
     const sen = ((it.w.sid && D.sets.find(x => x.id === it.w.sid)) || { type: st.sentence ? 'sentence' : '' }).type === 'sentence', ls = x => sen ? [x] : x.split(/,(?![^(\[]*[)\]])/).map(t => t.trim()).filter(Boolean), lines = x => ls(x).map(t => `<span>${esc(t)}</span>`).join('');
     return `<div class="study">${top}
       <div class="flash" style="--ln:${en ? ls(a).length : 1}"><button class="flipb" data-a="flip" aria-label="카드 뒤집기">
-        <span class="q ${st.dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${en ? esc(q) : lines(q)}</span>
+        <span class="q ${en ? 'en' : sen ? '' : 'ko'} ${q.length > 28 ? 'long' : ''}">${en ? esc(q) : lines(q)}</span>
         ${st.flipped ? `<span class="a">${en ? lines(a) : esc(a)}</span>` : `<span class="hint">눌러서 ${st.dir === 'en' ? '뜻' : '영어'} 보기</span>`}
       </button>
       <div class="cardbtns">
@@ -932,7 +932,7 @@ function studyView() {
   if (st.mode === 'recall' || (st.mode === 'test' && it.type === 'mc')) {
     const dir = st.dir, q = promptOf(it.w, dir), ans = answerOf(it.w, dir), answered = st.mode === 'recall' && st.picked != null;
     return `<div class="study">${top}<div class="qcard">
-      <div class="q ${dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>
+      <div class="q ${dir === 'en' ? 'en' : st.sentence ? '' : 'ko'} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>
       <p>알맞은 ${dir === 'en' ? '뜻' : (st.sentence ? '문장' : '단어')}을 골라 주세요.</p><div class="opts">${it.options.map((op, j) => {
         let cls = ''; if (answered) { if (op === ans) cls = 'right'; else if (j === st.picked) cls = 'wrong'; }
         return `<button class="opt ${cls}" data-a="pick" data-i="${j}" ${answered ? 'disabled' : ''}>${esc(op)}</button>`; }).join('')}</div>
@@ -952,7 +952,7 @@ function studyView() {
   const q = st.mode === 'listen' ? '' : isSub ? it.w.en : it.w.ko;
   const chk = st.checked;
   return `<div class="study typing">${top}<div class="qcard">
-    ${st.mode === 'listen' ? `<button class="outline" data-a="speak" data-v="${esc(it.w.en)}" style="min-width:200px">🔊 다시 듣기</button>` : `<div class="q ${isSub ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>`}
+    ${st.mode === 'listen' ? `<button class="outline" data-a="speak" data-v="${esc(it.w.en)}" style="min-width:200px">🔊 다시 듣기</button>` : `<div class="q ${isSub ? 'en' : st.sentence ? '' : 'ko'} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>`}
     <form data-form="answer" class="ansform">
       <label class="field-label" for="ans">${isSub ? '뜻을 쓰세요' : (st.sentence ? '영어 문장을 쓰세요' : '영어 철자를 쓰세요')}</label>
       <input id="ans" class="answer-input" name="ans" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${isSub ? 'next' : 'done'}" spellcheck="false" ${chk ? `disabled value="${esc(chk.input)}"` : 'data-autofocus'}>
@@ -2556,7 +2556,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133835'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133925'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
