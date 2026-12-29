@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229102244';
-import { readOld, planImport } from './roster.js?v=20261229102244';
+import { createStore, teacherEmail } from './store.js?v=20261229102431';
+import { readOld, planImport } from './roster.js?v=20261229102431';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1837,9 +1837,9 @@ async function act(a, ds) {
 
 /* ───────── 메이트 통합 화면 (선생님): 오늘 · 단어시험 · 엠베스트 · WORDS · 학생·반 ───────── */
 // [값, 이름, 고른 탭과 제목 띠 색, 작은 네모 색]
-const TABS = [['today', '오늘', '#fdf7d8', ''], ['wtest', '단어시험', '#e9effd', '#8fadf5'], ['words', 'WORDS', '#eef7df', '#a9d86c'], ['mbest', '엠베스트', '#fdefe4', '#f7b286'], ['people', '학생·반', '#fdf7d8', '']];
+const TABS = [['today', '오늘', '#fdf7d8', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#fdefe4', '#f7b286'], ['people', '학생·반', '#fdf7d8', '']];
 const tabsNow = () => (demo ? TABS : TABS.slice(1)); // "오늘"은 아직 데모에만 있어요
-const TOOL = { test: '단어시험', mbest: '엠베스트', words: 'WORDS' };
+const TOOL = { test: 'Test', mbest: 'Mbest', words: 'Words' };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const toolsOf = s => ({ test: true, mbest: false, words: true, ...((s && s.tools) || {}) });
 const clsOf = id => D.classes.find(c => c.id === id);
@@ -1881,7 +1881,7 @@ function peopleStudents() {
   const rows = L.map(s => { const tl = toolsOf(s), on = cur && cur.id === s.id, c = clsOf(s.classId);
     return `<tr class="${on ? 'sel' : ''}"><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button>${s.login === false ? '<span class="nopin">PIN 없음</span>' : ''}</th>
       <td>${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td>${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td>${esc(s.time || '') || '<span class="mut">-</span>'}</td>
-      <td><div class="tags">${['test', 'mbest', 'words'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
+      <td><div class="tags">${['test', 'words', 'mbest'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
   const form = (isNew || cur) ? studentForm(cur) : '';
   return `<div class="pgrid"><div class="pmain">
     <div class="tbar"><span class="push"></span><button class="b" data-a="im-open">예전 진도표에서 가져오기</button><button class="b k" data-a="p-new">학생 추가</button></div>
@@ -1902,8 +1902,8 @@ function studentForm(s) {
       <label>등원 시간<input class="i" name="time" value="${esc(s ? s.time || '' : '')}" placeholder="예: 3:30" inputmode="numeric"></label>
       ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : ''}
     </div>
-    ${isNew ? '' : noPin ? '<p class="mut sm">아직 로그인할 수 없는 학생이에요. PIN을 넣고 저장하면 로그인이 만들어지고 WORDS가 켜져요. 그 뒤에는 이름을 바꿀 수 없어요.</p>' : '<p class="mut sm">이름과 PIN은 로그인에 쓰여서 여기서 바꿀 수 없어요.</p>'}
-    ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}${sw('words', '반에 배정된 WORDS 세트로 공부해요')}
+    ${isNew ? '' : noPin ? '<p class="mut sm">아직 로그인할 수 없는 학생이에요. PIN을 넣고 저장하면 로그인이 만들어지고 Words가 켜져요. 그 뒤에는 이름을 바꿀 수 없어요.</p>' : '<p class="mut sm">이름과 PIN은 로그인에 쓰여서 여기서 바꿀 수 없어요.</p>'}
+    ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('words', '반에 배정된 Words 세트로 공부해요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}
     <div class="err">${esc(S.formErr)}</div>
     <div class="pf-btns">${isNew ? '' : `<button type="button" class="g danger" data-a="p-del" data-id="${s.id}">삭제</button>`}<button type="button" class="b" data-a="p-cancel">취소</button><button class="b k" type="submit">${isNew ? '추가' : '저장'}</button></div>
   </form></section>`;
@@ -1917,7 +1917,7 @@ function peopleClasses() {
       <td>${esc(c.time || '') || '<span class="mut">-</span>'}</td><td>${n}명</td><td>${sets}개</td><td class="r"><button class="b" data-a="c-edit" data-id="${c.id}">수정</button></td></tr>`;
   };
   return `<div class="tbar"><span class="push"></span><button class="b k" data-a="c-edit" data-id="new">반 만들기</button></div>
-  <div class="tscroll"><table class="t" style="min-width:680px"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">WORDS 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
+  <div class="tscroll"><table class="t" style="min-width:680px"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">Words 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
   <tbody>${D.classes.map(row).join('')}${edit === 'new' ? classEditRow(null) : ''}</tbody></table></div>
   ${!D.classes.length && edit !== 'new' ? '<div class="empty">아직 반이 없어요. 반 만들기를 눌러 주세요.</div>' : ''}`;
 }
@@ -2055,7 +2055,7 @@ function importView() {
   if (im.step === 'done') { const r = im.res; return `${head('')}<div class="im-start">
     <p role="status"><b>새 학생 ${r.add}명을 넣고, 원래 있던 학생 ${r.merge}명을 합쳤어요.</b></p>
     ${r.cls || r.hol ? `<p>${[r.cls && `반 ${r.cls}개`, r.hol && `일정 ${r.hol}개`].filter(Boolean).join('와 ')}도 새로 만들었어요.</p>` : ''}
-    ${r.add ? '<p>새 학생은 아직 로그인할 수 없어요. WORDS를 쓸 학생만 이름을 눌러 PIN을 넣어 주세요.</p>' : ''}
+    ${r.add ? '<p>새 학생은 아직 로그인할 수 없어요. Words를 쓸 학생만 이름을 눌러 PIN을 넣어 주세요.</p>' : ''}
     <button class="b k" data-a="im-close">학생 명단 보기</button></div>`; }
 
   const P = importPlan(), chg = P.rows.length, clsN = k => (P.classes.find(c => c.key === k) || {}).name || '';
@@ -2339,7 +2339,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229102244'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229102431'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
