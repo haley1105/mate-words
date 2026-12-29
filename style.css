@@ -308,8 +308,8 @@ table.t{width:100%;border-collapse:collapse}
 .mname{margin-left:auto;min-height:44px;padding:0 10px;border:0;background:none;font-weight:600}.mname:hover{text-decoration:underline}
 .tabs{display:flex;align-items:flex-end;gap:2px;padding:0 clamp(4px,1.4vw,18px)}
 .tab{box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 clamp(8px,1.6vw,22px);border:0;border-radius:12px 12px 0 0;background:none;color:var(--sub);font-size:16px;font-weight:600;white-space:nowrap}
-/* 사각형은 자리를 차지하지 않게 해서 글자가 탭 한가운데 와요 */
-.tab:has(.dot){padding-inline:clamp(28px,2.6vw,34px)}.tab .dot{flex:none;width:9px;height:9px;margin-left:-17px;border-radius:3px}
+/* 사각형과 글자를 한 묶음으로 가운데 두어 탭 양쪽 여백이 같아요 */
+.tab .dot{flex:none;width:9px;height:9px;border-radius:3px}
 .tab:hover{color:#1a1a1a;background:#f6f6f3}
 .tab[aria-current]{min-height:54px;background:var(--c);color:#1a1a1a;font-size:18px;font-weight:700;z-index:1}
 .tab[aria-current]::before,.tab[aria-current]::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
@@ -330,7 +330,7 @@ table.t{width:100%;border-collapse:collapse}
 .ph2{font-size:24px;font-weight:700}
 .folder>:not(.band,.dback,.dlg){margin-inline:clamp(2px,1.2vw,16px)}
 .appframe{display:block;box-sizing:border-box;width:100%;height:max(680px,calc(100vh - 210px));margin-inline:0!important;border:1px solid var(--line);border-radius:12px;background:#fff}
-@media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.homeb{min-height:44px}.tseg{margin-left:0}.tseg button{min-height:44px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab[aria-current]{font-size:15px}.tab:has(.dot){padding-inline:14px}.tab .dot{width:7px;height:7px;margin-left:-11px}}
+@media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.homeb{min-height:44px}.tseg{margin-left:0}.tseg button{min-height:44px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab[aria-current]{font-size:15px}.tab .dot{width:7px;height:7px}}
 
 /* 학생·반 */
 .pgrid{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start}
