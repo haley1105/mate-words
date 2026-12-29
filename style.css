@@ -311,7 +311,7 @@ table.t{width:100%;border-collapse:collapse}
 /* 굵은 글자의 폭을 미리 잡아 두어, 골라도 옆 탭이 움직이지 않아요 */
 .tw{display:inline-grid;justify-items:center}.tw::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:700}
 /* 기록한 칸·막대·일정은 탭 색에 맞춰요 */
-.tab-wtest,.k-test{--mark:#cddafb}.tab-words{--mark:#dcf0bd}.tab-mbest,.k-mbest{--mark:#ffcb94}.tab-people{--mark:#ddd1f8}
+.tab-wtest,.k-test{--mark:#cddafb}.tab-words{--mark:#dcf0bd}.tab-mbest,.k-mbest{--mark:#ffcb94}.tab-people{--mark:#fbeea6}
 .tab[aria-current]::before,.tab[aria-current]::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
 .tab[aria-current]::before{left:-14px;background:radial-gradient(circle at 0 0,transparent 13.5px,var(--c) 14px)}
 .tab[aria-current]::after{right:-14px;background:radial-gradient(circle at 100% 0,transparent 13.5px,var(--c) 14px)}
@@ -485,7 +485,7 @@ body:has(.m-card){background:var(--sel)}
 .rpt{color:#111;font:14px/1.5 Pretendard,sans-serif}.rpt h1{margin:0;font-size:22px}.rpt h2{margin:18px 0 2px;font-size:16px}.rpt p{margin:0 0 6px}.rpt table{width:100%;border-collapse:collapse}.rpt th,.rpt td{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
 @media (max-width:760px){.g3{gap:10px}.rt th,.rt td{padding-inline:4px;font-size:14px}.pf-btns{flex-wrap:wrap}}
 /* 고른 표시는 탭 색을 따라가요. Words는 초록이 기본 */
-.tab-today{--edge:#a88400;--mark:#fbeea6}.tab-wtest{--edge:#4f74cf}.tab-words{--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#7d63c4}
+.tab-today{--edge:#7d63c4;--sel:#f0eafc;--mark:#ddd1f8}.tab-wtest{--edge:#4f74cf}.tab-words{--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#a88400}
 .folder .tseg button[aria-pressed=true]{background:var(--mark);box-shadow:inset 0 0 0 1px var(--edge)}
 .folder :is(.pickb[aria-pressed=true],.chip.on,.seg.on,.b.s[aria-pressed=true],.small-btn.on),.folder .segs.kind .seg:has(input:checked),.folder .classgrid :is(label.on,label:has(input:checked)){border-color:var(--edge);box-shadow:inset 0 0 0 1px var(--edge);background:var(--c)}
 .folder .classgrid input{accent-color:var(--edge)}
