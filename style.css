@@ -581,3 +581,5 @@ body:has(.m-card){background:var(--sel)}
 /* 날짜 표: 날마다 세로선 */
 @media (min-width:761px){.t.dts :is(th,td)+:is(th,td){border-left:1px solid #d6d6cf}}
 @media (max-width:760px){.mhead .b.s,.shead .b.s{min-height:36px;padding:0 9px;font-size:13px}.mhead .mname{padding:0 4px;font-size:14px}.mhead .g,.shead .g{padding-inline:4px;font-size:14px}.mhead,.shead{flex-wrap:nowrap;white-space:nowrap}.mhead .mname{min-width:0;overflow:hidden;text-overflow:ellipsis}}
+/* 날짜 표의 학생 칸과 정답률도 가운데 */
+@media (min-width:761px){.t.dts :is(th:first-child,td:last-child:not(:has(.stack))),.t.dts th:first-child .nmb{text-align:center}}
