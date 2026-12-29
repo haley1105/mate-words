@@ -1,5 +1,6 @@
 // MATE WORDS — 화면과 기능
 import { createStore, teacherEmail } from './store.js?v=20261229182228';
+import { readOld, planImport } from './roster.js?v=20261229182228';
 
 let store;
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1954,33 +1955,34 @@ function peopleView() {
   return `${p === 'classes' ? peopleClasses() : p === 'holidays' ? peopleHolidays() : peopleStudents()}`;
 }
 function peopleStudents() {
+  if (S.imp) return importView();
   const L = [...D.students].sort((a, b) => byOrder(clsOf(a.classId) || { order: 999 }, clsOf(b.classId) || { order: 999 }) || a.name.localeCompare(b.name, 'ko'));
   const at = S.pStu, isNew = at === 'new', cur = isNew ? null : D.students.find(x => x.id === at) || null;
   const rows = L.map(s => { const tl = toolsOf(s), on = cur && cur.id === s.id, c = clsOf(s.classId);
-    return `<tr class="${on ? 'sel' : ''}"><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button></th>
+    return `<tr class="${on ? 'sel' : ''}"><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button>${s.login === false ? '<span class="nopin">PIN 없음</span>' : ''}</th>
       <td>${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td>${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td>${esc(s.time || '') || '<span class="mut">-</span>'}</td>
       <td><div class="tags">${['test', 'mbest', 'words'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
   const form = (isNew || cur) ? studentForm(cur) : `<section class="pform empty-form"><p>왼쪽에서 학생 이름을 누르면 여기에서 고칠 수 있어요.</p><button class="b k" data-a="p-new">학생 추가</button></section>`;
   return `<div class="pgrid"><div class="pmain">
-    <div class="mhead2"><h1>학생 ${D.students.length}명</h1><p>여기 한 번만 넣으면 세 메뉴에 같이 나와요.</p><button class="b k push" data-a="p-new">학생 추가</button></div>
+    <div class="mhead2"><h1>학생 ${D.students.length}명</h1><p>여기 한 번만 넣으면 세 메뉴에 같이 나와요.</p><button class="b push" data-a="im-open">예전 진도표에서 가져오기</button><button class="b k" data-a="p-new">학생 추가</button></div>
     ${D.students.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:20%">이름</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:20%">반</th><th scope="col" style="width:11%">등원</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<div class="empty">아직 학생이 없어요. 학생 추가를 눌러 주세요.</div>'}
   </div>${form}</div>${gradeList()}`;
 }
 function studentForm(s) {
-  const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s;
+  const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false;
   const sw = (k, text) => `<label class="tool-row" style="--on:${TOOL[k][1]}"><span class="tool-txt">${tag(k)}<span>${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
   const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('');
   return `<section class="pform" aria-label="학생 정보"><form data-form="person-save" class="pf">
     <h2>${isNew ? '새 학생' : esc(s.name)}</h2>
     <div class="pf-grid">
-      ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : ''}
+      ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : noPin ? `<label>이름<input class="i" name="name" required autocomplete="off" value="${esc(s.name)}"></label>` : ''}
       <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
       <label>반<select class="i" name="classId">${opts}</select></label>
       <label>등원 시간<input class="i" name="time" value="${esc(s ? s.time || '' : '')}" placeholder="예: 3:30" inputmode="numeric"></label>
-      ${isNew ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" required></label>` : ''}
+      ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : ''}
     </div>
-    ${isNew ? '' : '<p class="mut sm">이름과 PIN은 로그인에 쓰여서 여기서 바꿀 수 없어요.</p>'}
+    ${isNew ? '' : noPin ? '<p class="mut sm">아직 로그인할 수 없는 학생이에요. PIN을 넣고 저장하면 로그인이 만들어지고 WORDS가 켜져요. 그 뒤에는 이름을 바꿀 수 없어요.</p>' : '<p class="mut sm">이름과 PIN은 로그인에 쓰여서 여기서 바꿀 수 없어요.</p>'}
     ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}${sw('words', '반에 배정된 WORDS 세트로 공부해요')}
     <div class="err">${esc(S.formErr)}</div>
     <div class="pf-btns">${isNew ? '' : `<button type="button" class="g danger" data-a="p-del" data-id="${s.id}">삭제</button>`}<button type="button" class="b" data-a="p-cancel">취소</button><button class="b k" type="submit">${isNew ? '추가' : '저장'}</button></div>
@@ -2022,10 +2024,11 @@ function peopleHolidays() {
   </tbody></table></div>` : '<div class="empty">아직 넣은 일정이 없어요.</div>'}`;
 }
 async function mateAction(a, ds) {
+  if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
-    case 'tab': pauseTest(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; window.scrollTo(0, 0); render(); return true;
+    case 'tab': pauseTest(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
     case 'wsub': pauseTest(); S.view = ds.v; if (ds.v === 'classes' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
-    case 'psub': S.psub = ds.v; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
+    case 'psub': S.psub = ds.v; S.imp = null; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
     case 'p-pick': S.pStu = ds.id; S.formErr = ''; render(); return true;
     case 'p-new': S.pStu = 'new'; S.formErr = ''; render(); return true;
     case 'p-cancel': S.pStu = null; S.formErr = ''; render(); return true;
@@ -2056,6 +2059,7 @@ async function mateForm(name, fd, form) {
       const sname = String(fd.get('name') || '').trim(), pin = String(fd.get('pin') || '').trim();
       if (!sname) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
       if (!/^\d{4}$/.test(pin)) { S.formErr = 'PIN을 숫자 4자리로 적어 주세요.'; render(); return true; }
+      if (D.students.some(x => x.login === false && x.name === sname)) { S.formErr = `${sname} 학생은 명단에 PIN 없이 들어 있어요. 명단에서 이름을 눌러 PIN을 넣어 주세요.`; render(); return true; }
       S.formErr = '';
       await guarded(async () => {
         try {
@@ -2070,6 +2074,13 @@ async function mateForm(name, fd, form) {
     }
     if (!cur) return true;
     const up = { time, tools }; if (grade !== gradeNow(cur)) Object.assign(up, { grade, gradeYear: schoolYear() }); if (classId !== (cur.classId || '')) up.classId = classId;
+    if (cur.login === false) {
+      const nm = String(fd.get('name') || '').trim(), pin = String(fd.get('pin') || '').trim();
+      if (!nm) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
+      if (pin && !/^\d{4}$/.test(pin)) { S.formErr = 'PIN을 숫자 4자리로 적어 주세요.'; render(); return true; }
+      up.name = nm;
+      if (pin) { S.formErr = ''; await guarded(() => makeLogin(cur, up, pin)); return true; }
+    }
     S.formErr = '';
     await guarded(async () => { await store.update('students', cur.id, up); Object.assign(cur, up); toast(`${cur.name} 학생 정보를 저장했어요`); render(); });
     return true;
@@ -2094,6 +2105,132 @@ async function mateForm(name, fd, form) {
     return true;
   }
   return false;
+}
+
+/* ───────── 예전 진도표에서 학생 명단 가져오기 (예전 진도표는 읽기만 해요) ───────── */
+async function makeLogin(cur, up, pin) {
+  const { id, login, ...rest } = cur, doc = { ...rest, ...up, tools: { ...up.tools, words: true } };
+  try {
+    const nid = await store.giveLogin(id, doc, pin);
+    if (nid !== id) {
+      for (const t of D.tests.filter(t => (t.studentIds || []).includes(id))) { t.studentIds = t.studentIds.map(x => (x === id ? nid : x)); await store.update('tests', t.id, { studentIds: t.studentIds }); }
+      await store.remove('students', id);
+    }
+    D.students = D.students.map(x => (x === cur ? { id: nid, ...doc, ...(store.mode === 'demo' ? { pin } : {}) } : x));
+    S.pStu = nid; toast(`${doc.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})`);
+  } catch (e) { S.formErr = e.message; }
+  render();
+}
+const importPlan = () => planImport(S.imp.old, { students: D.students, classes: D.classes, holidays: D.holidays, today: today(), gradeNow }, S.imp);
+const whoText = p => [p.grade, p.cls, p.teacher && p.teacher.replace(/\s*(선생님|쌤)$/, '') + ' 선생님'].filter(Boolean).join(', ') || '학년·반 없음';
+
+function importView() {
+  const im = S.imp, head = (p, btn = '') => `<div class="mhead2"><h1>예전 진도표에서 가져오기</h1>${p ? `<p>${p}</p>` : ''}${btn}</div>`;
+  const back = '<button class="b push" data-a="im-close">학생 명단으로</button>', err = im.err ? `<div class="im-err" role="alert">${esc(im.err)}</div>` : '';
+  if (im.step === 'start') return `${head('', back)}<div class="im-start">
+    <p>TEST와 MBEST에 있는 학생을 이름으로 맞춰서 이 명단에 넣어요. 저장하기 전에 결과를 먼저 보여 줘요.</p>
+    <p class="mut">예전 진도표의 학생과 기록은 읽기만 하고, 고치거나 지우지 않아요.</p>${err}
+    <button class="b k" data-a="im-load" ${im.wait ? 'disabled' : ''}>${im.wait ? '불러오는 중…' : im.who ? '학생 불러오기' : '구글로 연결하고 불러오기'}</button></div>`;
+  if (im.step === 'saving') return `${head('')}<div class="im-start"><p role="status" id="im-prog">저장하는 중…</p><p class="mut">끝날 때까지 이 창을 닫지 말아 주세요.</p></div>`;
+  if (im.step === 'done') { const r = im.res; return `${head('')}<div class="im-start">
+    <p role="status"><b>새 학생 ${r.add}명을 넣고, 원래 있던 학생 ${r.merge}명을 합쳤어요.</b></p>
+    ${r.cls || r.hol ? `<p>${[r.cls && `반 ${r.cls}개`, r.hol && `일정 ${r.hol}개`].filter(Boolean).join('와 ')}도 새로 만들었어요.</p>` : ''}
+    ${r.add ? '<p>새 학생은 아직 로그인할 수 없어요. WORDS를 쓸 학생만 이름을 눌러 PIN을 넣어 주세요.</p>' : ''}
+    <button class="b k" data-a="im-close">학생 명단 보기</button></div>`; }
+
+  const P = importPlan(), chg = P.rows.length, clsN = k => (P.classes.find(c => c.key === k) || {}).name || '';
+  const asks = P.asks.map(g => `<fieldset class="im-ask ${g.left ? '' : 'ok'}"><legend>${esc(g.title)}</legend>
+    ${g.items.map(({ p, targets, v }) => { const id = 'im-' + p.key.replace(/[^\w-]/g, '_'); return `<div class="im-row"><div class="im-who">${tag(p.src)}<span>${esc(whoText(p))}</span></div>
+      <select class="i" id="${id}" data-ch="im-pick" data-k="${esc(p.key)}" aria-label="${esc(`${p.name}, ${TOOL[p.src][0]}, ${whoText(p)}`)}">
+        ${v ? '' : '<option value="" selected>누구인지 골라 주세요</option>'}
+        ${targets.map(t => `<option value="${esc(t.id)}" ${v === t.id ? 'selected' : ''}>같은 학생: ${esc(t.w ? `지금 명단 ${[gradeNow(t.w), clsName(clsOf(t.w.classId))].filter(Boolean).join(', ') || '(학년·반 없음)'}` : `${TOOL[t.p.src][0]} ${whoText(t.p)}`)}</option>`).join('')}
+        <option value="new" ${v === 'new' ? 'selected' : ''}>새 학생으로 넣기</option><option value="skip" ${v === 'skip' ? 'selected' : ''}>가져오지 않기</option></select></div>`; }).join('')}
+  </fieldset>`).join('');
+  const rows = P.rows.map(r => {
+    const c = clsOf(r.classId), cn = r.newCls ? `${esc(clsN(r.newCls) || (r.from.find(p => p.cls) || {}).cls)} <span class="mut sm">새 반</span>` : c ? esc(c.name) : '<span class="mut">-</span>';
+    return `<tr class="${r.on ? '' : 'past'}"><td><label class="im-chk"><input type="checkbox" data-ch="im-on" data-k="${esc(r.key)}" ${r.on ? 'checked' : ''} aria-label="${esc(r.title)} 가져오기"></label></td><th scope="row"><b class="sname">${esc(r.title)}</b></th>
+      <td>${esc(r.grade) || '<span class="mut">-</span>'}</td><td>${cn}${r.otherCls ? `<div class="mut sm">TEST에는 ${esc(r.otherCls)}</div>` : ''}</td><td>${esc(r.time) || '<span class="mut">-</span>'}</td>
+      <td><div class="tags">${r.src.map(tag).join('')}</div></td><td>${r.w ? '원래 있던 학생과 합치기' : '새로 넣기'}</td>
+      <td class="r">${r.auto && (r.w || r.from.length > 1) ? `<button class="g" data-a="im-split" data-k="${esc(r.name)}" aria-label="${esc(r.title)}: 서로 다른 학생이에요">다른 학생이에요</button>` : ''}</td></tr>`; }).join('');
+  const newCls = P.classes.filter(c => !c.id);
+  return `${head(`TEST와 MBEST에서 찾은 학생이에요. 아직 저장하지 않았어요.${P.already ? ` 이미 가져온 ${P.already}명은 뺐어요.` : ''}`, back)}${err}
+  ${asks ? `<section class="im-sec"><h2>이름이 같은 학생 확인하기</h2><p>같은 사람인지 자동으로 알 수 없는 학생이에요. 누구인지 골라 주세요.</p>${asks}</section>` : ''}
+  ${chg ? `<section class="im-sec"><h2>가져올 학생 ${P.count}명</h2><div class="tscroll"><table class="t im-t"><thead><tr><th scope="col"><span class="sr">가져오기</span></th><th scope="col">이름</th><th scope="col">학년</th><th scope="col">반</th><th scope="col">등원</th><th scope="col">있는 곳</th><th scope="col">저장하면</th><th scope="col"><span class="sr">나누기</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`
+    : asks ? '' : `<div class="empty">${P.already ? '새로 가져올 학생이 없어요. 모두 이미 명단에 있어요.' : '예전 진도표에 학생이 없어요.'}</div>`}
+  ${P.away.length ? `<section class="im-sec"><h2>졸업했거나 목록에서 뺀 학생</h2><p>가져오려면 체크해 주세요.</p><div class="im-away">${P.away.map(p => `<label class="im-chk"><input type="checkbox" data-ch="im-back" data-k="${esc(p.key)}" ${S.imp.back[p.key] ? 'checked' : ''}><span>${esc(p.name)} <span class="mut sm">${esc(p.away)}</span></span></label>`).join('')}</div></section>` : ''}
+  ${newCls.length || P.holidays.length ? `<section class="im-sec"><h2>같이 넣는 반과 일정</h2>
+    ${newCls.map(c => `<p>${esc(clsName(c))}, ${c.days.length ? daysLabel(c.days) : '요일 없음'}</p>`).join('')}
+    ${P.holidays.map(h => `<p>${esc(h.title)}, ${mdate(h.from)}${h.to ? ` ~ ${mdate(h.to)}` : ''}</p>`).join('')}</section>` : ''}
+  ${P.count || P.holidays.length ? `<div class="im-foot"><p role="status">${P.left ? `아직 고르지 않은 학생이 ${P.left}명 있어요.` : '예전 진도표는 그대로 남아요.'}</p><button class="b k" data-a="im-save" ${P.left ? 'disabled' : ''}>${P.count ? `학생 ${P.count}명 가져오기` : '일정 가져오기'}</button></div>` : ''}`;
+}
+async function importAction(a, ds) {
+  const im = S.imp;
+  if (a === 'im-open') {
+    const me = S.imp = { step: 'start', who: '', wait: true, err: '', picks: {}, split: {}, off: {}, back: {} };
+    S.pStu = null; S.formErr = ''; window.scrollTo(0, 0); render();
+    try { me.who = await store.old.ready(); } catch (e) { me.err = e.message; }
+    me.wait = false; if (S.imp === me) render();
+    return;
+  }
+  if (!im || im.step === 'saving') return;
+  if (a === 'im-close') { S.imp = null; window.scrollTo(0, 0); return render(); }
+  if (a === 'im-split') { im.split[ds.k] = true; render(); const x = $app().querySelector('.im-ask:not(.ok)'); if (x) x.scrollIntoView({ block: 'center' }); return; }
+  if (a === 'im-load') return guarded(async () => {
+    im.err = '';
+    try {
+      if (!im.who) im.who = await store.old.login();   // 팝업이 막히지 않게 누르자마자 바로 열어요
+      im.wait = true; if (S.imp === im) render();
+      // 지금 명단도 새로 읽어서, 다른 기기에서 넣은 학생을 두 번 넣지 않게 해요
+      const [old, students, classes, holidays] = await Promise.all([store.old.read(), store.list('students'), store.list('classes'), store.list('holidays')]);
+      D.students = students.sort(byOrder); D.classes = classes.sort(byOrder); D.holidays = holidays;
+      im.old = readOld(old, { schoolYear, nextGrade, cleanGrade }); im.step = 'plan';
+    } catch (e) { console.error(e); im.err = e.message; if (/다시 연결/.test(e.message)) im.who = ''; }
+    im.wait = false; if (S.imp === im) render();
+  });
+  if (a === 'im-save') { const P = importPlan(); if (P.left || !(P.count || P.holidays.length)) return; return guarded(() => importSave(im, P)); }
+}
+function importChange(name, el) {
+  const im = S.imp, k = el.dataset.k, sel = `[data-ch="${name}"][data-k="${CSS.escape(k)}"]`; if (!im) return;
+  if (name === 'im-pick') im.picks[k] = el.value;
+  if (name === 'im-on') im.off[k] = !el.checked;
+  if (name === 'im-back') im.back[k] = el.checked;
+  render(); const x = $app().querySelector(sel); if (x) x.focus({ preventScroll: true });
+}
+async function importSave(im, P) {
+  im.step = 'saving'; im.err = ''; render(); window.scrollTo(0, 0);
+  const res = { add: 0, merge: 0, cls: 0, hol: 0 }, made = {}, todo = P.rows.filter(r => r.on);
+  const say = n => { const x = document.getElementById('im-prog'); if (x) x.textContent = `학생 ${todo.length}명 중 ${n}명을 저장했어요`; };
+  try {
+    for (const c of P.classes) {
+      if (!c.id) { const doc = { name: c.name, teacher: c.teacher, days: c.days, time: '', order: D.classes.length }, id = await store.add('classes', doc); D.classes.push({ id, ...doc }); made[c.key] = id; res.cls++; continue; }
+      const up = {}; if (!daysOf(c.old).length && c.days.length) up.days = c.days; if (!(c.old.teacher || '').trim() && c.teacher) up.teacher = c.teacher; // 비어 있는 칸만 채워요
+      if (Object.keys(up).length) { await store.update('classes', c.id, up); Object.assign(clsOf(c.id), up); }
+    }
+    for (const r of todo) {
+      const links = { ...((r.w && r.w.links) || {}) };
+      for (const p of r.from) links[p.src] = [...new Set([...(links[p.src] || []), ...p.ids])];
+      const tools = r.w ? { ...toolsOf(r.w) } : { test: false, mbest: false, words: false };
+      r.src.forEach(k => (tools[k] = true));
+      const classId = r.newCls ? made[r.newCls] : r.classId;
+      if (r.w) {
+        const up = { links, tools };
+        if (!gradeNow(r.w) && r.grade) Object.assign(up, { grade: r.grade, gradeYear: schoolYear() });
+        if (classId && classId !== r.w.classId) up.classId = classId;
+        if (!r.w.time && r.time) up.time = r.time;
+        await store.update('students', r.w.id, up); Object.assign(r.w, up); res.merge++;
+      } else {
+        const doc = { name: r.title, classId: classId || '', grade: r.grade, gradeYear: schoolYear(), time: r.time, tools, links, login: false, createdAt: Date.now() };
+        const id = await store.add('students', doc); D.students.push({ id, ...doc }); res.add++;
+      }
+      say(res.add + res.merge);
+    }
+    for (const h of P.holidays) { const id = await store.add('holidays', h); D.holidays.push({ id, ...h }); res.hol++; }
+    im.step = 'done'; im.res = res;
+  } catch (e) {
+    console.error(e); im.step = 'plan';
+    const n = res.add + res.merge; im.err = `${n ? `${n}명을 저장하고 멈췄어요. 나머지만` : '아직 학생을 저장하지 못했어요.'} 다시 가져오기를 눌러 주세요. (${e.message})`;
+  }
+  render();
 }
 
 async function onForm(name, fd, form) {
@@ -2190,6 +2327,7 @@ function keepText(form) {
 }
 
 async function onChange(name, el) {
+  if (name.startsWith('im-')) return importChange(name, el);
   if (name === 'ct-stu') {
     const id = el.dataset.id, cur = S.ct.stu || []; S.ct.stu = el.checked ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
     return render();
@@ -2275,7 +2413,7 @@ let writes = 0;
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
-  for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
+  for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq;
