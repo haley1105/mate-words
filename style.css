@@ -632,3 +632,19 @@ body:has(.m-card){background:var(--sel)}
 /* 세트 목록 두 단 */
 .units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}
 @media (max-width:1023px){.units2{grid-template-columns:minmax(0,1fr)}.units2 table+table thead{visibility:collapse}}
+
+/* 만든 시험지 */
+.pphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.ppbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ppbtns .linkbtn{font-size:13px;margin-right:4px}.ppbtns .b:disabled{opacity:.45;cursor:default}
+.ppn{display:flex;align-items:center;gap:10px}.ppn input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--edge)}.ppn .nmb{text-align:left}
+.pmake{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}.pmake .outline{padding:0 8px}
+
+/* 아래로 펼쳐지는 고르기 */
+.dd{position:relative;width:100%;max-width:420px}.two .dd{max-width:none}
+.dd summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-size:15px;font-weight:500;cursor:pointer;list-style:none}
+.dd summary::-webkit-details-marker{display:none}
+.dd summary::after{content:"";width:8px;height:8px;margin:-4px 3px 0 10px;flex:none;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg)}
+.dd[open] summary{border-color:var(--edge)}.dd[open] summary::after{margin-top:4px;transform:rotate(225deg)}
+.ddl{position:absolute;z-index:20;top:calc(100% + 4px);left:0;right:0;padding:4px;border:1px solid var(--edge);border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.1)}
+.ddl button{display:block;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:7px;background:none;font:inherit;font-size:15px;font-weight:500;text-align:left;color:inherit;cursor:pointer}
+.ddl button[aria-pressed=true]{background:var(--sel)}
+@media (hover:hover){.ddl button:not([aria-pressed=true]):hover{background:var(--quiet)}}
