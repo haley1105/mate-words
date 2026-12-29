@@ -503,3 +503,23 @@ body:has(.m-card){background:var(--sel)}
 /* 긴 창에서도 저장·추가 버튼이 늘 보이게 */
 .dlg.pin .dbody{padding-bottom:0}.dlg.pin .pf-btns{position:sticky;bottom:0;background:#fff;padding:12px 0 18px;margin-bottom:0;z-index:1}
 @media (max-width:760px){.dlg.pin .who2 .cl{flex:0 1 auto}}
+/* Mbest: 진도 칸, 시간표, 기록 창 */
+.ox{flex:none;font-size:13px;font-weight:700;white-space:nowrap}.ox i{margin-right:2px;font-style:normal;font-weight:400;opacity:.75}
+.plan.pb{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;min-height:36px;border:1px solid transparent;border-radius:9px;background:none;text-align:left}.plan.pb:hover{border-color:var(--line2)}
+.tb1{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:34px;padding:2px 6px;margin-left:-6px;border:1px solid transparent;border-radius:8px;background:none;text-align:left}.tb1:hover{border-color:var(--line2)}
+.resto{margin-top:14px}.mrates{margin:10px 0 14px}.mt{margin-top:10px}.tms{display:flex;flex-wrap:wrap;gap:8px 12px}.tms label{display:flex;align-items:center;gap:6px}.tms .i{width:78px;padding-inline:10px}
+.dh2{flex-wrap:nowrap;gap:8px;margin-bottom:6px}.dh2 .g,.dh2 .b{flex:none}.dh2 .grow{min-width:0}.dr>span{width:auto;min-width:44px}.lin{flex:1 1 120px;min-width:0;max-width:190px;height:44px}.memo{flex:1 1 0;min-width:0;height:40px}.dbody section.more b{flex:1 1 100%;font-weight:500}
+.dlg .mk.mini{min-width:54px;padding-inline:8px}.dhead h2,.dhead .b{white-space:nowrap}
+@media (max-width:760px){.dh2{flex-wrap:wrap}.dh2 .grow{flex:1 1 40%}.lin{max-width:none}}
+/* 결석은 빨간색으로 또렷하게 */
+.absb,.mk[data-s=abs]:not(.mini)>.num:last-child{padding:1px 9px;border-radius:6px;background:#c8281e;color:#fff;font-weight:700}
+.mk[data-s=abs]:not(.mini){border-color:#c8281e;background:#ffe4e0;color:inherit}
+/* 교재별 보기: 왼쪽에 교재, 오른쪽에 학생 */
+.bkg{display:grid;grid-template-columns:200px minmax(0,1fr);gap:0 24px;border-top:1px solid var(--line)}.bkg h2{margin:0;padding-top:16px;font-size:16px;line-height:1.35;word-break:keep-all}.bkg h2 .sm{display:block;margin-top:2px;font-weight:400}.bkg .trow:first-child{border-top:0}.bkg .trow>.mk{flex-basis:200px}
+@media (max-width:900px){.bkg{grid-template-columns:minmax(0,1fr);padding-top:6px}.bkg h2{padding-top:8px}.bkg h2 .sm{display:inline;margin-left:8px}}
+/* 한 학생의 시험 2개를 한 줄에 */
+.duo{flex:1 1 0;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}.tcell{display:flex;align-items:center;gap:8px;min-width:0}.tcell>.mk{flex:1 1 0;min-width:0;width:auto;min-height:36px;gap:0 8px;flex-wrap:wrap}.tcell>.mk .grow{min-width:0;flex:1 1 90px}.tcell .ins{flex:0 0 164px}.tcell .ins:empty{display:none}.tcell .btns{flex:none}.tcell .btns button{min-height:36px}.tcell .nin{height:36px;padding:0 9px;border-radius:8px}
+@media (max-width:1180px){.duo{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.duo{flex:1 1 100%;gap:14px}.tcell{flex-wrap:wrap}.tcell>.mk{flex:1 1 100%}.tcell .ins{flex:0 1 200px}.tcell .nin,.tcell .btns button{min-height:40px;height:40px}}
+.dlg .hform .tms label,.dlg .tms label{display:flex;flex-direction:row;align-items:center;gap:6px}
+@media (max-width:760px){.five{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}.five .pickb{padding:0}.dh2{flex-wrap:nowrap}.dh2 .grow{flex:1 1 0}.dh2 .g{padding-inline:6px}}

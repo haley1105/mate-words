@@ -188,12 +188,34 @@ ST.forEach((s, i) => { s.books = [];
     const n = marks.filter(v => typeof v === 'number').length; p.from = p.base = ds[0]; p.start = Math.max(1, at - n * p.adv); s.books.push(p); if (at - n * p.adv < 1) marks.fill(undefined, 0, n - at + 1), p.from = p.base = ds[n - at + 1] || NOW;
     ds.forEach((d, q) => { const v = marks[q]; if (v === undefined || d < p.from) return; setRec(p, d, v === null ? { status: 'absent' } : isBook(p) ? { status: 'done', page: `~${20 + q * 6}p` } : { status: 'done', total: +p.count, wrong: v }); }); } });
 
-const comes = () => ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd) || onDay(s, NOW).length).sort(([a], [b]) => a.time.localeCompare(b.time));
+/* ── Mbest 진도 (예전 "엠베스트 진도 기록"과 같은 규칙) ──
+   과목 u: { id, i(학생), sub, course, kind:'l' 강의|'t' 수업, total, unit:'l' 강|'p' 쪽|'u' Unit, slots:{요일:시간}, mem, prob, memN, probN, from, done }
+   기록 M['과목_날짜']: { uid, i, date, lec:'13' 또는 '5~6', mem, prob, memo, abs } / ONE['과목_날짜']: 'out' 하루만 빼기, 'in' 하루만 넣기 */
+const M = {}, ONE = {}, SUBS = ['국어', '영어', '수학', '사회', '역사', '과학'];
+const mAt = (u, d) => M[u.id + '_' + d], mRecs = id => Object.values(M).filter(r => r.uid === id).sort((a, b) => a.date.localeCompare(b.date)), subj = id => ST.flatMap(s => s.sb).find(u => u.id === id);
+const mDue = (u, d) => dow(d) in u.slots && d >= u.from && !offName(d);
+const mOn = (s, d) => s.sb.filter(u => mAt(u, d) || (!u.done && (ONE[u.id + '_' + d] === 'in' || (mDue(u, d) && ONE[u.id + '_' + d] !== 'out'))));
+const nums = t => { const o = []; for (const m of String(t || '').matchAll(/(\d+)(?:\s*[~\-–]\s*(\d+))?/g)) { const a = +m[1], b = +(m[2] || a); if (b >= a && b - a < 300) for (let n = a; n <= b; n++) o.push(n); } return o; };
+const pack = ns => { const o = []; for (const n of [...new Set(ns)].sort((a, b) => a - b)) { const l = o[o.length - 1]; if (l && l[1] === n - 1) l[1] = n; else o.push([n, n]); } return o.map(([a, b]) => (a === b ? a : `${a}~${b}`)).join(', '); };
+const plain = t => /^\d[\d\s,~\-–]*$/.test(t), cntU = (u, n) => (u.unit === 'u' ? 'Unit ' + n : n + (u.unit === 'p' ? 'p' : '강')), lecTxt = (u, t) => (t && plain(t) ? cntU(u, t) : t || '');
+const lastLec = (u, d) => { const r = mRecs(u.id).filter(r => r.date < d && !r.abs && nums(r.lec).length).pop(); return r ? Math.max(...nums(r.lec)) : 0; };
+// 달성률: 강과 Unit은 들은 개수, 쪽은 가장 멀리 간 쪽. 처음 적은 번호보다 앞은 이미 들은 것으로 봐요
+const mRate = u => { if (!u.total) return null; const set = new Set(); let first = 0; for (const r of mRecs(u.id)) { if (r.abs) continue; const L = nums(r.lec).filter(n => n > 0 && n <= u.total); if (!L.length) continue; first = first || Math.min(...L); L.forEach(n => set.add(n)); } for (let n = 1; n < first; n++) set.add(n); const n = u.unit === 'p' ? Math.max(0, ...set) : set.size; return { n, pct: pct(n, u.total) }; };
+const rateBar = u => { const r = mRate(u); return r ? pg(r.pct, `<span class="num">${r.n} / ${u.total}${u.unit === 'u' ? ' Unit' : u.unit === 'p' ? 'p' : '강'}</span>`, r.pct) : '<span class="mut sm">전체 분량 없음</span>'; };
+const mk1 = { mem: '암기', prob: '문제' }, mkN = (u, k) => (u[k + 'N'] || '').trim() || mk1[k], wrote = r => !!r && !r.abs && !!(r.lec || r.mem || r.prob);
+const oxs = (u, r) => ['mem', 'prob'].filter(k => r && r[k]).map(k => `<span class="ox ${r[k] === 'X' ? 'badt' : ''}" title="${esc(mkN(u, k))} ${r[k]}"><i>${esc(mkN(u, k)[0])}</i>${r[k]}</span>`).join('');
+const tmin = t => { const [h, m] = String(t).split(':'); return (+h < 9 ? +h + 12 : +h) * 60 + +m; }, tread = v => { const m = String(v).trim().match(/^(\d{1,2})(?:\s*[:시]\s*(\d{1,2}|반)?\s*분?)?$/); if (!m) return ''; const n = m[2] === '반' ? 30 : +(m[2] || 0); return +m[1] > 0 && +m[1] < 24 && n < 60 ? `${+m[1]}:${pad(n)}` : ''; };
+const mTime = (s, d) => mOn(s, d).map(u => u.slots[dow(d)]).filter(Boolean).sort((a, b) => tmin(a) - tmin(b))[0] || s.time;
+const mSubj = (i, v) => ({ id: `m${i}s${ST[i].sb.length}`, i, sub: '수학', course: '', kind: 'l', total: 0, unit: 'l', slots: {}, mem: false, prob: false, memN: '', probN: '', from: NOW, done: false, ...v });
+ST.forEach((s, i) => { s.sb = []; const list = s.mb.map(m => ({ sub: m[0], course: m[1], at: m[2], total: m[3], days: m[4], marks: m[5] })); if (i === 6) list.push({ sub: '수학', course: '개념 원리 중1', at: 5, total: 12, days: [3], marks: ['문제'], kind: 't', unit: 'u' });
+  list.forEach(({ at, days, marks, ...v }, j) => { const u = mSubj(i, { ...v, mem: marks.includes('암기'), prob: marks.includes('문제'), slots: Object.fromEntries(days.map(q => [q, s.time])) }); s.sb.push(u); let n = at;
+    for (let d = wday(NOW, -1), q = 0; n > 0 && q < 14; d = add(d, -1)) { u.from = d; if (!days.includes(dow(d)) || HOL[d]) continue; if (i === 5 && !q++) continue; const r = { uid: u.id, i, date: d, lec: '', mem: '', prob: '', memo: '' }; M[u.id + '_' + d] = r;
+      if (i === 1 && q === 3) r.abs = true; else { r.lec = String(n--); if (u.mem) r.mem = q % 4 === 2 ? 'X' : 'O'; if (u.prob) r.prob = q % 4 === 1 ? 'X' : 'O'; if (i === 4 && j && q === 1) r.memo = '연표 다시 외우기'; } q++; } }); });
+
+const comes = () => ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd) || onDay(s, NOW).length || mOn(s, NOW).length).sort(([a], [b]) => a.time.localeCompare(b.time));
 const here = comes();
-const blank = s => ({ abs: false, m: s.mb.map(() => ({ lec: [], k: {} })) });
-const B = { dl: null, bk: null, sub: { wtest: 0, mbest: 0 }, r: {}, ty: {}, ed: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], day: wd, who: 4, week: 0, fresh: false };
-here.slice(0, 2).forEach(([s, i], q) => { const r = blank(s); if (s.books[0] && !HOL[NOW]) setRec(s.books[0], NOW, { status: 'done', total: 30, wrong: q ? 0 : 2 }); if (!q && s.mb.length && s.mb[0][4].includes(wd)) r.m[0].lec = [s.mb[0][2] + 1]; B.r[i] = r; });
-const rec = i => B.r[i] || blank(ST[i]);
+const B = { dl: null, bk: null, sub: { wtest: 0, mbest: 0 },  ty: {}, ed: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], who: 4, mc: NOW, mode: 1, mm: '', mu: '', fresh: false };
+here.slice(0, 2).forEach(([s, i], q) => { if (s.books[0] && !HOL[NOW]) setRec(s.books[0], NOW, { status: 'done', total: 30, wrong: q ? 0 : 2 }); const u = !q && s.sb.find(u => mDue(u, NOW)); if (u) M[u.id + '_' + NOW] = { uid: u.id, i, date: NOW, lec: String(lastLec(u, NOW) + 1), mem: '', prob: '', memo: '' }; });
 // 적고 있는 값: 새로 적은 것 → 저장된 기록 → 미리 정한 전체 개수
 const val = (p, d) => { const r = recAt(p, d) || {}; return { tot: r.total ?? p.count ?? '', wr: r.wrong ?? '', pg: r.page || '', ...B.ty[p.id + '_' + d] }; };
 const meta = s => `${s.grade}, ${s.cls}`;
@@ -204,7 +226,6 @@ const sj = n => `style="--mark:${(SJ[n] || ['#e6e3dc', '#77736b'])[0]};--sd:${(S
 const pg = (p, l, r = '') => `<div class="pg" style="--p:${p}"><span class="grow">${l}</span><span class="num">${r}</span></div>`;
 const seg = (tab, names) => `<div class="tseg" role="group" aria-label="하위 메뉴">${names.map((n, i) => `<button data-a="bd-sub" data-v="${tab}" data-i="${i}" aria-pressed="${B.sub[tab] === i}">${n}</button>`).join('')}</div>`;
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const later = (label, cls = 'b') => `<button class="${cls}" data-a="bd-later">${label}</button>`;
 const EX = '<p class="exnote">예시 화면이에요. 눌러 볼 수 있지만 지어낸 학생이고, 새로고침하면 기록이 처음으로 돌아가요.</p>';
 const CHEV = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 // 제목의 주차·날짜를 누르면 이번 주와 오늘로 돌아와요. 다른 주나 요일을 볼 때는 밑줄로 알려 줘요
@@ -216,11 +237,10 @@ const numIn = (v, ch, name, i, p) => (isBook(p) ? [['pg', '진도', '진도 쪽�
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0] };
   const now = comes(), rows = now.map(([s, i], q) => {
-    const x = rec(i), mb = s.mb.map((m, j) => [m, x.m[j]]).filter(([m]) => m[4].includes(wd)), first = !q || now[q - 1][0].time !== s.time;
+    const first = !q || now[q - 1][0].time !== s.time;
     const test = onDay(s, NOW).map(p => { const r = recAt(p, NOW), ab = r && r.status === 'absent', tv = r ? resTxt(p, r) : '기록하기', u = esc(unitTxt(p, NOW)); c.t[1]++; if (r) c.t[0]++;
       return `<button ${hl(r, ab, 'k-test')} data-a="bd-open" data-id="${i}" data-v="t${p.id}" aria-label="${s.name} Test ${u}, ${tv}"><b class="num rg">${u}</b><span class="grow sm">${esc(p.book)}</span><span class="num">${tv}</span></button>`; }).join('');
-    const mbs = mb.map(([m, y], j) => { const ok = y.lec.length > 0, v = x.abs ? '결석' : ok ? y.lec.join(', ') + '강' : '기록하기'; c.m[1]++; if (ok || x.abs) c.m[0]++;
-      return `<button ${hl(ok, x.abs, 'k-mbest')} ${sj(m[0])} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}">${sjb(m[0])}<span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('');
+    const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW); c.m[1]++; if (wrote(r) || (r && r.abs)) c.m[0]++; return mChip(s, i, u, NOW); }).join('');
     return `<tr class="${first ? 'grp' : ''}"><td data-l="시간"><span class="num tm">${first ? s.time : `<span class="again">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
       <td data-l="Test"><div class="stack">${test || '<span class="mut sm">시험 없음</span>'}</div></td><td data-l="Mbest"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
   }).join('');
@@ -242,19 +262,21 @@ function testBoard() {
 // 1. 하루 시험
 function dayView(tabs) {
   const d = B.cur, L = allOn(d), G = dtRows(d), all = [...L, ...G.flatMap(g => g[1])], n = all.filter(([, , p]) => recAt(p, d)).length, off = offName(d), miss = missed().length;
-  const row = ([s, i, p]) => { const r = recAt(p, d), k = p.id + '_' + d, abs = r && r.status === 'absent', ed = !!B.ed[k] && !abs, done = r && !abs, at = `data-v="${p.id}"`;
+  const cell = ([s, i, p], lean, two) => { const r = recAt(p, d), k = p.id + '_' + d, abs = r && r.status === 'absent', ed = !!B.ed[k] && !abs, done = r && !abs, at = `data-v="${p.id}"`;
     const l = !r && p.kind !== 'dt' && recsOf(p.id).filter(x => x.date < d).pop(), note = isRt(p, d) ? '재시험' : l && l.status === 'absent' ? '지난번 결석' : '';
-    return `<div class="trow"><div class="who"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></div>
-      <div ${hl(done, abs)}>${kd(p)}<b class="num big">${esc(unitTxt(p, d))}</b><span class="grow">${p.kind === 'dt' && p.range || p.kind !== 'dt' ? esc(p.book) : ''}${note ? ` <span class="note">${note}</span>` : ''}</span><b class="num">${esc(resTxt(p, r))}</b></div>
-      <div class="ins">${abs ? '<span class="sm">다음 시험도 같은 범위예요.</span>' : done && !ed ? '' : numIn(val(p, d), 'bd-num', s.name, i, p)}</div>
-      <div class="btns">${ed ? `<button class="g" data-a="bd-unrec" ${at}>지우기</button>` : `<button class="g" data-a="bd-abs" ${at}>${abs ? '결석 취소' : '결석'}</button>`}${abs ? '' : `<button class="b" data-a="${done && !ed ? 'bd-ed' : 'bd-rec'}" ${at} aria-label="${s.name} ${esc(p.book)} ${done ? (ed ? '저장' : '수정') : '기록'}">${done ? (ed ? '저장' : '수정') : '기록'}</button>`}</div></div>`; };
+    return `<div ${hl(done, abs)}>${lean ? '' : kd(p)}<b class="num big">${esc(unitTxt(p, d))}</b><span class="grow">${!lean && (p.kind === 'dt' && p.range || p.kind !== 'dt') ? esc(p.book) : ''}${note ? ` <span class="note">${note}</span>` : ''}</span><b class="num">${esc(resTxt(p, r))}</b></div>
+      <div class="ins">${abs ? (two ? '' : '<span class="sm">다음 시험도 같은 범위예요.</span>') : done && !ed ? '' : numIn(val(p, d), 'bd-num', s.name, i, p)}</div>
+      <div class="btns">${ed ? `<button class="g" data-a="bd-unrec" ${at}>지우기</button>` : `<button class="g" data-a="bd-abs" ${at}>${abs ? '결석 취소' : '결석'}</button>`}${abs ? '' : `<button class="b" data-a="${done && !ed ? 'bd-ed' : 'bd-rec'}" ${at} aria-label="${s.name} ${esc(p.book)} ${done ? (ed ? '저장' : '수정') : '기록'}">${done ? (ed ? '저장' : '수정') : '기록'}</button>`}</div>`; };
+  const who = s => `<div class="who"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></div>`, row = (x, lean) => `<div class="trow">${who(x[0])}${cell(x, lean === true)}</div>`;
+  // 한 학생의 시험이 2개 이상이면 한 줄에 2개씩
+  const byStu = () => [...new Set(L.map(x => x[1]))].map(i => { const q = L.filter(x => x[1] === i); return q.length < 2 ? row(q[0]) : `<div class="trow">${who(q[0][0])}<div class="duo">${q.map(x => `<div class="tcell">${cell(x, false, true)}</div>`).join('')}</div></div>`; }).join('');
   const groups = [...new Map(L.map(([, , p]) => [p.book + '|' + p.kind, p])).values()].sort(byName);
   const go = (v, t, c) => `<button class="wkb" data-a="bd-go" data-v="${v}" aria-label="${t}">${c}</button>`;
   return `<div class="band"><div class="wknav dnav">${go(-1, '전날', CHEV('m15 5-7 7 7 7'))}<h1><button class="homeb" data-a="bd-now" ${d === NOW ? '' : 'data-away'} title="누르면 오늘로 돌아와요">${long(d)}</button></h1>${go(1, '다음 날', CHEV('m9 5 7 7-7 7'))}</div>
       <p role="status">${off ? `${esc(off)}, 시험이 없는 날이에요.` : `시험 ${all.length}개 중 ${n}개를 기록했어요.`}</p>${tabs}</div>${EX}
     <div class="tbar"><div class="optset" role="group" aria-label="보기 방식">${['학생별', '교재별'].map((n, i) => `<button class="pickb" data-a="bd-by" data-v="${i}" aria-pressed="${B.by === i}">${n}</button>`).join('')}</div><span class="push two"></span>${miss ? `<button class="b s" data-a="bd-dl" data-v="miss">빠진 기록 ${miss}개</button>` : ''}<button class="b s" data-a="bd-dl" data-v="x">추가 시험 넣기</button><button class="b s" data-a="bd-dl" data-v="dt">일일테스트 넣기</button></div>`
-    + G.map(([t, q]) => `<h2 class="bh">일일테스트: ${esc(t.book)} ${esc(t.range)}, ${q.length}명 <button class="g" data-a="bd-dl" data-v="dt" data-id="${t.id}">일일테스트 수정</button></h2>${q.map(row).join('')}`).join('') + (G.length && L.length ? '<h2 class="bh">정규 시험</h2>' : '')
-    + (!all.length ? `<div class="empty">${off ? '진도는 다음 시험일에 그대로 이어져요.' : '이날은 잡힌 시험이 없어요.'}</div>` : B.by ? groups.map(g => { const q = L.filter(([, , p]) => p.book === g.book && p.kind === g.kind); return `<h2 class="bh">${esc(g.book)} (${KIND[g.kind]}) ${q.length}명</h2>${q.map(row).join('')}`; }).join('') : L.map(row).join(''));
+    + G.map(([t, q]) => `<h2 class="bh">일일테스트: ${esc(t.book)} ${esc(t.range)}, ${q.length}명 <button class="g" data-a="bd-dl" data-v="dt" data-id="${t.id}">일일테스트 수정</button></h2>${q.map(x => row(x)).join('')}`).join('') + (G.length && L.length ? '<h2 class="bh">정규 시험</h2>' : '')
+    + (!all.length ? `<div class="empty">${off ? '진도는 다음 시험일에 그대로 이어져요.' : '이날은 잡힌 시험이 없어요.'}</div>` : B.by ? groups.map(g => { const q = L.filter(([, , p]) => p.book === g.book && p.kind === g.kind); return `<section class="bkg"><h2>${esc(g.book)}<span class="mut sm">${KIND[g.kind]}, ${q.length}명</span></h2><div>${q.map(x => row(x, true)).join('')}</div></section>`; }).join('') : byStu());
 }
 // 2. 진도 설정
 function planView(tabs) {
@@ -292,7 +314,7 @@ function stuView(tabs) {
     ${keys.length + (dt.length ? 1 : 0) ? `<div class="optset bktabs" role="group" aria-label="교재 고르기">${keys.map(x => `<button class="pickb" data-a="bd-hb" data-v="${x.id}" aria-pressed="${x.id === cur}">${esc(x.book)} (${KIND[x.kind]}${x.done ? ', 끝냄' : ''})</button>`).join('')}${dt.length ? `<button class="pickb" data-a="bd-hb" data-v="dt" aria-pressed="${cur === 'dt'}">일일테스트</button>` : ''}</div>
       <dl class="stat"><div><dt>본 시험</dt><dd>${rs.length - ab}번</dd></div><div><dt>결석</dt><dd>${ab}번</dd></div>${p && isBook(p) ? '' : `<div><dt>틀린 수 / 전체</dt><dd>-${m.x} / ${m.t}</dd></div><div><dt>정답률</dt><dd>${m.pct}</dd></div>`}${nd && !isBook(p) ? `<div><dt>다음 범위</dt><dd>${esc(fmtU(p, unitAt(p, nd)))}</dd></div>` : ''}</dl>
       ${g ? pg(g.pct, `<span class="num">${g.lap > 1 ? g.lap + '회독 ' : ''}${g.pct} 진행</span>`) : ''}
-      ${rs.length ? `<table class="t rt"><thead><tr><th scope="col">날짜</th><th scope="col">범위</th><th scope="col">결과</th><th scope="col">정답률</th><th scope="col"><span class="sr">지우기</span></th></tr></thead><tbody>${rs.map(r => { const x = planOf(r) || p; return `<tr><th scope="row">${short(r.date)}</th><td>${r.retest ? '재시험 ' : ''}${esc(x.kind === 'dt' ? `${x.book} ${x.range}` : isBook(x) ? r.page || '-' : fmtU(x, r.unit))}</td><td><b class="num ${r.status === 'absent' ? 'badt' : ''}">${resTxt(x, r)}</b></td><td>${r.total ? pct(r.total - r.wrong, r.total) : ''}</td><td class="r"><button class="g" data-a="bd-delrec" data-v="${r.pid}_${r.date}" aria-label="${short(r.date)} 기록 지우기">지우기</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">아직 기록이 없어요.</div>'}` : '<div class="empty">아직 교재가 없어요. 진도 설정에서 교재를 추가해 주세요.</div>'}</div></div>`;
+      ${rs.length ? `<table class="t rt"><thead><tr><th scope="col">날짜</th><th scope="col">범위</th><th scope="col">결과</th><th scope="col">정답률</th><th scope="col"><span class="sr">지우기</span></th></tr></thead><tbody>${rs.map(r => { const x = planOf(r) || p; return `<tr><th scope="row">${short(r.date)}</th><td>${r.retest ? '재시험 ' : ''}${esc(x.kind === 'dt' ? `${x.book} ${x.range}` : isBook(x) ? r.page || '-' : fmtU(x, r.unit))}</td><td><b class="num ${r.status === 'absent' ? 'absb' : ''}">${resTxt(x, r)}</b></td><td>${r.total ? pct(r.total - r.wrong, r.total) : ''}</td><td class="r"><button class="g" data-a="bd-delrec" data-v="${r.pid}_${r.date}" aria-label="${short(r.date)} 기록 지우기">지우기</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">아직 기록이 없어요.</div>'}` : '<div class="empty">아직 교재가 없어요. 진도 설정에서 교재를 추가해 주세요.</div>'}</div></div>`;
 }
 function reportHtml(i) { const s = ST[i], dt = stuRecs(i).filter(r => r.pid.startsWith('dt')).sort((a, b) => a.date.localeCompare(b.date));
   const sec = (name, rs, pf) => { const m = rate(rs); return `<h2>${esc(name)}</h2><p>본 시험 ${rs.filter(r => r.status === 'done').length}번, 결석 ${rs.filter(r => r.status === 'absent').length}번${m.t ? `, 틀린 수 -${m.x} / ${m.t}, 정답률 ${m.pct}` : ''}</p><table><tr><th>날짜</th><th>범위</th><th>결과</th><th>정답률</th></tr>${rs.map(r => { const p = pf(r); return `<tr><td>${short(r.date)}</td><td>${esc(p.kind === 'dt' ? `${p.book} ${p.range}` : isBook(p) ? r.page || '-' : fmtU(p, r.unit))}</td><td>${resTxt(p, r)}</td><td>${r.total ? pct(r.total - r.wrong, r.total) : ''}</td></tr>`; }).join('')}</table>`; };
@@ -318,46 +340,117 @@ function smallDialog() {
   return shell(k.id ? '일일테스트 수정' : '일일테스트 넣기', '', `${inp('book', '책 이름', 'list="bd-bks" maxlength="40" placeholder="예: 능률 VOCA 중등 기본"')}<datalist id="bd-bks">${[...new Set(ST.flatMap(s => s.books.map(p => p.book)))].map(b => `<option value="${esc(b)}"></option>`).join('')}</datalist>${inp('range', '범위', 'maxlength="30" placeholder="예: Day 1–5"')}${inp('date', '날짜', 'type="date"')}${inp('count', '전체 개수', 'inputmode="numeric" maxlength="4"')}${whoPick(k.who)}<p class="w mut">고른 학생의 그날 단어·문장 시험은 다음 시험일로 넘어가요.</p>`, `${k.id ? '<button class="g danger" data-a="bd-dtdel">삭제</button>' : ''}${cancel}<button class="b k" data-a="bd-dtsave">${k.id ? '저장' : '넣기'}</button>`);
 }
 
-function mbestBoard() {
-  const sub = B.sub.mbest, tabs = seg('mbest', ['진도', '수업', '기록']), own = ST.map((s, i) => [s, i]).filter(([s]) => s.mb.length);
-  if (sub === 1) return top(home(`${DOW[B.day + 1]}요일 수업`, B.day !== wd), '칠해진 만큼 강의를 들었어요.', tabs) + `<div class="tbar"><div class="optset" role="group" aria-label="요일">${[0, 1, 2, 3, 4].map(d => `<button class="pickb dw" data-a="bd-day" data-v="${d}" aria-pressed="${B.day === d}">${DOW[d + 1]}</button>`).join('')}</div></div>
-    ${own.filter(([s]) => s.mb.some(m => m[4].includes(B.day))).sort(([a], [b]) => a.time.localeCompare(b.time)).map(([s]) => `<div class="trow"><span class="num tm">${s.time}</span><div class="who"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></div><div class="stack grow2">${s.mb.filter(m => m[4].includes(B.day)).map(m => `<div class="lrow" ${sj(m[0])}>${sjb(m[0])}<span>${m[1]}</span>${pg(pct(m[2], m[3]), `지난 진도 <b class="num">${m[2]}강</b>`, pct(m[2], m[3]))}</div>`).join('')}</div></div>`).join('') || '<div class="empty">이 요일에는 수업이 없어요.</div>'}`;
-  if (sub === 2) { const w = ST[B.who];
-    return top('진도 기록', '학생을 고르면 과목별 기록이 나와요.', tabs) + `<div class="pane"><div class="plist" role="group" aria-label="학생 고르기">${own.map(([s, i]) => `<button data-a="bd-who" data-v="${i}" aria-pressed="${B.who === i}">${s.name} <span class="sm">${s.grade}</span></button>`).join('')}</div>
-      <div class="pbody"><div class="tbar"><h2 class="ph2">${w.name}</h2><span class="push"></span>${later('PDF 다운로드')}</div>${w.mb.map(m => { const ds = []; for (let d = addDays(T, -1); ds.length < 4; d = addDays(d, -1)) if (m[4].includes(d.getDay() - 1)) ds.push(d);
-        return `<section class="hist"><div class="lrow" ${sj(m[0])}>${sjb(m[0])}<b>${m[1]}</b>${pg(pct(m[2], m[3]), `<span class="num">${m[2]} / ${m[3]}강</span>`, pct(m[2], m[3]))}</div><table class="t"><thead><tr><th scope="col">날짜</th><th scope="col">진도</th><th scope="col">암기</th><th scope="col">문제</th></tr></thead><tbody>${ds.map((d, q) => `<tr><th scope="row">${dl(d)} (${DOW[d.getDay()]})</th><td><b class="num">${m[2] - q}강</b></td><td>${m[5].includes('암기') ? (q === 2 ? 'X' : 'O') : '없음'}</td><td>${m[5].includes('문제') ? (q === 1 ? 'X' : 'O') : '없음'}</td></tr>`).join('')}</tbody></table></section>`; }).join('')}</div></div>`; }
-  let left = 0; const wk = B.week, week = [0, 1, 2, 3, 4].map(d => addDays(T, d - wd + wk * 7));
-  const past = (m, d) => m[2] + wk * m[4].length - m[4].filter(k => k > d).length + m[4].filter(k => k >= wd).length; // 그날까지 들은 강의
-  const rows = own.map(([s, i]) => { const x = rec(i);
-    return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></th>${week.map((w, d) => `<td data-l="${w.getDate()}일 (${DOW[w.getDay()]})" ${!wk && d === wd ? 'data-now' : ''}><div class="stack">${s.mb.map((m, j) => {
-      if (!m[4].includes(d)) return ''; const l = x.m[j].lec;
-      if (wk < 0 || (!wk && d < wd)) return past(m, d) > 0 ? `<div ${hl(true)} ${sj(m[0])}>${sjb(m[0])}<span class="num">${past(m, d)}강</span></div>` : '';
-      if (wk > 0 || d > wd) return `<div class="plan">${sjb(m[0])} <span class="mut sm">${m[1]}</span></div>`;
-      const v = x.abs ? '결석' : l.length ? l.join(', ') + '강' : '기록하기'; if (!x.abs && !l.length) left++;
-      return `<button ${hl(l.length, x.abs)} ${sj(m[0])} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}">${sjb(m[0])}<span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('')}</div></td>`).join('')}</tr>`; }).join('');
-  const isNow = q => !wk && q === wd, th = week[3], name = `${th.getMonth() + 1}월 ${Math.ceil(th.getDate() / 7)}주차`; // 목요일이 든 달로 몇 주차인지 세요
+const mDays = () => { const m = add(B.mc, -dow(B.mc)); return [0, 1, 2, 3, 4].map(q => add(m, q)); };
+const mList = d => ST.map((s, i) => [s, i, mOn(s, d)]).filter(x => x[2].length).sort(([a], [b]) => tmin(mTime(a, d)) - tmin(mTime(b, d)));
+const mLeft = (s, d) => mOn(s, d).some(u => { const r = mAt(u, d); return !wrote(r) && !(r && r.abs); });
+// 과목 한 칸. 누르면 그날 기록 창이 열려요
+function mChip(s, i, u, d, wide) {
+  const r = mAt(u, d), abs = r && r.abs, ok = wrote(r), last = wide && !ok && !abs && lastLec(u, d), v = abs ? '결석' : ok ? esc(lecTxt(u, r.lec)) : d < NOW ? '<span class="badt">미기록</span>' : d === NOW || wide ? '기록하기' : '', say = `${s.name} ${short(d)} ${u.sub} ${abs ? '결석' : ok ? lecTxt(u, r.lec) : d < NOW ? '미기록' : '기록하기'}`;
+  const flat = !wide && d > NOW && !r, course = wide || flat || d === NOW ? `<span class="grow sm">${esc(u.course)}${u.kind === 't' ? ' (수업)' : ''}${last ? ` <span class="mut">지난 ${cntU(u, last)}</span>` : ''}</span>` : '';
+  return `<button ${flat ? 'class="plan pb"' : hl(ok, abs, 'k-mbest')} ${sj(u.sub)} data-a="bd-open" data-id="${i}" data-v="m${u.id}" data-d="${d}" aria-label="${esc(say)}" title="${esc(u.course)}">${sjb(u.sub)}${course}${v || ok ? `<span class="num">${v}</span>` : ''}${abs ? '' : oxs(u, r)}</button>`;
+}
+function mbestBoard() { const tabs = seg('mbest', ['진도', '과목 설정', '수업', '기록']); return [mProg, mPlan, mTimes, mHist][B.sub.mbest](tabs); }
+// 1. 진도: 하루 또는 일주일
+function mProg(tabs) {
+  const days = mDays(), d = B.mc, wk = days.includes(NOW), th = pd(days[3]), name = `${th.getMonth() + 1}월 ${Math.ceil(th.getDate() / 7)}주차`; // 목요일이 든 달로 몇 주차인지 세요
+  const left = ST.reduce((n, s) => n + mOn(s, NOW).filter(u => !wrote(mAt(u, NOW)) && !(mAt(u, NOW) || {}).abs).length, 0);
   const go = (v, t, c) => `<button class="wkb" data-a="bd-week" data-v="${v}" aria-label="${t}">${c}</button>`;
-  return `<div class="band"><div class="wknav">${go(-1, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, wk)}</h1>${go(1, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
-      <p role="status">${home(`${dl(week[0])} ~ ${dl(week[4])}`, wk, 1)}${wk ? '' : left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
-    <div class="tscroll"><table class="t fit dts"><thead><tr><th scope="col" style="width:11%">학생</th>${week.map((d, q) => `<th scope="col" style="width:${wk ? 17.8 : q === wd ? 30 : 14.7}%">${isNow(q) ? `<b class="now">${d.getDate()}일 (${DOW[d.getDay()]}) 오늘</b>` : `${d.getDate()}일 (${DOW[d.getDay()]})`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  let body;
+  if (B.mode) { const own = ST.map((s, i) => [s, i]).filter(([s]) => s.sb.some(u => !u.done) || days.some(q => mOn(s, q).length));
+    body = `<div class="tscroll"><table class="t fit dts"><thead><tr><th scope="col" style="width:11%">학생</th>${days.map(q => `<th scope="col" style="width:${!wk ? 17.8 : q === NOW ? 26 : 15.7}%">${pd(q).getDate()}일 (${DOW[dow(q) + 1]})${q === NOW ? ' <b class="now">오늘</b>' : ''}${offName(q) ? `<div class="sm badt">${esc(offName(q))}</div>` : ''}</th>`).join('')}</tr></thead><tbody>
+      ${own.map(([s, i]) => `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></th>${days.map(q => { const L = mOn(s, q); return L.length ? `<td data-l="${pd(q).getDate()}일 (${DOW[dow(q) + 1]})" ${q === NOW ? 'data-now' : ''}><div class="stack">${L.map(u => mChip(s, i, u, q)).join('')}</div></td>` : '<td></td>'; }).join('')}</tr>`).join('')}</tbody></table></div>`; }
+  else { const L = mList(d), rest = ST.map((s, i) => [s, i]).filter(([s, i]) => s.sb.some(u => !u.done) && !L.some(x => x[1] === i));
+    body = (L.map(([s, i, us]) => `<div class="trow"><span class="num tm">${mTime(s, d)}</span><div class="who"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></div><div class="stack grow2">${us.map(u => mChip(s, i, u, d, true)).join('')}</div></div>`).join('') || `<div class="empty">${offName(d) ? `${esc(offName(d))}이라 수업이 없어요.` : '이날은 수업이 없어요.'}</div>`)
+      + (rest.length ? `<div class="tbar resto"><span class="mut sm">이날 안 오는 학생</span><div class="optset">${rest.map(([s, i]) => `<button class="b s" data-a="bd-open" data-id="${i}" data-v="m" data-d="${d}">${s.name}</button>`).join('')}</div></div>` : ''); }
+  return `<div class="band"><div class="wknav">${go(-7, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, !wk)}</h1>${go(7, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
+      <p role="status">${home(`${dl(pd(days[0]))} ~ ${dl(pd(days[4]))}`, !wk, 1)}${left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
+    <div class="tbar"><div class="optset" role="group" aria-label="보기 방식">${['하루', '일주일'].map((n, q) => `<button class="pickb" data-a="bd-mode" data-v="${q}" aria-pressed="${B.mode === q}">${n}</button>`).join('')}</div>${B.mode ? '' : `<span class="push two"></span><div class="optset five" role="group" aria-label="날짜">${days.map(q => `<button class="pickb" data-a="bd-mday" data-v="${q}" aria-pressed="${q === d}" aria-label="${long(q)} ${esc(offName(q))}">${DOW[dow(q) + 1]} ${pd(q).getDate()}</button>`).join('')}</div>`}</div>${body}`;
+}
+// 2. 과목 설정
+const slotTxt = u => { const L = Object.keys(u.slots).sort(), g = [...new Set(L.map(q => u.slots[q]))]; return g.map(t => `${L.filter(q => u.slots[q] === t).map(q => DOW[+q + 1]).join(', ')} ${t}`).join(' / ') || '요일 없음'; };
+function mPlan(tabs) {
+  const L = ST.map((s, i) => [s, i]).filter(([s]) => !B.grade || s.grade === B.grade).sort(([a], [b]) => gRank(a.grade) - gRank(b.grade) || a.name.localeCompare(b.name, 'ko')), fin = L.flatMap(([s]) => s.sb.filter(u => u.done).map(u => [s, u]));
+  return top('학생별 과목 설정', '여기서 정한 요일에 진도 칸이 나와요.', tabs) + `<div class="tbar"><div class="optset" role="group" aria-label="학년">${['', ...grades()].map(g => `<button class="pickb" data-a="bd-grade" data-v="${g}" aria-pressed="${B.grade === g}">${g || '전체'}</button>`).join('')}</div><span class="push two"></span><button class="b k s" data-a="bd-sadd">과목 추가</button></div>
+    <div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:13%">학생</th><th scope="col" style="width:25%">과목</th><th scope="col" style="width:16%">요일과 시간</th><th scope="col" style="width:12%">표시할 항목</th><th scope="col" style="width:15%">달성률</th><th scope="col" style="width:19%"><span class="sr">과목 추가와 수정</span></th></tr></thead><tbody>
+    ${L.map(([s, i]) => { const us = s.sb.filter(u => !u.done); return (us.length ? us : [null]).map((u, q) => { const head = `<th scope="row"><span class="${q ? 'again' : ''}"><b class="sname">${s.name}</b><span class="mut sm bl">${s.grade}</span></span></th>`,
+      btns = `<td class="r"><div class="rb">${u ? `<button class="b s" data-a="bd-sedit" data-id="${i}" data-v="${u.id}" aria-label="${s.name} ${esc(u.sub)} ${esc(u.course)} 수정">수정</button>` : ''}${q ? '' : `<button class="b s" data-a="bd-sadd" data-id="${i}" aria-label="${s.name} 과목 추가">과목 추가</button>`}</div></td>`;
+      return u ? `<tr class="${q ? '' : 'grp'}">${head}<td data-l="과목"><div>${sjb(u.sub)} ${esc(u.course)}${u.kind === 't' ? ' <span class="mut sm">(수업)</span>' : ''}</div></td><td data-l="요일과 시간">${slotTxt(u)}</td><td data-l="표시할 항목"><span class="${u.mem || u.prob ? '' : 'mut'}">${['mem', 'prob'].filter(k => u[k]).map(k => esc(mkN(u, k))).join(', ') || '없음'}</span></td><td data-l="달성률">${rateBar(u).replace('class="pg"', `class="pg" data-x`).replace('--p:', `${sj(u.sub).slice(7, -1)};--p:`)}</td>${btns}</tr>` : `<tr class="grp">${head}<td colspan="4"><span class="mut">듣는 과목이 없어요.</span></td>${btns}</tr>`; }).join(''); }).join('')}</tbody></table></div>
+    ${fin.length ? `<h2 class="bh">다 들은 과목</h2>${fin.map(([s, u]) => `<div class="mrow3"><b>${s.name}</b><span>${u.sub} ${esc(u.course)}</span><button class="g" data-a="bd-sredo" data-v="${u.id}">다시 듣기</button></div>`).join('')}` : ''}`;
+}
+// 3. 수업: 시간 × 요일
+function mTimes(tabs) {
+  const T3 = {}; ST.forEach((s, i) => s.sb.filter(u => !u.done).forEach(u => { for (const q in u.slots) { const c = ((T3[u.slots[q]] = T3[u.slots[q]] || {})[q] = T3[u.slots[q]][q] || new Map()); c.set(i, [...(c.get(i) || []), u]); } })); const H = Object.keys(T3).sort((a, b) => tmin(a) - tmin(b)), days = mDays();
+  return top('수업 시간표', '학생을 누르면 그날 진도로 가요.', tabs) + (H.length ? `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:10%">시간</th>${days.map((q, n) => `<th scope="col">${DOW[n + 1]}</th>`).join('')}</tr></thead><tbody>${H.map(t => `<tr><th scope="row"><span class="num tm">${t}</span></th>${days.map((q, n) => (T3[t][n] ? `<td data-l="${DOW[n + 1]}요일"><div class="stack">${[...T3[t][n]].map(([i, us]) => `<button class="tb1" data-a="bd-mday" data-v="${q}" data-go="1" aria-label="${ST[i].name} ${long(q)} 진도 보기"><b>${ST[i].name}</b>${us.map(u => `<span class="sj sm" ${sj(u.sub)}>${u.sub}</span>`).join('')}</button>`).join('')}</div></td>` : '<td></td>')).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="empty">정한 수업이 없어요. 과목 설정에서 요일과 시간을 넣어 주세요.</div>');
+}
+// 4. 기록: 한 학생의 한 달을 날짜 × 과목으로
+function mHist(tabs) {
+  const own = ST.map((s, i) => [s, i]).filter(([s]) => s.sb.length), w = ST[B.who], all = w.sb.flatMap(u => mRecs(u.id)), ms = [...new Set([...all.map(r => r.date.slice(0, 7)), NOW.slice(0, 7)])].sort(), mon = ms.includes(B.mm) ? B.mm : ms[ms.length - 1], at = ms.indexOf(mon);
+  const C = w.sb.filter(u => (!B.mu || u.id === B.mu) && (!u.done || B.mu || mRecs(u.id).some(r => r.date.startsWith(mon)))), rs = C.flatMap(u => mRecs(u.id).filter(r => r.date.startsWith(mon))), ds = [...new Set(rs.map(r => r.date))].sort().reverse();
+  const go = (n, t, c) => `<button class="wkb" data-a="bd-mm" data-v="${ms[at + n] || ''}" aria-label="${t}" ${ms[at + n] ? '' : 'disabled'}>${c}</button>`;
+  return `<div class="band"><div class="wknav">${go(-1, '이전 달', CHEV('m15 5-7 7 7 7'))}<h1><button class="homeb" data-a="bd-mm" data-v="" ${at < ms.length - 1 ? 'data-away' : ''} title="누르면 이번 달로 돌아와요">${+mon.slice(0, 4)}년 ${+mon.slice(5)}월</button></h1>${go(1, '다음 달', CHEV('m9 5 7 7-7 7'))}</div><p role="status">학생을 고르면 과목별 기록이 나와요.</p>${tabs}</div>${EX}
+    <div class="pane"><div class="plist" role="group" aria-label="학생 고르기">${own.map(([s, i]) => `<button data-a="bd-who" data-v="${i}" aria-pressed="${B.who === i}">${s.name} <span class="sm">${s.grade}</span></button>`).join('')}</div>
+    <div class="pbody"><div class="tbar"><h2 class="ph2">${w.name}</h2><span class="push"></span><button class="b s" data-a="bd-mpdf" ${all.length ? '' : 'disabled'}>PDF 받기</button></div>
+    ${w.sb.length > 1 ? `<div class="optset bktabs" role="group" aria-label="과목 고르기">${[{ id: '', sub: '모두', course: '' }, ...w.sb].map(u => `<button class="pickb" data-a="bd-mu" data-v="${u.id}" aria-pressed="${B.mu === u.id}">${u.sub} ${esc(u.course)}${u.done ? ' (끝냄)' : ''}</button>`).join('')}</div>` : ''}
+    <div class="stack mrates">${C.map(u => `<div class="lrow" ${sj(u.sub)}>${sjb(u.sub)}<b>${esc(u.course)}</b>${rateBar(u)}</div>`).join('')}</div>
+    ${ds.length ? `<table class="t fit"><thead><tr><th scope="col" style="width:15%">날짜</th>${C.map(u => `<th scope="col">${sjb(u.sub)}${C.filter(x => x.sub === u.sub).length > 1 ? ` <span class="sm">${esc(u.course)}</span>` : ''}</th>`).join('')}<th scope="col" style="width:30%">메모</th></tr></thead><tbody>${ds.map(d => { const memo = C.map(u => [u, mAt(u, d)]).filter(([, r]) => r && r.memo);
+      return `<tr><th scope="row">${short(d)}</th>${C.map(u => { const r = mAt(u, d); return r ? `<td data-l="${esc(u.sub)}"><button class="tb1" data-a="bd-open" data-id="${B.who}" data-v="m${u.id}" data-d="${d}" aria-label="${short(d)} ${esc(u.sub)} 기록 고치기">${r.abs ? '<b class="absb">결석</b>' : `<b class="num">${esc(lecTxt(u, r.lec)) || '-'}</b>${oxs(u, r)}`}</button></td>` : '<td></td>'; }).join('')}${memo.length ? `<td data-l="메모"><div>${memo.map(([u, r]) => `<div class="sm">${C.length > 1 ? `<b>${u.sub}</b> ` : ''}${esc(r.memo)}</div>`).join('')}</div></td>` : '<td></td>'}</tr>`; }).join('')}</tbody></table>` : '<div class="empty">이달에는 기록이 없어요.</div>'}</div></div>`;
+}
+function mReport(i) { const s = ST[i], L = s.sb.filter(u => (!B.mu || u.id === B.mu) && mRecs(u.id).length);
+  return `<div class="rpt"><h1>${s.name} 학생 Mbest 진도 기록</h1><p>${s.grade}, ${long(NOW)}</p>${L.map(u => { const r = mRate(u), ks = ['mem', 'prob'].filter(k => u[k] || mRecs(u.id).some(x => x[k])); return `<h2>${u.sub} ${esc(u.course)}</h2><p>${r ? `달성률 ${r.pct} (${r.n} / ${u.total})` : ''}</p><table><tr><th>날짜</th><th>진도</th>${ks.map(k => `<th>${esc(mkN(u, k))}</th>`).join('')}<th>메모</th></tr>${mRecs(u.id).map(x => `<tr><td>${short(x.date)}</td><td>${x.abs ? '결석' : esc(lecTxt(u, x.lec))}</td>${ks.map(k => `<td>${x[k] || ''}</td>`).join('')}<td>${esc(x.memo)}</td></tr>`).join('')}</table>`; }).join('')}</div>`; }
+// 과목 추가·수정 창
+function subDialog() {
+  const k = B.dl, ed = !!k.id, inp = (key, label, more = '') => `<label>${label}<input class="i" data-ch="bd-bk" data-k="${key}" value="${esc(k[key])}" autocomplete="off" ${more}></label>`, grp = (l, h) => `<div><span class="fl">${l}</span><div class="optset" role="group" aria-label="${l}">${h}</div></div>`;
+  return shell(ed ? '과목 수정' : '과목 추가', ed ? ST[k.i].name : '', `<div class="w">${grp('과목', SUBS.map(v => pick('sub', v, k.sub === v, v)).join(''))}</div>
+    <div class="w g3 g2">${inp('course', '강좌나 교재 이름', 'maxlength="40" placeholder="예: 일차함수"')}${grp('종류', pick('kind', 'l', k.kind === 'l', '강의') + pick('kind', 't', k.kind === 't', '수업'))}
+      ${inp('total', '전체 분량', 'inputmode="numeric" maxlength="4" placeholder="비워도 돼요"')}${grp('단위', [['l', '강'], ['p', '쪽'], ['u', 'Unit']].map(([v, n]) => pick('unit', v, k.unit === v, n)).join(''))}</div>
+    <div class="w">${grp('진도에 표시할 항목', ['mem', 'prob'].map(q => pick(q, '1', k[q], mk1[q])).join(''))}${k.mem || k.prob ? `<div class="g3 g2 mt">${['mem', 'prob'].filter(q => k[q]).map(q => inp(q + 'N', `${mk1[q]} 이름 바꾸기`, `maxlength="10" placeholder="${mk1[q]}"`)).join('')}</div>` : ''}</div>
+    ${ed ? '' : whoPick(k.who)}
+    <div class="w">${grp('듣는 요일과 시간', [0, 1, 2, 3, 4].map(q => pick('days', q, k.days.includes(q), DOW[q + 1])).join(''))}${k.days.length ? `<div class="tms mt">${[...k.days].sort().map(q => `<label>${DOW[q + 1]}<input class="i" data-ch="bd-bk" data-k="t${q}" value="${esc(k['t' + q] || '')}" maxlength="8" autocomplete="off" placeholder="3:30" aria-label="${DOW[q + 1]}요일 시간"></label>`).join('')}</div>` : ''}</div>`,
+    `${ed ? '<button class="g danger" data-a="bd-sdel">과목 빼기</button><button class="b" data-a="bd-sfin">다 들었어요</button>' : ''}<button class="b" data-a="bd-close">취소</button><button class="b k" data-a="bd-ssave">${ed ? '저장' : '추가'}</button>`);
+}
+function saveSub() {
+  const k = B.dl, slots = {}; if (!k.id && !k.who.length) return '학생을 골라 주세요'; if (!k.course.trim()) return '강좌나 교재 이름을 적어 주세요'; if (!k.days.length) return '요일을 골라 주세요';
+  for (const q of k.days) { const v = (k['t' + q] || '').trim(), t = tread(v); if (v && !t) return `${DOW[q + 1]}요일 시간을 3:30처럼 적어 주세요`; slots[q] = t; }
+  const v = { sub: k.sub, course: k.course.trim(), kind: k.kind, total: +k.total || 0, unit: k.unit, mem: !!k.mem, prob: !!k.prob, memN: k.memN.trim(), probN: k.probN.trim() }, put = i => Object.fromEntries(Object.entries(slots).map(([q, t]) => [q, t || ST[i].time]));
+  if (k.id) { const u = subj(k.id); Object.assign(u, v, { slots: put(u.i) }); return ['저장했어요']; }
+  const L = k.who.filter(i => !ST[i].sb.some(u => !u.done && u.sub === v.sub && u.course === v.course)); if (!L.length) return '고른 학생은 이미 이 과목을 듣고 있어요';
+  for (const i of L) ST[i].sb.push(mSubj(i, { ...v, id: `m${i}n${++seq}`, slots: put(i) })); return [`${L.length}명에게 과목을 넣었어요${L.length < k.who.length ? `. 이미 듣고 있는 ${k.who.length - L.length}명은 그대로예요` : ''}`];
 }
 
+// 하루 기록 창 (Today와 Mbest가 같이 써요)
+const mRow = r => ({ lec: '', mem: '', prob: '', memo: '', abs: false, ...r });
+function openDay(i, d) { const s = ST[i], T2 = d === NOW ? onDay(s, NOW) : [], L = mOn(s, d); B.at = i; B.fresh = true;
+  B.d = { date: d, b: Object.fromEntries(T2.map(q => [q.id, val(q, NOW)])), m: Object.fromEntries(L.map(u => [u.id, mRow(mAt(u, d))])), out: {}, abs: L.length + T2.length > 0 && L.every(u => (mAt(u, d) || {}).abs) && T2.every(q => (recAt(q, NOW) || {}).status === 'absent') }; }
 function dialog(tab) {
   if (B.bk) return bookDialog();
-  if (B.dl) return smallDialog();
+  if (B.dl) return B.dl.t === 'sub' ? subDialog() : smallDialog();
   if (B.at === null) return '';
-  const s = ST[B.at], d = B.d, tests = tab === 'mbest' ? [] : onDay(s, NOW), withT = tests.length > 0, f = B.fresh ? 'data-autofocus' : ''; B.fresh = false;
+  const s = ST[B.at], d = B.d, tests = tab === 'mbest' ? [] : onDay(s, NOW), withT = d.date === NOW && onDay(s, NOW).length > 0, f = B.fresh ? 'data-autofocus' : ''; B.fresh = false;
   const cell = (on, bad, label, attrs) => `<button class="mk mini" data-s="${bad && on ? 'abs' : on ? 'on' : ''}" aria-pressed="${on}" ${attrs}>${label}</button>`;
-  const mb = s.mb.map((m, j) => [m, j]).filter(([m]) => m[4].includes(wd));
-  return `<div class="dback" data-a="bd-close"></div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bd-t" tabindex="-1" ${f}>
-    <div class="dhead"><h2 id="bd-t">${s.name}</h2><span>${meta(s)}</span><button class="b push ${d.abs ? 'red' : ''}" data-a="bd-dabs" aria-pressed="${d.abs}">${d.abs ? '결석 취소' : '결석'}</button></div>
+  const us = s.sb.filter(u => d.m[u.id]), more = s.sb.filter(u => !u.done && !d.m[u.id]), next = tab === 'mbest' && mList(d.date).some(([x, i]) => i !== B.at && mLeft(x, d.date));
+  return `<div class="dback" data-a="bd-close"></div><div class="dlg pin" role="dialog" aria-modal="true" aria-labelledby="bd-t" tabindex="-1" ${f}>
+    <div class="dhead"><h2 id="bd-t">${s.name}</h2><span>${tab === 'mbest' ? `${s.grade}, ${short(d.date)}` : meta(s)}</span><button class="b push ${d.abs ? 'red' : ''}" data-a="bd-dabs" aria-pressed="${d.abs}">${d.abs ? '하루 결석 취소' : '하루 결석'}</button></div>
     <div class="dbody">${d.abs ? `<p>${withT ? '이날 시험과 수업이 모두 결석으로 남아요. 시험 범위는 다음 시험일에 그대로 나와요.' : '이날 듣는 과목이 모두 결석으로 남아요.'}</p>` : `
       ${tests.map(p => `<section><div class="dh"><span class="mtag">Test</span><b class="num big">${esc(unitTxt(p, NOW))}</b><span class="mut">${esc(p.book)}</span></div><div class="ins">${numIn(d.b[p.id], 'bd-dnum', s.name, B.at, p)}</div></section>`).join('')}
-      ${mb.map(([m, j]) => `<section><div class="dh"><span class="mtag">Mbest</span>${sjb(m[0])}<span class="mut">${m[1]}</span></div>
-        <div class="dr" role="group" aria-label="${m[0]} 진도"><span>진도</span>${[1, 2, 3, 4].map(q => { const n = m[2] + q; return cell(d.m[j].lec.includes(n), false, n + '강', `data-a="bd-lec" data-id="${j}" data-v="${n}"`); }).join('')}</div>
-        ${m[5].map(k => `<div class="dr" role="group" aria-label="${m[0]} ${k}"><span>${k}</span>${cell(d.m[j].k[k] === 'O', false, 'O', `data-a="bd-ox" data-id="${j}" data-v="${k}O"`)}${cell(d.m[j].k[k] === 'X', true, 'X', `data-a="bd-ox" data-id="${j}" data-v="${k}X"`)}</div>`).join('')}</section>`).join('')}`}
-      <div class="pf-btns"><button class="b" data-a="bd-close">취소</button><button class="b k" data-a="bd-save">저장</button></div></div></div>`;
+      ${us.map(u => { const r = d.m[u.id], last = lastLec(u, d.date), at = `data-id="${u.id}"`, on = nums(r.lec);
+        const head = b => `<div class="dh dh2">${sjb(u.sub)}<span class="mut grow">${esc(u.course)}</span>${b}</div>`;
+        if (d.out[u.id]) return `<section ${sj(u.sub)}>${head(`<span class="sm">이날만 빼요</span><button class="g" data-a="bd-mout" ${at}>취소</button>`)}</section>`;
+        return `<section ${sj(u.sub)}>${head(`<button class="g" data-a="bd-mout" ${at}>하루만 빼기</button><button class="b s ${r.abs ? 'red' : ''}" data-a="bd-mab" ${at} aria-pressed="${r.abs}">${r.abs ? '결석 취소' : '결석'}</button>`)}${r.abs ? '' : `
+        <div class="dr" role="group" aria-label="${u.sub} 진도"><span>진도</span>${u.kind === 'l' && u.unit === 'l' && last ? [1, 2, 3].filter(q => !u.total || last + q <= u.total).map(q => cell(on.includes(last + q), false, last + q + '강', `data-a="bd-lec" ${at} data-v="${last + q}"`)).join('') : ''}<input class="i lin" data-ch="bd-m" data-b="${u.id}" data-k="lec" value="${esc(r.lec)}" maxlength="40" autocomplete="off" placeholder="${last ? '지난 ' + cntU(u, last) : u.unit === 'p' ? '예: 45~52' : '예: 3, 5~6'}" aria-label="${u.sub} 진도 직접 적기"></div>
+        ${['mem', 'prob'].filter(k => u[k] || r[k]).map(k => `<div class="dr" role="group" aria-label="${u.sub} ${esc(mkN(u, k))}"><span>${esc(mkN(u, k))}</span>${cell(r[k] === 'O', false, 'O', `data-a="bd-ox" ${at} data-v="${k}O"`)}${cell(r[k] === 'X', true, 'X', `data-a="bd-ox" ${at} data-v="${k}X"`)}</div>`).join('')}`}
+        <div class="dr"><span>메모</span><input class="i memo" data-ch="bd-m" data-b="${u.id}" data-k="memo" value="${esc(r.memo)}" maxlength="200" autocomplete="off" aria-label="${u.sub} 메모"></div></section>`; }).join('')}
+      ${tab === 'mbest' && more.length ? `<section class="dr more"><b class="sm">이날 안 듣는 과목 넣기</b>${more.map(u => `<button class="b s" data-a="bd-min" data-id="${u.id}">${u.sub} ${esc(u.course)}</button>`).join('')}</section>` : ''}`}
+      <div class="pf-btns"><button class="b" data-a="bd-close">취소</button>${next ? '<button class="b" data-a="bd-save" data-v="next">저장하고 다음 학생</button>' : ''}<button class="b k" data-a="bd-save">저장</button></div></div></div>`;
 }
+function saveDay(tab) { const d = B.d, s = ST[B.at], L = d.date === NOW ? onDay(s, NOW) : [], out = [];
+  if (!d.abs) for (const id in d.m) { const u = subj(id), r = d.m[id], big = !r.abs && !d.out[id] && u.total && plain(r.lec) && Math.max(...nums(r.lec)); if (big > u.total) return `${u.sub} 전체는 ${cntU(u, u.total)}까지예요. 번호를 확인해 주세요`; }
+  if (d.abs) L.forEach(q => out.push([q, { status: 'absent' }])); else if (tab !== 'mbest') for (const q of L) { const v = d.b[q.id]; if (isBook(q) ? !v.pg : v.wr === '') { out.push([q, null]); continue; } const r = toRec(q, v); if (typeof r === 'string') return r; out.push([q, r]); }
+  else if (d.was) L.filter(q => (recAt(q, NOW) || {}).status === 'absent').forEach(q => out.push([q, null]));
+  for (const [q, r] of out) if (r) setRec(q, NOW, r); else delete R[q.id + '_' + NOW];
+  for (const id in d.m) { const u = subj(id), k = id + '_' + d.date, r = d.m[id]; if (d.out[id] && !d.abs) { delete M[k]; if (mDue(u, d.date)) ONE[k] = 'out'; else delete ONE[k]; continue; }
+    if (mDue(u, d.date)) delete ONE[k]; else ONE[k] = 'in';
+    const v = { ...r, lec: r.lec.trim(), memo: r.memo.trim(), abs: d.abs || r.abs, uid: id, i: u.i, date: d.date }; if (v.abs || v.lec || v.mem || v.prob || v.memo) M[k] = v; else delete M[k]; }
+  return ''; }
 
 // 교재 추가·수정 창. B.bk = 적고 있는 내용 (who: 고른 학생 번호들, edit: 고치는 교재 번호)
 const wBooks = () => D.books.map(b => { const L = D.sets.filter(x => x.bookId === b.id).sort((x, y) => (x.order || 0) - (y.order || 0)), c = D.cats.find(x => x.id === b.categoryId);
@@ -417,6 +510,7 @@ let from = null;
 const NUMK = ['n', 'step', 'over', 'total', 'count'];
 export function change(name, el, render) {   // 다시 그리지 않아요: 숫자를 적고 바로 버튼을 눌러도 눌리게
   const { b, k } = el.dataset;
+  if (name === 'bd-m') { const r = B.d && B.d.m[b]; if (!r) return; r[k] = el.value; if (k === 'lec') { const on = nums(el.value); document.querySelectorAll(`.dlg [data-a="bd-lec"][data-id="${b}"]`).forEach(x => { const y = on.includes(+x.dataset.v); x.setAttribute('aria-pressed', y); x.dataset.s = y ? 'on' : ''; }); } return; }
   if (name === 'bd-bk') { const o = B.bk || B.dl; if (!o) return; if (NUMK.includes(k)) el.value = num(el.value); o[k] = el.value;
     if (['src', 'i', 'pid'].includes(k)) { if (k === 'src') { const w = wBooks().find(x => x.id === o.src); o.n = 1; o.total = ''; o.kinds = [w.kind]; } keep(render); const f = document.querySelector(`.dlg [data-k="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
     const v = document.querySelector('.dlg .pv'); if (B.bk && v) v.textContent = preview(B.bk); return; }
@@ -425,7 +519,7 @@ export function change(name, el, render) {   // 다시 그리지 않아요: 숫�
   else B.ty[b + '_' + B.cur] = { ...B.ty[b + '_' + B.cur], [k]: el.value };
 }
 // 숫자를 적고 Enter를 누르면 바로 기록해요
-if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || !e.target.matches('[data-ch=bd-num]')) return; e.preventDefault(); const q = e.target.closest('.trow').querySelector('[data-a=bd-rec]'); e.target.blur(); if (q) q.click(); });
+if (typeof document !== 'undefined') document.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || !e.target.matches('[data-ch=bd-num]')) return; e.preventDefault(); const q = e.target.closest('.tcell, .trow').querySelector('[data-a=bd-rec]'); e.target.blur(); if (q) q.click(); });
 // 창 안에서 고를 때 스크롤 자리가 그대로 있게
 const keep = render => { const o = document.querySelector('.dlg'), y = o ? o.scrollTop : 0; render(); const n = document.querySelector('.dlg'); if (n && o) n.scrollTop = y; };
 // 적은 값을 기록으로 바꿔요. 잘못되면 알려 줄 말을 돌려줘요
@@ -434,14 +528,23 @@ const anyPlan = id => plan(id) || DT.flatMap(t => t.sids.map(i => dtPlan(t, i)))
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok; } }
 export function act(a, ds, tab, { render, toast, sure, pdf }) {
   const i = +ds.id, d = B.d, p = ds.v && anyPlan(ds.v), key = p && p.id + '_' + B.cur, clear = () => { delete B.ty[key]; delete B.ed[key]; };
-  if (a === 'bd-later') return toast('예시 화면이라 이 버튼은 아직 움직이지 않아요');
   if (a === 'bd-sub') B.sub[ds.v] = +ds.i;
-  if (a === 'bd-week') B.week += +ds.v;
-  if (a === 'bd-home') { B.week = 0; B.day = wd; }
+  if (a === 'bd-week') B.mc = add(B.mc, +ds.v);
+  if (a === 'bd-home') B.mc = NOW;
   if (a === 'bd-by') B.by = +ds.v;
   if (a === 'bd-cls') { B.cls = ds.v; B.hp = 0; }
-  if (a === 'bd-day') B.day = +ds.v;
-  if (a === 'bd-who') B.who = +ds.v;
+  if (a === 'bd-mode') B.mode = +ds.v;
+  if (a === 'bd-mday') { B.mc = ds.v; if (ds.go) { B.sub.mbest = 0; B.mode = 0; } }
+  if (a === 'bd-mm') B.mm = ds.v;
+  if (a === 'bd-mu') B.mu = ds.v;
+  if (a === 'bd-mpdf') return pdf(mReport(B.who), `${ST[B.who].name} Mbest 진도 기록 ${NOW}.pdf`);
+  if (a === 'bd-sadd' || a === 'bd-sedit') { const one = ds.id !== undefined, u = ds.v && subj(ds.v); from = `[data-a="${a}"]${one ? `[data-id="${ds.id}"]` : ''}${ds.v ? `[data-v="${ds.v}"]` : ''}`; B.fresh = true;
+    B.dl = { t: 'sub', sub: '수학', course: '', kind: 'l', total: '', unit: 'l', mem: false, prob: false, memN: '', probN: '', who: one ? [i] : [], days: [], ...(u ? { ...u, total: u.total || '', days: Object.keys(u.slots).map(Number), ...Object.fromEntries(Object.entries(u.slots).map(([q, t]) => ['t' + q, t])) } : {}) }; if (!u) delete B.dl.id; }
+  if (a === 'bd-ssave') { const m = saveSub(); if (!Array.isArray(m)) return toast(m); toast(m[0]); }
+  if (a === 'bd-sfin') { subj(B.dl.id).done = true; toast('다 들은 과목으로 옮겼어요. 기록은 그대로 남아요'); }
+  if (a === 'bd-sredo') { subj(ds.v).done = false; toast('다시 듣는 과목으로 옮겼어요'); }
+  if (a === 'bd-sdel') { const u = subj(B.dl.id), s = ST[u.i]; return sure(`${s.name} 학생에게서 "${u.sub} ${u.course}" 과목을 뺄까요? 기록도 함께 없어져요.`).then(ok => { if (!ok) return; s.sb = s.sb.filter(x => x !== u); for (const q of Object.keys(M)) if (M[q].uid === u.id) delete M[q]; if (B.mu === u.id) B.mu = ''; B.dl = null; toast('과목을 뺐어요'); render(); }); }
+  if (a === 'bd-who') { B.who = +ds.v; B.mu = ''; B.mm = ''; }
   if (a === 'bd-go') B.cur = wday(B.cur, +ds.v);
   if (a === 'bd-now') B.cur = NOW;
   if (a === 'bd-grade') B.grade = ds.v;
@@ -449,7 +552,7 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-hp') B.hp = +ds.v ? Math.max(0, B.hp + +ds.v) : 0;
   if (a === 'bd-stu') { B.hs = +ds.v; B.hb = ''; B.sub.wtest = 3; }
   if (a === 'bd-hb') B.hb = ds.v;
-  if (a === 'bd-abs') { if (recAt(p, B.cur)) delete R[key]; else { setRec(p, B.cur, { status: 'absent' }); toast(p.kind === 'dt' ? '결석으로 남겼어요' : '다음 시험일에 같은 범위가 나와요'); } clear(); }
+  if (a === 'bd-abs') { if ((recAt(p, B.cur) || {}).status === 'absent') delete R[key]; else { setRec(p, B.cur, { status: 'absent' }); toast(p.kind === 'dt' ? '결석으로 남겼어요' : '다음 시험일에 같은 범위가 나와요'); } clear(); }
   if (a === 'bd-ed') B.ed[key] = true;
   if (a === 'bd-unrec') { delete R[key]; clear(); }
   if (a === 'bd-rec') { const v = toRec(p, val(p, B.cur)); if (typeof v === 'string') return toast(v); setRec(p, B.cur, v); clear(); }
@@ -472,21 +575,23 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
     B.bk = { mode: W.length ? 'words' : 'own', src: W[0] ? W[0].id : '', kinds: [W[0] ? W[0].kind : 'word'], name: '', label: 'UNIT', n: 1, step: 1, over: 0, total: '', count: 30, from: NOW, who: one ? [i] : [], days: [] };
     if (a === 'bd-bedit') Object.assign(B.bk, { edit: p.id, titles: p.titles, name: p.book, kinds: [p.kind], label: p.label, n: unitAt(p, nextDate(p, NOW) || NOW)[0], step: p.step, over: p.step - p.adv, total: p.total || '', count: p.count, from: p.from, days: [...p.days] }); }
   if (a === 'bd-bset') { const k = B.bk || B.dl, flip = (L, v) => (L.includes(v) ? L.filter(x => x !== v) : [...L, v]);
-    if (ds.id === 'mode') { k.mode = ds.v; k.n = 1; k.total = ''; const w = wBooks().find(x => x.id === k.src); if (ds.v === 'words' && w) k.kinds = [w.kind]; } else if (ds.id === 'rt') k.rt = ds.v; else if (ds.id === 'cls') { const L = ST.map((s, q) => q).filter(q => ST[q].cls === ds.v); k.who = L.every(q => k.who.includes(q)) ? k.who.filter(q => !L.includes(q)) : [...new Set([...k.who, ...L])]; } else k[ds.id] = flip(k[ds.id], ds.id === 'kinds' ? ds.v : +ds.v);
+    if (ds.id === 'mode') { k.mode = ds.v; k.n = 1; k.total = ''; const w = wBooks().find(x => x.id === k.src); if (ds.v === 'words' && w) k.kinds = [w.kind]; } else if (['rt', 'sub', 'kind', 'unit'].includes(ds.id)) k[ds.id] = ds.v; else if (ds.id === 'mem' || ds.id === 'prob') k[ds.id] = !k[ds.id]; else if (ds.id === 'cls') { const L = ST.map((s, q) => q).filter(q => ST[q].cls === ds.v); k.who = L.every(q => k.who.includes(q)) ? k.who.filter(q => !L.includes(q)) : [...new Set([...k.who, ...L])]; } else k[ds.id] = flip(k[ds.id], ds.id === 'kinds' ? ds.v : +ds.v);
+    if (k.t === 'sub' && ds.id === 'days' && k.days.includes(+ds.v) && !k['t' + ds.v]) k['t' + ds.v] = k.days.map(q => k['t' + q]).find(Boolean) || (ST[k.who[0]] || {}).time || '';
     keep(render); const f = document.querySelector(`.dlg [data-a="bd-bset"][data-id="${ds.id}"][data-v="${ds.v}"]`); if (f) f.focus({ preventScroll: true }); return; }
   if (a === 'bd-bdel') { const q = plan(B.bk.edit), s = ST[q.i]; return sure(`${s.name} 학생에게서 "${q.book}" 교재를 뺄까요? 기록도 함께 없어져요.`).then(ok => { if (!ok) return; s.books = s.books.filter(b => b !== q); for (const r of recsOf(q.id)) delete R[r.pid + '_' + r.date]; B.bk = null; toast('교재를 뺐어요'); render(); }); }
   if (a === 'bd-bfin') { plan(B.bk.edit).done = true; toast('끝낸 교재로 옮겼어요. 기록은 그대로 남아요'); }
   if (a === 'bd-bsave') { const m = saveBook(); if (!Array.isArray(m)) return toast(m); toast(m[0]); }
-  if (a === 'bd-open') { from = `[data-a="bd-open"][data-id="${ds.id}"][data-v="${ds.v}"]`; B.at = i; const T2 = onDay(ST[i], NOW); B.d = { ...JSON.parse(JSON.stringify(rec(i))), b: Object.fromEntries(T2.map(q => [q.id, val(q, NOW)])) }; if (!ST[i].mb.some(m => m[4].includes(wd)) && T2.length && T2.every(q => (recAt(q, NOW) || {}).status === 'absent')) B.d.abs = true; B.fresh = true; }
-  if (a === 'bd-dabs') d.abs = !d.abs;
-  if (a === 'bd-lec') { const n = +ds.v, l = d.m[i].lec; d.m[i].lec = l.includes(n) ? l.filter(v => v !== n) : [...l, n].sort((x, y) => x - y); }
-  if (a === 'bd-ox') { const k = ds.v.slice(0, -1), v = ds.v.slice(-1); d.m[i].k[k] = d.m[i].k[k] === v ? '' : v; }
-  if (a === 'bd-save') { const L = onDay(ST[B.at], NOW), out = []; if (d.abs) L.forEach(q => out.push([q, { status: 'absent' }]));
-    else if (tab !== 'mbest') for (const q of L) { const v = d.b[q.id]; if (isBook(q) ? !v.pg : v.wr === '') { out.push([q, null]); continue; } const r = toRec(q, v); if (typeof r === 'string') return toast(r); out.push([q, r]); }
-    else if (rec(B.at).abs) L.forEach(q => out.push([q, null]));
-    for (const [q, r] of out) if (r) setRec(q, NOW, r); else delete R[q.id + '_' + NOW]; const { b, ...rest } = d; B.r[B.at] = rest; }
-  const close = ['bd-save', 'bd-close', 'bd-bsave', 'bd-bfin', 'bd-xsave', 'bd-dtsave', 'bd-mgo'].includes(a); if (close) { B.at = null; B.d = null; B.bk = null; B.dl = null; }
+  if (a === 'bd-open') { from = `[data-a="bd-open"][data-id="${ds.id}"][data-v="${ds.v}"]${ds.d ? `[data-d="${ds.d}"]` : ''}`; openDay(i, ds.d || NOW); B.d.was = B.d.abs; }
+  if (['bd-dabs', 'bd-mab', 'bd-mout', 'bd-min', 'bd-lec', 'bd-ox'].includes(a)) { const r = d.m[ds.id];
+    if (a === 'bd-dabs') { d.abs = !d.abs; if (!d.abs && d.was) for (const q in d.m) d.m[q].abs = false; }
+    if (a === 'bd-mab') r.abs = !r.abs; if (a === 'bd-mout') d.out[ds.id] = !d.out[ds.id]; if (a === 'bd-min') d.m[ds.id] = mRow(null);
+    if (a === 'bd-ox') { const k = ds.v.slice(0, -1), v = ds.v.slice(-1); r[k] = r[k] === v ? '' : v; }
+    if (a === 'bd-lec') { const L = plain(r.lec) ? nums(r.lec) : [], n = +ds.v; r.lec = pack(L.includes(n) ? L.filter(v => v !== n) : [...L, n]); }
+    keep(render); const f = document.querySelector(a === 'bd-min' ? `.dlg [data-b="${ds.id}"]` : `.dlg [data-a="${a}"]${ds.id ? `[data-id="${ds.id}"]` : ''}${ds.v ? `[data-v="${ds.v}"]` : ''}`); if (f) f.focus({ preventScroll: true }); return; }
+  if (a === 'bd-save') { const m = saveDay(tab); if (m) return toast(m);
+    if (ds.v === 'next') { const L = mList(d.date), at = L.findIndex(x => x[1] === B.at), n = [...L.slice(at + 1), ...L.slice(0, Math.max(0, at))].find(([s]) => mLeft(s, d.date)); toast(`${ST[B.at].name} 저장했어요`); if (n) { openDay(n[1], d.date); B.d.was = B.d.abs; return render(); } } }
+  const close = ['bd-save', 'bd-close', 'bd-bsave', 'bd-bfin', 'bd-xsave', 'bd-dtsave', 'bd-mgo', 'bd-ssave', 'bd-sfin'].includes(a); if (close) { B.at = null; B.d = null; B.bk = null; B.dl = null; }
   render();
   if (close && from) { const el = document.querySelector(from); if (el) el.focus({ preventScroll: true }); }
 }
-export const reset = () => { B.bk = null; B.dl = null; B.cur = NOW; B.hp = 0; B.at = null; B.d = null; };
+export const reset = () => { B.bk = null; B.dl = null; B.cur = NOW; B.hp = 0; B.at = null; B.d = null; B.mc = NOW; B.mm = ''; };
