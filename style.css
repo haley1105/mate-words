@@ -689,3 +689,7 @@ body:has(.m-card){background:var(--sel)}
 .rstu .wrw{min-height:30px;align-items:center;box-sizing:border-box}.lt>div{display:flex;align-items:center;gap:8px;min-height:30px;min-width:0}.lt>div+div{margin-top:4px}
 @media (min-width:761px){.rstu tbody :is(th,td){vertical-align:top}.rstu .nmb[aria-pressed]{min-height:30px!important}}
 .lt>div{align-items:flex-start}.lt .ltest{flex:none}.lt .sm{padding-top:4px;min-width:0}.rstu .wrws{min-height:30px}.rstu thead th:first-child{text-indent:10px}
+/* Mbest 진도: 학년마다 묶음, 빈 칸은 올려놓으면 + */
+.mwk .gr th{padding:14px 5px 6px;font-size:15px;font-weight:600;text-align:left!important}.mwk tbody:first-of-type .gr th{padding-top:8px}.mwk .gr .sm{margin-left:4px;font-weight:400}@media (min-width:761px){.t.mwk tr:not(.gr)>*{border-top-color:var(--line)}}
+.adde button{display:block;width:100%;min-height:42px;border:1px dashed transparent;border-radius:8px;background:none;color:transparent;font-size:16px;cursor:pointer}.adde button:is(:hover,:focus-visible){border-color:var(--line2);color:var(--sub)}
+@media (max-width:760px){.t.fit.mwk .adde{display:none}.t.fit.mwk tr:not(.gr)>*{border-top:0}.t.fit.mwk .gr{padding:12px 0 4px}.t.fit.mwk .gr th{padding:0;border:0}.t.fit.mwk .gr+tr{border-top:0;padding-top:4px}}
