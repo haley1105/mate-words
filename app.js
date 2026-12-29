@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229131759';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229131759';
-import { readOld, planImport } from './roster.js?v=20261229131759';
+import { createStore, teacherEmail } from './store.js?v=20261229131830';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229131830';
+import { readOld, planImport } from './roster.js?v=20261229131830';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1545,7 +1545,7 @@ function resOne(s, sets, tests) {
     <div><div><h3>세트별 진도</h3>${setTiles(s.id, sets)}</div>
       <div><h3>틀린 단어 ${left.length}개${many ? ` <span class="mut">2번 이상 틀린 단어 ${many}개</span>` : ''}</h3><div class="wrws">${left.map(wchip).join('') || `<span class="mut sm">${mine.some(x => x[1].length) ? '틀린 단어가 없어요' : '아직 본 시험이 없어요'}</span>`}</div></div></div>
     <h3>시험 점수</h3>${mine.length ? `<table class="t fit rt ctr"><thead><tr><th scope="col" style="width:30%">시험</th><th scope="col" style="width:15%">시험 친 날</th><th scope="col" style="width:16%">점수</th><th scope="col">틀린 단어</th></tr></thead><tbody>${mine.map(([t, all]) => { const x = all[all.length - 1], bad = x ? (x.answers || []).map((an, i) => (an.ok ? null : t.items[i])).filter(Boolean) : [];
-      return `<tr><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}" title="이 시험의 전체 결과 보기">${esc(t.title)}</button></th><td data-l="시험 친 날">${x ? `<span class="sm">${fmtDate(x.at)}</span>` : ''}</td><td data-l="점수">${x ? `<div><b class="num ltest">${x.score} / ${x.total}</b>${all.length > 1 ? ` <span class="mut sm nth">${all.length}번째</span>` : ''}</div>` : '<span class="badt sm">아직 안 봤어요</span>'}</td><td data-l="틀린 단어"><div class="sm">${x ? bad.map(w => esc(w.en)).join(', ') || '모두 맞았어요' : ''}</div></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut sm">이 학생에게 낸 시험이 없어요.</p>'}
+      return `<tr><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}" title="이 시험의 전체 결과 보기">${esc(t.title)}</button></th><td data-l="시험 친 날">${x ? `<span class="sm">${fmtDate(x.at)}</span>` : ''}</td><td data-l="점수">${x ? `<div><b class="num ltest">${x.score} / ${x.total}</b></div>` : '<span class="badt sm">아직 안 봤어요</span>'}</td><td data-l="틀린 단어"><div class="sm">${!x ? '' : !bad.length ? '<span class="mut">없음</span>' : t.kind === 'sentence' ? `문장 ${bad.length}개` : bad.map(w => esc(w.en)).join(', ')}</div></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut sm">이 학생에게 낸 시험이 없어요.</p>'}
     ${prac.length ? `<h3>혼자 연습한 점수</h3><p class="sm prac">${prac.map(r => `<span>${esc(r.setTitle)} <b class="num">${r.score} / ${r.total}</b> <span class="mut">${fmtDate(r.at)}</span></span>`).join('')}</p>` : ''}</section>`;
 }
 // 세트 진도: 학생마다 세트를 얼마나 외웠는지 (세트 이름을 누르면 그 세트로 가요)
@@ -2536,7 +2536,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229131759'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229131830'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
