@@ -629,10 +629,12 @@ body:has(.m-card){background:var(--sel)}
 .geg button{min-height:30px;padding:0 3px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;font-weight:400;color:inherit;cursor:pointer}.geg button:disabled{cursor:default;opacity:1;color:inherit}
 @media (hover:hover){.geg button:not(:disabled):hover{box-shadow:inset 2px 0 0 #4d7a1c}}@media (pointer:coarse){.geg button{min-height:40px}}
 
-/* 세트 목록 두 단 */
-.units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}
-@media (max-width:1023px){.units2{grid-template-columns:minmax(0,1fr)}.units2 table+table thead{visibility:collapse}}
-
+/* 세트 목록: 가로 한 줄에 두 세트 */
+.units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none}
+.urow{display:grid;grid-template-columns:minmax(72px,30%) minmax(0,1fr) auto;align-items:center;gap:14px;min-height:75px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.uhead{min-height:0;padding:9px 6px;font-size:14px;color:var(--sub)}
+@media (max-width:1023px){.units2{gap:0 18px}.urow{gap:10px;padding-left:2px;padding-right:2px}}
+@media (max-width:760px){.units2{grid-template-columns:minmax(0,1fr)}.uhead+.uhead{display:none}}
 /* 만든 시험지 */
 .pphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.ppbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ppbtns .linkbtn{font-size:13px;margin-right:4px}.ppbtns .b:disabled{opacity:.45;cursor:default}
 .ppn{display:flex;align-items:center;gap:10px}.ppn input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--edge)}.ppn .nmb{text-align:left}
