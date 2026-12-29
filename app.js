@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229115403';
-import { readOld, planImport } from './roster.js?v=20261229115403';
+import { createStore, teacherEmail } from './store.js?v=20261229115511';
+import { readOld, planImport } from './roster.js?v=20261229115511';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -845,14 +845,14 @@ function studyView() {
   if (st.mode === 'memo') {
     const q = promptOf(it.w, st.dir), a = answerOf(it.w, st.dir);
     return `<div class="study">${top}
-      <button class="flash" data-a="flip" aria-label="카드 뒤집기">
+      <div class="flash"><button class="flipb" data-a="flip" aria-label="카드 뒤집기">
         <span class="q ${st.dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</span>
         ${st.flipped ? `<span class="a">${esc(a)}</span>` : `<span class="hint">눌러서 ${st.dir === 'en' ? '뜻' : '영어'} 보기</span>`}
       </button>
       <div class="cardbtns">
         <button class="b" data-a="speak" data-v="${esc(it.w.en)}" aria-label="발음 듣기">${ICON.speaker}</button>
         <button class="b" data-a="memo" data-v="0">몰라요</button><button class="b k" data-a="memo" data-v="1">알아요</button>
-      </div></div>`;
+      </div></div></div>`;
   }
   if (it && it.type === 'order') {
     const used = new Set(it.built), chk = st.checked;
@@ -2495,7 +2495,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229115403'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229115511'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
