@@ -43,7 +43,7 @@
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
 - 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.
 - 사이트 제목: MATE + 노란 점(Haley가 고른 시안 1번). `app.js`의 `LOGO`(SVG) 하나를 로그인·선생님·학생 화면이 같이 써요. 브라우저 탭 그림은 `index.html`의 `rel="icon"`.
-- 글꼴: IBM Plex Sans KR(본문, Haley가 고름 2026-12-30. 없는 글자는 Pretendard), Fredoka(영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 본문 글꼴: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록, 암기 카드의 한글 뜻은 얇은 400), 나눔스퀘어라운드 ExtraBold("뜻 → 단어"에서 문제로 크게 나오는 한글. Fredoka에는 한글이 없어서 가장 닮은 글꼴), 종이 시험지도 Pretendard(로고 "Mate."만 ExtraBold `MateLogo`). 모두 `fonts/`에 직접 넣어 둠.
+- 글꼴: IBM Plex Sans KR(본문, Haley가 고름 2026-12-30. 없는 글자는 Pretendard. **학생 화면은 Pretendard 그대로**: `--base`를 `body:has(.swrap)`에서 바꿈), Fredoka(영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 본문 글꼴: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록, 암기 카드의 한글 뜻은 얇은 400), 나눔스퀘어라운드 ExtraBold("뜻 → 단어"에서 문제로 크게 나오는 한글. Fredoka에는 한글이 없어서 가장 닮은 글꼴), 종이 시험지도 Pretendard(로고 "Mate."만 ExtraBold `MateLogo`). 모두 `fonts/`에 직접 넣어 둠.
 - Firebase(WORDS·관리): 프로젝트 **mate-words-web**. `config.js`에 실제 설정(공개해도 되는 값). **데모용 config로 덮어쓰지 말 것.**
 - 선생님 Google 계정: `haleycharm464@gmail.com` (config.js `TEACHER_GOOGLE_EMAILS`, firestore.rules `isGoogleTeacher`).
 - `firestore.rules`는 Haley가 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
