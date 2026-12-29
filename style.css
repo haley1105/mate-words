@@ -526,7 +526,7 @@ body:has(.m-card){background:var(--sel)}
 /* Mbest: 과목 아이콘 + 책 이름 */
 .bdg{display:inline-block;flex:none;padding:4px 7px;border-radius:6px;background:var(--mark);font-size:13px;font-weight:700;line-height:1.2;white-space:nowrap}
 .bk1{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 8px;width:100%;min-height:36px;padding:3px 6px;border:1px solid transparent;border-radius:9px;background:none;text-align:left;font-size:14px;line-height:1.3}.bk1:hover{border-color:var(--line2)}
-.bk1 .bkn{min-width:0;word-break:keep-all;overflow-wrap:anywhere}.bk1 .res{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px}.bk1 .absb{font-size:13px}.rec0{color:var(--sub);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.bk1 .bkn{min-width:0;word-break:keep-all;overflow-wrap:anywhere}.bk1 .res{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:15px}.bk1 .absb{font-size:13px}
 .bk1.wide{grid-template-columns:auto minmax(0,1fr) auto;min-height:42px;padding-inline:10px;border-color:var(--line)}.bk1.wide:hover{border-color:#1a1a1a}.bk1.wide .res{grid-column:3}
 .sixs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.six{display:grid;justify-items:center;min-height:50px;padding:5px 2px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-weight:700;line-height:1.25}.six .sm{font-weight:400}.six[data-has="1"]{background:var(--mark);border-color:transparent}.six[aria-pressed=true]{border-color:#1a1a1a;box-shadow:inset 0 0 0 1px #1a1a1a}.bkt{align-items:center}
 @media (max-width:760px){.sixs{gap:6px}.bk1{min-height:42px}}
