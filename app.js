@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229102852';
-import { readOld, planImport } from './roster.js?v=20261229102852';
+import { createStore, teacherEmail } from './store.js?v=20261229103217';
+import { readOld, planImport } from './roster.js?v=20261229103217';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -640,7 +640,7 @@ function detailView(set) {
   ${isTeacher() ? `<section class="box"><h2 style="margin-bottom:14px">반에 배정</h2>
     ${D.classes.length ? `<div class="classgrid">${D.classes.map(c => { const on = set.classIds.includes(c.id);
       return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="assign" data-id="${c.id}" ${on ? 'checked' : ''}>${esc(clsName(c))}</label>`; }).join('')}</div>`
-      : '<div class="help">반이 없어요. 학생·반 메뉴에서 먼저 반을 만들어 주세요.</div>'}
+      : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
   </section>` : ''}
 
   <section>
@@ -1194,7 +1194,7 @@ function assignView() {
     <div class="box" style="display:flex;flex-direction:column;gap:12px">
       <div class="field-label">시험 볼 반</div>
       ${D.classes.length ? `<div class="classgrid">${D.classes.map(c => `<label class="${preset.has(c.id) ? 'on' : ''}"><input type="checkbox" name="classIds" value="${c.id}" ${preset.has(c.id) ? 'checked' : ''}>${esc(clsName(c))}</label>`).join('')}</div>`
-        : '<div class="help">반이 없어요. 학생·반 메뉴에서 먼저 반을 만들어 주세요.</div>'}
+        : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
     </div>
     <div class="box help" style="line-height:1.8">
       <b style="color:#222">${n}문항</b> · ${QTYPE_NAME[qt] || qt} · ${S.opt.dir === 'en' ? (sen ? '문장 → 해석' : '단어 → 뜻') : (sen ? '해석 → 문장' : '뜻 → 단어')}${!a.mix && S.opt.range >= 0 ? ` · ${S.opt.range + 1}구간` : ''}<br>
@@ -1381,7 +1381,7 @@ function classPanel() {
   if (S.reportTestId) return testReportView();
   if (S.ct && S.ct.classId === S.classId) return classTestView();
   const c = D.classes.find(x => x.id === S.classId);
-  if (!D.classes.length) return `<div class="empty"><h2 style="margin-bottom:10px">아직 반이 없어요</h2>반을 만든 뒤 세트를 배정하고, 학생·반 메뉴에서 학생을 이 반에 넣으세요.<br><button class="primary" data-a="class-add" style="margin-top:18px">+ 반 추가</button></div>`;
+  if (!D.classes.length) return `<div class="empty"><h2 style="margin-bottom:10px">아직 반이 없어요</h2>반을 만든 뒤 세트를 배정하고, 관리 메뉴에서 학생을 이 반에 넣으세요.<br><button class="primary" data-a="class-add" style="margin-top:18px">+ 반 추가</button></div>`;
   if (!c) return '<div class="empty">왼쪽에서 반을 골라 주세요.</div>';
   const students = D.students.filter(s => s.classId === c.id);
   const sets = D.sets.filter(s => s.classIds.includes(c.id));
@@ -1396,7 +1396,7 @@ function classPanel() {
     const others = D.students.filter(x => x.classId !== c.id);
     const none = others.filter(x => !x.classId || !D.classes.some(k => k.id === x.classId)), moved = others.filter(x => !none.includes(x));
     const chip = x => `<button class="chip stu-pick" data-a="class-stu-assign" data-id="${x.id}">${esc(x.name)}${gradeNow(x) ? `<small>${esc(gradeNow(x))}</small>` : ''}${x.classId && !none.includes(x) ? `<small>${esc(D.classes.find(k => k.id === x.classId).name)}</small>` : ''}</button>`;
-    return `<section class="box"><div class="help" style="margin-bottom:10px">학생을 누르면 이 반에 들어와요. 새 학생은 학생·반 메뉴에서 먼저 추가해 주세요.</div>
+    return `<section class="box"><div class="help" style="margin-bottom:10px">학생을 누르면 이 반에 들어와요. 새 학생은 관리 메뉴에서 먼저 추가해 주세요.</div>
       ${others.length ? `${none.length ? `<div class="field-label" style="margin-bottom:6px">반 없는 학생</div><div class="chips">${none.map(chip).join('')}</div>` : ''}
       ${moved.length ? `<div class="field-label" style="margin:${none.length ? 14 : 0}px 0 6px">다른 반 학생 <span class="muted" style="font-weight:400">누르면 이 반으로 옮겨요</span></div><div class="chips">${moved.map(chip).join('')}</div>` : ''}`
       : '<div class="help">배정할 학생이 없어요. 모든 학생이 이미 이 반에 있어요.</div>'}
@@ -1440,7 +1440,7 @@ function classPanel() {
         <td class="muted">${fmtDate(lastStudy(st.id))}</td></tr>`).join('')}
     </tbody></table></div>`;
     const wordSets = sets.filter(s => s.type !== 'sentence'), senSets = sets.filter(s => s.type === 'sentence');
-    if (!students.length) return `<section><h2 style="margin-bottom:12px">학생별 진도</h2><div class="help">이 반에 학생이 없어요. 학생·반 메뉴에서 추가하세요.</div></section>`;
+    if (!students.length) return `<section><h2 style="margin-bottom:12px">학생별 진도</h2><div class="help">이 반에 학생이 없어요. 관리 메뉴에서 추가하세요.</div></section>`;
     if (!sets.length) return `<section><h2 style="margin-bottom:12px">학생별 진도</h2><div class="help">배정된 세트가 없어요. 위 "세트 배정"에서 체크하세요.</div></section>`;
     let kind = S.progKind || 'word';
     if (kind === 'sentence' && !senSets.length) kind = 'word';
@@ -1837,7 +1837,7 @@ async function act(a, ds) {
 
 /* ───────── 메이트 통합 화면 (선생님): 오늘 · 단어시험 · 엠베스트 · WORDS · 학생·반 ───────── */
 // [값, 이름, 고른 탭과 제목 띠 색, 작은 네모 색]
-const TABS = [['today', '오늘', '#fdf7d8', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#fdefe4', '#f7b286'], ['people', '학생·반', '#fdf7d8', '']];
+const TABS = [['today', 'Today', '#feeedd', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#fde7ef', '#f59dba'], ['people', '관리', '#f0eafc', '']];
 const tabsNow = () => (demo ? TABS : TABS.slice(1)); // "오늘"은 아직 데모에만 있어요
 const TOOL = { test: 'Test', mbest: 'Mbest', words: 'Words' };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -2339,7 +2339,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229102852'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229103217'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
