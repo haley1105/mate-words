@@ -314,18 +314,18 @@ table.t{width:100%;border-collapse:collapse}
 .tab[aria-current]::before,.tab[aria-current]::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
 .tab[aria-current]::before{left:-14px;background:radial-gradient(circle at 0 0,transparent 13.5px,var(--c) 14px)}
 .tab[aria-current]::after{right:-14px;background:radial-gradient(circle at 100% 0,transparent 13.5px,var(--c) 14px)}
-.band{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0 0 16px;min-height:76px;box-sizing:border-box;padding:14px clamp(14px,1.8vw,26px);border-radius:16px;background:var(--c)}
-.band h1{font-family:var(--num);font-size:30px;font-weight:600;line-height:1.2;letter-spacing:-.4px}
-.band p{font-size:18px}
+.band{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:0 0 12px;min-height:52px;box-sizing:border-box;padding:6px clamp(12px,1.4vw,20px);border-radius:14px;background:var(--c)}
+.band h1{font-family:var(--num);font-size:21px;font-weight:600;line-height:1.2;letter-spacing:-.4px}
+.band p{font-size:15px}
 .tseg{display:flex;flex-wrap:wrap;gap:2px;margin-left:auto}
-.tseg button{min-height:44px;padding:0 18px;border:0;border-radius:22px;background:none;font-weight:600}
+.tseg button{min-height:36px;padding:0 14px;border:0;border-radius:18px;background:none;font-size:15px;font-weight:600}
 .tseg button:hover{background:rgba(255,255,255,.6)}
 .tseg button[aria-pressed=true]{background:#fff;font-weight:700;box-shadow:inset 0 0 0 1px #1a1a1a}
 .tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:4px 0 10px}
 .ph2{font-size:24px;font-weight:700}
 .folder>:not(.band,.dback,.dlg){margin-inline:clamp(2px,1.2vw,16px)}
 .appframe{display:block;box-sizing:border-box;width:100%;height:max(680px,calc(100vh - 210px));margin-inline:0!important;border:1px solid var(--line);border-radius:12px;background:#fff}
-@media (max-width:760px){.tseg{margin-left:0}.band h1{font-size:28px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab[aria-current]{font-size:15px}.tab .dot{width:8px;height:8px}}
+@media (max-width:760px){.band{padding-block:10px}.tseg{margin-left:0}.tseg button{min-height:44px}.mhead .logo{font-size:30px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab[aria-current]{font-size:15px}.tab .dot{width:8px;height:8px}}
 
 /* 학생·반 */
 .pgrid{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start}
@@ -383,7 +383,7 @@ table.t{width:100%;border-collapse:collapse}
 
 /* 데모: 오늘·단어시험·엠베스트 예시 화면 (demo.js) */
 .exnote{margin-bottom:10px;font-size:14px;color:var(--sub)}
-.tcount{display:flex;flex-wrap:wrap;gap:4px 22px;margin-left:auto}.tcount .num{margin-left:6px;font-size:22px}
+.tcount{display:flex;flex-wrap:wrap;gap:4px 22px;margin-left:auto}.tcount{font-size:15px}.tcount .num{margin-left:6px;font-size:18px}
 .t tr:not(.grp)>*{border-top-color:transparent}.t thead+tbody:not(:has(.grp)) tr>*{border-top-color:var(--line)}
 .tm{font-size:20px}.rg{font-size:18px;white-space:nowrap}.big{font-size:21px}.now{color:#1a1a1a}
 .stack{display:flex;flex-direction:column;gap:6px;min-width:0}.grow2{flex:1 1 320px}
