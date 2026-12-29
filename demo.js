@@ -170,7 +170,9 @@ async function seedMore(store) {
     const tid = s.cls === '화목반' ? 'ex-t4' : 'ex-t2', t = await store.get('tests', tid), at = now - day, miss = [1, 0, 3, 2][q % 4]; if (!t || !Array.isArray(t.items) || q === 1 || q === 4) continue;
     await store.set('submissions', `${tid}_${id}_${at}`, { testId: tid, uid: id, name: s.name, classId: cid[s.cls], score: t.items.length - miss, total: t.items.length, at, answers: t.items.map((x, i) => (i >= t.items.length - miss ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); }
 }
-async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); }
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); }
+// 낸 시험 관리 예시: 지난주 UNIT 01 시험은 마감해 둬요
+async function seedShut(store) { if (await store.get('meta', 'seedsh')) return; await store.set('meta', 'seedsh', { at: Date.now() }); if (await store.get('tests', 'ex-t1')) await store.update('tests', 'ex-t1', { closed: true }); }
 async function seedAll(store) {
   await seedCal(store);
   if (await store.get('meta', 'seed')) return;
@@ -323,7 +325,7 @@ function homework(s) {
   const day = 864e5, ago = t => Date.now() - (t.createdAt || 0);
   return (D.tests || []).filter(t => !t.paper && (t.studentIds && t.studentIds.length ? t.studentIds.includes(u.id) : (t.classIds || []).includes(u.classId)))
     .map(t => ({ t, sub: (D.subs || []).filter(x => x.testId === t.id && x.uid === u.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0] }))
-    .filter(({ t, sub }) => ago(t) < 7 * day || (!sub && ago(t) < 30 * day)).reverse();
+    .filter(({ t, sub }) => (sub || !t.closed) && (ago(t) < 7 * day || (!sub && ago(t) < 30 * day))).reverse();
 }
 const DV = '<i class="dv"></i>'; // 한 칸에 두 개면 사이에 줄
 function todayBoard() {
