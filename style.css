@@ -569,7 +569,7 @@ body:has(.m-card){background:var(--sel)}
 /* Words 시험 결과: 학생마다 진도·점수·틀린 단어 */
 .resbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .rest .pg,.sturec .rescols .pg{min-height:30px;padding:0 10px;font-size:14px}.rest .stack,.rescols .stack{gap:4px}.rest .wrw{min-height:28px;padding:2px 8px;cursor:default}.sturec .wrw{cursor:default}.rest .wrw:hover,.sturec .wrw:hover{border-color:transparent}
-.sturec h3{margin:14px 0 8px;font-size:14px;font-weight:600}.sturec h3 .mut{font-weight:400}.rescols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:0 28px}.rescols h3{margin-top:4px}
+.sturec h3{margin:14px 0 8px;font-size:14px;font-weight:600}.sturec h3 .mut{margin-left:4px;font-size:12.5px;font-weight:400}.rescols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:0 28px}.rescols h3{margin-top:4px}
 .rest .score-chip{margin:0;border:0}.rest button.score-chip{cursor:pointer}.rest button.score-chip:hover{text-decoration:underline}.prac{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
 .nmb{white-space:normal;text-align:left}
 @container (max-width:640px){.rescols{grid-template-columns:minmax(0,1fr)}}
