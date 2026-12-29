@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229110102';
-import { readOld, planImport } from './roster.js?v=20261229110102';
+import { createStore, teacherEmail } from './store.js?v=20261229111333';
+import { readOld, planImport } from './roster.js?v=20261229111333';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1154,6 +1154,15 @@ async function pdfPaper() {
     toast('PDF를 만들지 못했어요. "인쇄하기"에서 "PDF로 저장"을 골라 주세요.');
   }
 }
+// 글과 표로 된 문서 하나를 A4 PDF로 받기
+async function pdfDoc(html, filename) {
+  toast('PDF를 만드는 중이에요…');
+  try {
+    const h2p = await loadHtml2Pdf(); try { await document.fonts.ready; } catch {}
+    await h2p().set({ margin: 12, filename, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h2'] } }).from(html, 'string').save();
+    toast('PDF 파일을 받았어요');
+  } catch { toast('이 화면에서는 PDF를 만들지 못했어요'); }
+}
 function downloadPaper() {
   const pp = S.paper;
   const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(pp.title)} 시험지</title>
@@ -1971,7 +1980,7 @@ const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg"
     <label class="w">수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
     <div class="pf-btns w"><button class="b" type="button" data-a="h-close">취소</button><button class="b k" type="submit">추가</button></div></form></div>`;
 async function mateAction(a, ds) {
-  if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast, sure }); return true; }
+  if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast, sure, pdf: pdfDoc }); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (demo) demo.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
@@ -2373,7 +2382,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229110102'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229111333'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
