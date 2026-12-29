@@ -583,3 +583,7 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:760px){.mhead .b.s,.shead .b.s{min-height:36px;padding:0 9px;font-size:13px}.mhead .mname{padding:0 4px;font-size:14px}.mhead .g,.shead .g{padding-inline:4px;font-size:14px}.mhead,.shead{flex-wrap:nowrap;white-space:nowrap}.mhead .mname{min-width:0;overflow:hidden;text-overflow:ellipsis}}
 /* 날짜 표의 학생 칸과 정답률도 가운데 */
 @media (min-width:761px){.t.dts :is(th:first-child,td:last-child:not(:has(.stack))),.t.dts th:first-child .nmb{text-align:center}}
+/* 학생 세트 화면: 위쪽 여백 줄이고, 설정과 학습하기 칸이 빈 곳 없이 차게 */
+.swrap .backrow{margin:-14px 0 -20px -10px}.swrap .sg4{grid-template-columns:minmax(0,1fr)}.swrap .sg4>.wide{grid-column:auto}
+.swrap .modes{grid-template-columns:repeat(2,minmax(0,1fr))}.swrap .modes .mode{padding:11px 13px}.swrap .modes .mode:last-child:nth-child(odd){grid-column:1/-1}
+@media (min-width:700px){.swrap .snav{margin-bottom:12px}.swrap .backrow{margin:-6px 0 -14px -10px}.swrap .backrow .g{min-height:32px;height:32px}.swrap .modes{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.swrap .modes .mode:last-child:nth-child(odd){grid-column:auto}.swrap .mode span{font-size:13px;word-break:keep-all}}
