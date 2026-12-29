@@ -264,7 +264,7 @@ ST.forEach((s, i) => { s.sb = []; const list = s.mb.map(m => ({ sub: m[0], cours
 
 const comes = () => ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd) || onDay(s, NOW).length || mOn(s, NOW).length).sort(([a], [b]) => a.time.localeCompare(b.time));
 const here = comes();
-const B = { dl: null, st: null, bk: null, sub: { wtest: 0, mbest: 0 },  ty: {}, ed: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], who: 4, mc: NOW, mm: '', mu: '', fresh: false };
+const B = { dl: null, st: null, bk: null, sub: { today: 0, wtest: 0, mbest: 0 },  ty: {}, ed: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], who: 4, mc: NOW, mm: '', mu: '', fresh: false };
 here.slice(0, 2).forEach(([s, i], q) => { if (s.books[0] && !HOL[NOW]) setRec(s.books[0], NOW, { status: 'done', total: 30, wrong: q ? 0 : 2 }); const u = !q && s.sb.find(u => mDue(u, NOW)); if (u) M[u.id + '_' + NOW] = { uid: u.id, i, date: NOW, lec: String(lastLec(u, NOW) + 1), mem: '', prob: '', memo: '' }; });
 // 적고 있는 값: 새로 적은 것 → 저장된 기록 → 미리 정한 전체 개수
 const val = (p, d) => { const r = recAt(p, d) || {}; return { tot: r.total ?? p.count ?? '', wr: r.wrong ?? '', pg: r.page || '', ...B.ty[p.id + '_' + d] }; };
@@ -300,8 +300,8 @@ function homework(s) {
 }
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0] };
-  const now = comes(), rows = now.map(([s, i], q) => {
-    const first = !q || now[q - 1][0].time !== s.time, nm = t => `<span class="nm">${esc(t)}</span>`;
+  const byG = B.sub.today === 1, key = s => (byG ? s.grade : s.time), now = byG ? comes().sort(([a], [b]) => gRank(a.grade) - gRank(b.grade) || a.time.localeCompare(b.time)) : comes(), rows = now.map(([s, i], q) => {
+    const first = !q || key(now[q - 1][0]) !== key(s), nm = t => `<span class="nm">${esc(t)}</span>`;
     const test = onDay(s, NOW).map(p => { const r = recAt(p, NOW), ab = r && r.status === 'absent', u = esc(unitTxt(p, NOW)); c.t[1]++; if (r) c.t[0]++;
       return tcell('k-test', `data-id="${i}" data-v="t${p.id}"`, r, ab, nm(p.book), u, r ? resTxt(p, r) : '기록', `${s.name} Test ${esc(p.book)} ${u}, ${r ? resTxt(p, r) : '기록하기'}`); }).join('');
     const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW), ab = !!(r && r.abs), on = wrote(r), l = lastLec(u, NOW); c.m[1]++; if (on || ab) c.m[0]++;
@@ -309,11 +309,11 @@ function todayBoard() {
     const st = [...onDay(s, NOW).map(p => (recAt(p, NOW) || {}).status === 'absent'), ...mOn(s, NOW).map(u => !!(mAt(u, NOW) || {}).abs)], out = st.length > 0 && st.every(Boolean); // 결석이면 숙제 칸도 비워요
     const hw = out ? '' : homework(s).map(({ t, sub }) => { const v = sub ? `${sub.score} / ${sub.total}` : '아직', k = t.wrong ? '틀린 단어 시험' : t.kind === 'sentence' ? '문장 시험' : '단어 시험';
       return tcell('k-hw', '', !!sub, false, nm(k), esc(t.title), v, `${s.name} 숙제 ${k} ${esc(t.title)}, ${v}`); }).join('');
-    return `<tr class="${first ? 'grp' : ''}"><td class="ti num">${first ? s.time : `<span class="again">${s.time}</span>`}</td><th scope="row"><b>${s.name}</b><span>${s.grade}</span></th>${[test, mbs, hw].map(x => `<td class="lane"><div class="cs">${x}</div></td>`).join('')}</tr>`;
+    return `<tr class="${first ? 'grp' : ''}"><td class="ti num">${first ? key(s) : `<span class="again">${key(s)}</span>`}</td><th scope="row"><b>${s.name}</b><span>${byG ? s.time : s.grade}</span></th>${[test, mbs, hw].map(x => `<td class="lane"><div class="cs">${x}</div></td>`).join('')}</tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0], head = (k, t) => `<th scope="col" class="lane ${k}"><span class="hd">${t}</span></th>`;
-  return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`)
-    + (now.length ? `<div><table class="tdy"><thead><tr><th scope="col">시간</th><th scope="col">학생</th>${head('k-test', 'Test')}${head('k-mbest', 'Mbest')}${head('k-hw', '숙제')}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
+  return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, seg('today', ['시간별', '학년별']))
+    + (now.length ? `<div><table class="tdy"><thead><tr><th scope="col">${byG ? '학년' : '시간'}</th><th scope="col">학생</th>${head('k-test', 'Test')}${head('k-mbest', 'Mbest')}${head('k-hw', '숙제')}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
 }
 
 const kd = p => `<span class="kd">${KIND[p.kind]}</span>`;
