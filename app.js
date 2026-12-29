@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229120825';
-import { readOld, planImport } from './roster.js?v=20261229120825';
+import { createStore, teacherEmail } from './store.js?v=20261229120931';
+import { readOld, planImport } from './roster.js?v=20261229120931';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -647,9 +647,9 @@ function detailView(set) {
       <button class="primary" data-a="study" data-v="test" style="margin-top:auto">${go('test', '테스트 시작')}</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
-      <p class="help" style="margin:0">문항 수·문제 방향·학습 범위는 위 설정대로 나옵니다. 버튼을 누르면 시험지가 열리고 바로 인쇄할 수 있어요. 정답지가 뒤에 붙어 있습니다.</p>
-      ${sen ? '<p class="help" style="margin:0">문장 시험지는 해석과 /로 나눈 섞인 단어가 나오고, 바른 순서로 문장을 쓰게 돼요.</p>' : ''}
+      <div class="field-label">단 나누기</div>
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['1', '1단', 'opt-sshape', o.sshape], ['2', '2단', 'opt-sshape', o.sshape]] : [['2', '2단', 'opt-shape', o.shape], ['3', '3단', 'opt-shape', o.shape], ['4', '4단', 'opt-shape', o.shape]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
+      <p class="help" style="margin:0">문항 수·문제 방향·학습 범위는 위 설정대로 나와요. 정답지가 뒤에 붙어 있어요.${sen ? ' 해석과 /로 나눈 섞인 단어를 보고 바른 순서로 문장을 써요.' : ''}</p>
       <button class="outline" data-a="paper" style="margin-top:auto">시험지 만들기</button>
     </section>
   </div>
@@ -669,6 +669,8 @@ function detailView(set) {
 }
 
 
+// "모두 선택": 보이는 것을 모두 골라요. 이미 다 골라져 있으면 모두 풀어요
+const flipAll = (sel, ids) => (ids.length && ids.every(x => sel.includes(x)) ? sel.filter(x => !ids.includes(x)) : [...new Set([...sel, ...ids])]);
 function quizView() {
   const q = S.quiz, book = bookOf(q.bookId), cat = catOf(book.categoryId), o = S.opt, sen = q.kind === 'sentence';
   const sets = setsOfBook(q.bookId).filter(x => (x.type === 'sentence') === sen);
@@ -680,7 +682,7 @@ function quizView() {
   <div class="ph" style="margin-top:-12px"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(bkFull(book))} · ${sen ? '문장' : '단어'} 시험</h1></div>
   <section class="box">
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>시험 범위 <span class="help">${q.sel.length}세트 · ${total}${sen ? '문장' : '단어'}</span></h2>
-      <span><button class="linkbtn" data-a="quiz-all" style="font-size:13px">모두 선택</button> <button class="linkbtn" data-a="quiz-none" style="font-size:13px;margin-left:8px">모두 해제</button></span></div>
+      <span><button class="linkbtn" data-a="quiz-all" style="font-size:13px">모두 선택</button></span></div>
     <div class="classgrid">${pageSets.map(x => { const on = q.sel.includes(x.id);
       return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="quiz-set" data-id="${x.id}" ${on ? 'checked' : ''}>${esc(x.title)}</label>`; }).join('')}</div>
     ${pages > 1 ? `<div class="pager" role="navigation" aria-label="세트 페이지">${Array.from({ length: pages }, (_, i) => `<button class="chip sq ${i === page ? 'on' : ''}" data-a="quiz-page" data-v="${i}" aria-current="${i === page ? 'page' : 'false'}">${i + 1}</button>`).join('')}</div>` : ''}
@@ -698,8 +700,9 @@ function quizView() {
       <button class="primary" data-a="study" data-v="test" data-mix="1" style="margin-top:auto">테스트 시작</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
-      <p class="help" style="margin:0">고른 세트에서 문항 수만큼 섞어서 나와요. 정답지가 뒤에 붙어 있어요.</p>
-      ${sen ? `<p class="help" style="margin:0">문장 시험지는 해석과 /로 나눈 섞인 단어가 나오고, 바른 순서로 문장을 쓰게 돼요.</p><div class="chips" style="flex-wrap:nowrap">${[['1', '1단'], ['2', '2단']].map(([v, l]) => chip('opt-sshape', v, l, o.sshape === v)).join('')}</div>` : `<div class="chips" style="flex-wrap:nowrap">${[['2', '2단'], ['3', '3단'], ['4', '4단']].map(([v, l]) => chip('opt-shape', v, l, o.shape === v)).join('')}</div>`}
+      <div class="field-label">단 나누기</div>
+      <div class="chips" style="flex-wrap:nowrap">${(sen ? [['1', '1단'], ['2', '2단']].map(([v, l]) => chip('opt-sshape', v, l, o.sshape === v)) : [['2', '2단'], ['3', '3단'], ['4', '4단']].map(([v, l]) => chip('opt-shape', v, l, o.shape === v))).join('')}</div>
+      <p class="help" style="margin:0">고른 세트에서 문항 수만큼 섞어서 나와요. 정답지가 뒤에 붙어 있어요.${sen ? ' 해석과 /로 나눈 섞인 단어를 보고 바른 순서로 문장을 써요.' : ''}</p>
       <button class="outline" data-a="quiz-paper" style="margin-top:auto">시험지 만들기</button>
     </section>
   </div>`;
@@ -1373,7 +1376,7 @@ function classTestView() {
     <div><div class="field-label" style="margin-bottom:6px">책</div>${cat ? `<div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="ct-book" data-id="${x.id}">${esc(bkName(x))}</button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
     ${bk ? `<div class="row" style="margin:16px 0 8px;justify-content:space-between"><div class="row" style="gap:10px"><span class="field-label">세트</span>
         ${hasSen && hasWord ? `<div class="segs compact"><button class="seg ${!sen ? 'on' : ''}" data-a="ct-kind" data-v="word">단어 세트</button><button class="seg ${sen ? 'on' : ''}" data-a="ct-kind" data-v="sentence">문장 세트</button></div>` : ''}</div>
-        <span><button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button> <button class="linkbtn" data-a="ct-none" style="font-size:13px;margin-left:8px">모두 해제</button></span></div>
+        <span><button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button></span></div>
       <div class="classgrid">${list.map(x => { const on = ct.sel.includes(x.id);
         return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="ct-set" data-id="${x.id}" ${on ? 'checked' : ''}>${esc(x.title)}</label>`; }).join('')}</div>` : ''}
     ${src ? `<div class="help" style="margin-top:12px">${ct.sel.length}세트 · ${src.words.length}${sen ? '문장' : '단어'} 선택됨</div>` : ''}` : '<div class="help">이 반에 배정된 세트가 없어요. 반 화면의 "세트 배정"에서 먼저 세트를 배정해 주세요.</div>'}
@@ -1381,7 +1384,7 @@ function classTestView() {
   </section>
   <section class="box"><div class="row" style="gap:12px;margin-bottom:12px"><h2>대상 학생</h2>
       <div class="segs compact"><button class="seg ${ct.target !== 'pick' ? 'on' : ''}" data-a="ct-target" data-v="all">반 전체</button><button class="seg ${ct.target === 'pick' ? 'on' : ''}" data-a="ct-target" data-v="pick">학생 선택</button></div></div>
-    ${ct.target === 'pick' ? (classStudents.length ? `<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="linkbtn" data-a="ct-stu-all" style="font-size:13px">모두 선택</button> <button class="linkbtn" data-a="ct-stu-none" style="font-size:13px;margin-left:8px">모두 해제</button></div>
+    ${ct.target === 'pick' ? (classStudents.length ? `<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="linkbtn" data-a="ct-stu-all" style="font-size:13px">모두 선택</button></div>
       <div class="classgrid">${classStudents.map(st => { const on = (ct.stu || []).includes(st.id); return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="ct-stu" data-id="${st.id}" ${on ? 'checked' : ''}>${esc(st.name)}</label>`; }).join('')}</div>
       <div class="help" style="margin-top:10px">${(ct.stu || []).length}명 선택됨 · 선택한 학생에게만 이 테스트가 보여요.</div>` : '<div class="help">이 반에 학생이 없어요.</div>')
       : `<div class="help">이 반 학생 ${classStudents.length}명 모두에게 테스트가 나가요.</div>`}
@@ -1806,8 +1809,7 @@ async function act(a, ds) {
     case 'quiz-open': {
       S.quiz = { bookId: S.bookId, kind: S.unitKind === 'sentence' ? 'sentence' : 'word', sel: [] }; S.screen = 'quiz'; window.scrollTo({ top: 0 }); return render(); }
     case 'quiz-close': S.screen = 'list'; return render();
-    case 'quiz-all': S.quiz.sel = setsOfBook(S.quiz.bookId).filter(x => (x.type === 'sentence') === (S.quiz.kind === 'sentence')).map(x => x.id); return render();
-    case 'quiz-none': S.quiz.sel = []; return render();
+    case 'quiz-all': S.quiz.sel = flipAll(S.quiz.sel, setsOfBook(S.quiz.bookId).filter(x => (x.type === 'sentence') === (S.quiz.kind === 'sentence')).map(x => x.id)); return render();
     case 'quiz-page': S.quiz.page = +ds.v; return render();
     case 'quiz-paper': { const pp = makePaper(mixSet(), true); if (!pp) return; S.paper = pp; S.paperPart = null; S.screen = 'paper'; window.scrollTo({ top: 0 }); return render(); }
     case 'study': return startStudy(ds.v, ds.mix === '1' || (S.study && S.study.back === 'quiz' && S.screen === 'study'));
@@ -1839,15 +1841,13 @@ async function act(a, ds) {
     case 'ct-open': S.ct = { classId: S.classId, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
     case 'ct-close': S.ct = null; return render();
     case 'ct-target': S.ct.target = ds.v; if (!S.ct.stu) S.ct.stu = []; return render();
-    case 'ct-stu-all': S.ct.stu = D.students.filter(st => st.classId === S.ct.classId).map(st => st.id); return render();
-    case 'ct-stu-none': S.ct.stu = []; return render();
+    case 'ct-stu-all': S.ct.stu = flipAll(S.ct.stu || [], D.students.filter(st => st.classId === S.ct.classId).map(st => st.id)); return render();
     case 'ct-cat': S.ct.cat = S.ct.cat === ds.id ? null : ds.id; S.ct.book = null; return render();
     case 'ct-book': { S.ct.book = ds.id; const all = setsOfBook(ds.id).filter(x => x.classIds.includes(S.ct.classId));
       if (!all.some(x => (x.type === 'sentence') === (S.ct.kind === 'sentence'))) { S.ct.kind = S.ct.kind === 'sentence' ? 'word' : 'sentence'; S.ct.sel = []; }
       return render(); }
     case 'ct-kind': if (S.ct.kind !== ds.v) { S.ct.kind = ds.v; S.ct.sel = []; } return render();
-    case 'ct-all': S.ct.sel = [...new Set([...S.ct.sel, ...setsOfBook(S.ct.book).filter(x => x.classIds.includes(S.ct.classId)).filter(x => (x.type === 'sentence') === (S.ct.kind === 'sentence')).map(x => x.id)])]; return render();
-    case 'ct-none': S.ct.sel = []; return render();
+    case 'ct-all': S.ct.sel = flipAll(S.ct.sel, setsOfBook(S.ct.book).filter(x => x.classIds.includes(S.ct.classId)).filter(x => (x.type === 'sentence') === (S.ct.kind === 'sentence')).map(x => x.id)); return render();
     case 'report-open': S.reportTestId = ds.id; window.scrollTo({ top: 0 }); return render();
     case 'report-close': S.reportTestId = null; return render();
     case 'test-del': { const t = D.tests.find(x => x.id === ds.id); if (!t || !await sure(`"${t.title}" 시험을 삭제할까요? 학생 제출 결과도 함께 안 보이게 돼요.`)) return;
@@ -2513,7 +2513,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120825'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120931'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
