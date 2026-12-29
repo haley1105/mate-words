@@ -748,3 +748,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 .typing .ansform{flex:none;display:flex;flex-direction:row;gap:8px}.typing .answer-input{flex:1;max-width:none;height:54px;border:2px solid #4f74cf;font-size:20px}.typing .answer-input:focus{outline:0;border-color:#2a3fa8}.typing .answer-input:disabled{border-color:#c6d3f5}.typing .ansform .primary{flex:none;width:80px;min-width:0;height:54px;min-height:54px;padding:0;border-radius:12px;font-size:17px}
 .study-top .g[hidden]{display:none}.study-top:has(.bk) .g{padding-inline:6px}
 .focus .blu:not(.typing) .qcard{flex:none;min-height:min(560px,70vh)}
+/* Test: 기록·수정 버튼은 작게, 숫자를 적으면 칸 안의 이름(전체·틀림)은 숨겨요 */
+.folder .trow .btns button{min-height:30px;height:30px;padding-block:0;border-radius:7px;font-size:14px}.folder .trow .btns .b{padding-inline:10px}.folder .rb .b.s{min-height:30px;padding-inline:9px;border-radius:7px}
+.trow .nin:has(input:not(:placeholder-shown)) span{display:none}.trow .nin input:not(:placeholder-shown){text-align:center}
+@media (max-width:760px){.folder .trow .btns button{min-height:36px;height:36px}.folder .rb .b.s{min-height:36px}}
