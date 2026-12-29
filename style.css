@@ -261,7 +261,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 
 /* ───────── 메이트 디자인: 흰 바탕, 색은 고른 탭·제목 띠·칠해진 칸에만 ───────── */
 .num{font-weight:500;font-variant-numeric:tabular-nums}
-b.num,h1.num,h2.num{font-weight:600}
+b.num,h1.num,h2.num{font-weight:700}
 .mut{color:var(--sub)}.sm{font-size:14px}.strong{font-weight:700}.nowrap{white-space:nowrap}.r{text-align:right!important}.push{margin-left:auto}
 .grow{flex:1;min-width:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -297,7 +297,7 @@ table.t{width:100%;border-collapse:collapse}
 .t tr.past>*{color:#6b6b65}
 .sname{font-size:18px;font-weight:700}
 .rowname{min-height:36px;padding:0;border:0;background:none;text-align:left;font-size:18px;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:5px}
-.rowname.num{font-weight:600}.rowname:hover{text-decoration-color:#1a1a1a}
+.rowname.num{font-weight:700}.rowname:hover{text-decoration-color:#1a1a1a}
 .empty{padding:36px 10px;text-align:center;color:var(--sub)}
 .import-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--sel);border-radius:12px;padding:12px 16px}
 
