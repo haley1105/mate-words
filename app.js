@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229112021';
-import { readOld, planImport } from './roster.js?v=20261229112021';
+import { createStore, teacherEmail } from './store.js?v=20261229112754';
+import { readOld, planImport } from './roster.js?v=20261229112754';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -565,16 +565,16 @@ function unitsView(book) {
   S.unitKind = kind;
   const sets = hasSen ? all.filter(x => (x.type === 'sentence') === (kind === 'sentence')) : all;
   const avgOf = s => { const ps = D.students.filter(x => s.classIds.includes(x.classId)).map(x => pct(knownCount(s, D.allProg.find(p => p.uid === x.id && p.setId === s.id) || null), s.words.length)); return ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null; };
-  const rows = sets.map(s => { const v = avgOf(s), names = D.classes.filter(c => s.classIds.includes(c.id)).map(c => esc(c.name)).join(', ');
+  const rows = sets.map(s => { const v = avgOf(s);
     return `<tr><th scope="row"><button class="rowname num" data-a="open-set" data-id="${s.id}">${esc(s.title)}</button><div class="mut sm">${s.type === 'sentence' ? '문장' : '단어'} ${s.words.length}개</div></th>
-      <td>${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, `<b class="num">${v}%</b>`, '')}</td><td>${names || '<span class="mut">배정 전</span>'}</td>
+      <td data-l="외운 정도">${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, `<b class="num">${v}%</b>`, '')}</td>
       <td class="r"><button class="b" data-a="set-edit" data-id="${s.id}" aria-label="${esc(s.title)} 수정">수정</button></td></tr>`; }).join('');
   return `<div class="tbar"><h2 class="ph2">${esc(cat ? cat.name + ' ' : '')}${esc(bkFull(book))}</h2>
     ${hasSen ? `<div class="optset" role="group" aria-label="세트 종류">
       <button class="pickb" data-a="unit-kind" data-v="word" aria-pressed="${kind === 'word'}">단어 세트</button>
       <button class="pickb" data-a="unit-kind" data-v="sentence" aria-pressed="${kind === 'sentence'}">문장 세트</button></div>` : ''}
     <span class="push"></span>${sets.length ? `<button class="b" data-a="quiz-open">${kind === 'sentence' ? '문장' : '단어'} 시험 내기</button>` : ''}<button class="b k" data-a="set-new">새 세트</button></div>
-  ${sets.length ? `<div class="tscroll"><table class="t" style="min-width:640px"><thead><tr><th scope="col" style="width:24%">세트</th><th scope="col" style="width:42%">학생들이 외운 ${kind === 'sentence' ? '문장' : '단어'}</th><th scope="col">배정된 반</th><th scope="col"><span class="sr">수정</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+  ${sets.length ? `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:30%">세트</th><th scope="col">학생들이 외운 ${kind === 'sentence' ? '문장' : '단어'}</th><th scope="col" style="width:14%"><span class="sr">수정</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
     : '<div class="empty">이 책에는 아직 세트가 없어요. 새 세트를 눌러 단어를 넣어 주세요.</div>'}`;
 }
 
@@ -604,12 +604,14 @@ function detailView(set) {
   ${isTeacher() ? '' : pgBar(k, n, '외운 만큼 칠해져요', `${k} / ${n}${sen ? '문장' : '단어'}`, 'green')}
 
   <section class="box settings" aria-label="학습 설정">
-    <div class="lb">구간<small>10개씩</small></div>
+    <div class="${isTeacher() ? '' : 'wide'}"><div class="lb">구간<small>10개씩</small></div>
     <div class="chips">${chip('opt-range', -1, '전체', o.range < 0)}${segs.map((sw, i) => chip('opt-range', i, `${i + 1}구간 ${sw.filter(w => p.known && p.known[wkey(w)]).length}/${sw.length}`, o.range === i)).join('')}</div>
-    <div class="lb">문제 방향</div>
+    </div><div><div class="lb">문제 방향</div>
     <div class="segs">${seg('opt-dir', 'en', '단어 → 뜻', o.dir === 'en')}${seg('opt-dir', 'ko', '뜻 → 단어', o.dir === 'ko')}</div>
-    <div class="lb">학습 범위</div>
+    </div><div><div class="lb">학습 범위</div>
     <div class="segs">${seg('opt-scope', 'all', `전체 ${cnt('all')}`, o.scope === 'all')}${seg('opt-scope', 'unknown', `덜 외움 ${cnt('unknown')}`, o.scope === 'unknown')}${seg('opt-scope', 'star', `★ ${cnt('star')}`, o.scope === 'star')}${seg('opt-scope', 'review', `복습 ${cnt('review')}`, o.scope === 'review')}</div>
+    </div>${isTeacher() ? `<div><div class="lb">배정할 반</div>${D.classes.length ? `<div class="chips cls3">${D.classes.map(c => { const on = set.classIds.includes(c.id);
+      return `<label class="chip ${on ? 'on' : ''}"><input type="checkbox" data-ch="assign" data-id="${c.id}" ${on ? 'checked' : ''}>${esc(clsName(c))}</label>`; }).join('')}</div>` : '<div class="help">관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}</div>` : ''}
   </section>
 
   <section><h2 style="margin-bottom:12px">학습하기</h2><div class="modes">
@@ -633,15 +635,9 @@ function detailView(set) {
       <p class="help" style="margin:0">문항 수·문제 방향·학습 범위는 위 설정대로 나옵니다. 버튼을 누르면 시험지가 열리고 바로 인쇄할 수 있어요. 정답지가 뒤에 붙어 있습니다.</p>
       ${sen ? '<p class="help" style="margin:0">문장 시험지는 해석과 /로 나눈 섞인 단어가 나오고, 바른 순서로 문장을 쓰게 돼요.</p>' : ''}
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['1', '1단', 'opt-sshape', o.sshape], ['2', '2단', 'opt-sshape', o.sshape]] : [['2', '2단', 'opt-shape', o.shape], ['3', '3단', 'opt-shape', o.shape], ['4', '4단', 'opt-shape', o.shape]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
-      <button class="outline" data-a="paper">시험지 만들기</button>
+      <button class="outline" data-a="paper" style="margin-top:auto">시험지 만들기</button>
     </section>
   </div>
-
-  ${isTeacher() ? `<section class="box"><h2 style="margin-bottom:14px">반에 배정</h2>
-    ${D.classes.length ? `<div class="classgrid">${D.classes.map(c => { const on = set.classIds.includes(c.id);
-      return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="assign" data-id="${c.id}" ${on ? 'checked' : ''}>${esc(clsName(c))}</label>`; }).join('')}</div>`
-      : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
-  </section>` : ''}
 
   <section>
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>${sen ? '문장' : '단어'} 목록 <span style="font-weight:500;color:#666;font-size:14px">${n}</span></h2>
@@ -2382,7 +2378,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229112021'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229112754'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
