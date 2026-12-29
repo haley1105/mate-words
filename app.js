@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229130737';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130737';
-import { readOld, planImport } from './roster.js?v=20261229130737';
+import { createStore, teacherEmail } from './store.js?v=20261229130850';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130850';
+import { readOld, planImport } from './roster.js?v=20261229130850';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -670,7 +670,7 @@ const quizPapers = () => { const k = S.quiz.kind === 'sentence' ? 'sentence' : '
 function madePapers(sets, sen) {
   const all = quizPapers(), pick = all.filter(t => (S.quiz.pp || []).includes(t.id)), n = pick.length;
   return `<section class="box made"><div class="pphead"><h2>만든 시험지 <span class="help">${all.length}개</span></h2>
-    ${all.length ? `<div class="ppbtns"><button class="linkbtn" data-a="pp-all">모두 선택</button><button class="b" data-a="pp-view" ${n ? '' : 'disabled'}>미리보기</button><button class="b" data-a="pp-print" data-v="a" ${n ? '' : 'disabled'}>답지 인쇄</button><button class="b k" data-a="pp-print" data-v="q" ${n ? '' : 'disabled'}>문제지 인쇄</button></div>` : ''}</div>
+    ${all.length ? `<div class="ppbtns"><button class="linkbtn" data-a="pp-all">모두 선택</button><button class="b" data-a="pp-dels" ${n ? '' : 'disabled'}>삭제</button><button class="b" data-a="pp-view" ${n ? '' : 'disabled'}>미리보기</button><button class="b" data-a="pp-print" data-v="a" ${n ? '' : 'disabled'}>답지 인쇄</button><button class="b k" data-a="pp-print" data-v="q" ${n ? '' : 'disabled'}>문제지 인쇄</button></div>` : ''}</div>
     ${all.length ? `<table class="t fit"><thead><tr><th scope="col">시험지</th><th scope="col" style="width:20%">문항</th><th scope="col" style="width:22%">만든 날</th><th scope="col" style="width:80px"><span class="sr">삭제</span></th></tr></thead><tbody>
     ${all.map(t => `<tr><th scope="row"><div class="ppn"><input type="checkbox" data-ch="pp-pick" data-id="${t.id}" ${pick.includes(t) ? 'checked' : ''} aria-label="${esc(t.title)} 고르기"><button class="g nmb" data-a="pp-open" data-id="${t.id}">${esc(t.title)}</button></div></th>
         <td data-l="문항">${t.count}${sen ? '문장' : '단어'}, ${t.cols}단</td><td data-l="만든 날">${fmtDate(t.createdAt)}</td>
@@ -1805,6 +1805,8 @@ async function act(a, ds) {
     case 'pp-print': return printPaper(pickedPapers(), ds.v);
     case 'pp-del': { const t = D.papers.find(x => x.id === ds.id); if (!t || !await sure(`"${t.title}" 시험지를 삭제할까요?`)) return;
       return guarded(async () => { await store.remove('tests', t.id); D.papers = D.papers.filter(x => x.id !== t.id); S.quiz.pp = (S.quiz.pp || []).filter(x => x !== t.id); toast('시험지를 삭제했어요'); render(); }); }
+    case 'pp-dels': { const L = quizPapers().filter(t => (S.quiz.pp || []).includes(t.id)); if (!L.length || !await sure(L.length === 1 ? `"${L[0].title}" 시험지를 삭제할까요?` : `고른 시험지 ${L.length}개를 삭제할까요?`)) return;
+      return guarded(async () => { try { for (const t of L) { await store.remove('tests', t.id); D.papers = D.papers.filter(x => x.id !== t.id); S.quiz.pp = S.quiz.pp.filter(x => x !== t.id); } toast(`시험지 ${L.length}개를 삭제했어요`); } finally { render(); } }); }
     case 'paper-print': return printPaper();
     case 'paper-download': return downloadPaper();
     case 'paper-pdf': return pdfPaper();
@@ -2527,7 +2529,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130737'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130850'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

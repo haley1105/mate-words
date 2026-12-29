@@ -667,3 +667,7 @@ body:has(.m-card){background:var(--sel)}
 .ddl{max-height:300px;overflow-y:auto}.ddl label{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 8px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer}
 .ddl label:has(:checked){background:var(--sel)}.ddl input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--edge)}
 @media (hover:hover){.ddl label:not(:has(:checked)):hover{background:var(--quiet)}}@media (pointer:coarse){.ddl label{min-height:42px}}
+
+/* 만든 시험지: 낮고 좁은 버튼 */
+.made .b{min-height:32px;padding:0 10px;border-radius:8px;font-size:13px}.ppbtns{gap:6px}
+@media (max-width:760px){.made .b{min-height:36px;padding:0 8px}.ppbtns{gap:5px}.ppbtns .linkbtn{margin-right:0}}
