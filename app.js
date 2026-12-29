@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229114938';
-import { readOld, planImport } from './roster.js?v=20261229114938';
+import { createStore, teacherEmail } from './store.js?v=20261229115403';
+import { readOld, planImport } from './roster.js?v=20261229115403';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -174,6 +174,7 @@ const SNAP_FIELDS = ['tab', 'psub', 'view', 'open', 'bookId', 'setId', 'screen',
 const snapKey = () => 'mate-words-ui-' + (store.user ? store.user.uid : '');
 function saveSnap() {
   if (!store || !store.user) return;
+  if (S.screen === 'study') keepStudy();
   try { const o = { at: Date.now() }; SNAP_FIELDS.forEach(k => (o[k] = S[k])); localStorage.setItem(snapKey(), JSON.stringify(o)); } catch {}
 }
 function restoreSnap() {
@@ -186,6 +187,7 @@ function restoreSnap() {
   if (S.setId && !setOf(S.setId)) { S.setId = null; if (S.screen === 'detail') S.screen = 'list'; }
   if (S.study && S.study.setId === '__test' && !D.tests.some(t => t.id === S.study.testId)) S.study = null;
   if (S.study && S.study.setId !== '__mix' && S.study.setId !== '__test' && S.study.setId !== '__review' && !setOf(S.study.setId)) S.study = null;
+  if (S.study && !settle(S.study)) S.study = null;
   if (S.screen === 'study' && !S.study) S.screen = S.setId ? 'detail' : 'list';
   if (S.screen === 'quiz' && !(S.quiz && bookOf(S.quiz.bookId))) S.screen = 'list';
   if (S.screen === 'paper' && !S.paper) S.screen = S.setId ? 'detail' : 'list';
@@ -363,6 +365,15 @@ function fitPaperPreview() {
   pv.style.setProperty('--pz', z.toFixed(4));
 }
 window.addEventListener('resize', fitPaperPreview);
+// 휴대폰 자판이 올라와도 문제 단어가 늘 자판 위에 보이게: 단어가 가려지면 그만큼만 옮겨요
+function keepWord() {
+  const inp = document.activeElement, box = inp && inp.id === 'ans' && inp.closest('.qcard'), vv = window.visualViewport; if (!box || !vv) return;
+  const top = box.firstElementChild.getBoundingClientRect().top - vv.offsetTop - 10, low = inp.getBoundingClientRect().bottom - vv.offsetTop - vv.height + 10;
+  const move = top < 0 ? top : low > 0 ? Math.min(low, top) : 0;
+  if (Math.abs(move) > 1) window.scrollBy(0, move);
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', keepWord);
+document.addEventListener('focusin', () => setTimeout(keepWord, 350));
 function afterRender() {
   fitPaperPreview();
   const f = $app().querySelector('[data-autofocus]');
@@ -598,6 +609,7 @@ function detailView(set) {
   const chip = (a, v, label, on, sq) => `<button class="chip ${sq ? 'sq' : ''} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   const seg = (a, v, label, on) => `<button class="seg ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   const cnt = sc => scopeFilter(set, rw, sc).length;
+  const kept = loadPaused(), go = (m, t) => { const x = pausedStudy(set.id, m, kept); if (!x) return t; const [n, all] = studyPos(x); return `이어서 ${m === 'match' ? n : n + 1} / ${all}`; };
   return `
   ${isTeacher() ? '<div class="backrow"><button class="g" data-a="back-units">← 세트 목록</button></div>' : ''}
   <div class="ph"><div><h1 class="num">${esc(set.title)}</h1><div class="mut">${esc(cat ? cat.name + ' ' : '')}${esc(book ? bkFull(book) : '')}</div></div>
@@ -616,21 +628,21 @@ function detailView(set) {
   </section>
 
   <section><h2 style="margin-bottom:12px">학습하기</h2><div class="modes">
-    <button class="mode" data-a="study" data-v="memo"><b>암기</b><span>카드를 넘기며 외우기</span></button>
-    <button class="mode" data-a="study" data-v="recall"><b>리콜</b><span>보기 4개 중 고르기</span></button>
-    <button class="mode" data-a="study" data-v="spell"><b>스펠</b><span>${sen ? '해석 보고 문장 쓰기' : '뜻 보고 철자 쓰기'}</span></button>
-    <button class="mode" data-a="study" data-v="match"><b>매칭</b><span>짝 맞추기</span></button>
-    <button class="mode" data-a="study" data-v="listen"><b>듣기</b><span>${sen ? '듣고 문장 쓰기' : '발음 듣고 철자 쓰기'}</span></button>
-    ${sen ? '<button class="mode" data-a="study" data-v="order"><b>배열</b><span>섞인 단어 순서 맞추기</span></button>' : ''}
+    <button class="mode" data-a="study" data-v="memo"><b>암기</b><span>${go('memo', '카드를 넘기며 외우기')}</span></button>
+    <button class="mode" data-a="study" data-v="recall"><b>리콜</b><span>${go('recall', '보기 4개 중 고르기')}</span></button>
+    <button class="mode" data-a="study" data-v="spell"><b>스펠</b><span>${go('spell', sen ? '해석 보고 문장 쓰기' : '뜻 보고 철자 쓰기')}</span></button>
+    <button class="mode" data-a="study" data-v="match"><b>매칭</b><span>${go('match', '짝 맞추기')}</span></button>
+    <button class="mode" data-a="study" data-v="listen"><b>듣기</b><span>${go('listen', sen ? '듣고 문장 쓰기' : '발음 듣고 철자 쓰기')}</span></button>
+    ${sen ? `<button class="mode" data-a="study" data-v="order"><b>배열</b><span>${go('order', '섞인 단어 순서 맞추기')}</span></button>` : ''}
   </div></section>
 
   <div class="two">
     <section class="box"><h2>테스트</h2>
       ${isTeacher() ? `<div class="field-label">문항 수</div>
-      <div class="chips" style="flex-wrap:nowrap">${(sen ? [['10', '10문항', 'opt-scount', o.scount], ['15', '15문항', 'opt-scount', o.scount], ['20', '20문항', 'opt-scount', o.scount]] : [['50', '50문항', 'opt-count', o.count], ['100', '100문항', 'opt-count', o.count], ['all', '전체', 'opt-count', o.count]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>` : `<p class="help" style="margin:0">이 세트의 ${sen ? '문장' : '단어'} ${n}개를 모두 시험 봐요.</p>`}
-      <div class="field-label">유형</div>
-      <div class="chips type-row">${(sen ? [['order', '순서 배열', 'opt-sqtype', o.sqtype], ['mc', '객관식', 'opt-sqtype', o.sqtype], ['sub', '주관식 (해석)', 'opt-sqtype', o.sqtype]] : [['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
-      <button class="primary" data-a="study" data-v="test" style="margin-top:auto">테스트 시작</button>
+      <div class="chips" style="flex-wrap:nowrap">${(sen ? [['10', '10문항', 'opt-scount', o.scount], ['15', '15문항', 'opt-scount', o.scount], ['20', '20문항', 'opt-scount', o.scount]] : [['50', '50문항', 'opt-count', o.count], ['100', '100문항', 'opt-count', o.count], ['all', '전체', 'opt-count', o.count]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
+      <div class="field-label">유형</div>` : ''}
+      <div class="chips type-row" role="group" aria-label="유형">${(sen ? [['order', '순서 배열', 'opt-sqtype', o.sqtype], ['mc', '객관식', 'opt-sqtype', o.sqtype], ['sub', '주관식 (해석)', 'opt-sqtype', o.sqtype]] : [['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
+      <button class="primary" data-a="study" data-v="test" style="margin-top:auto">${go('test', '테스트 시작')}</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
       <p class="help" style="margin:0">문항 수·문제 방향·학습 범위는 위 설정대로 나옵니다. 버튼을 누르면 시험지가 열리고 바로 인쇄할 수 있어요. 정답지가 뒤에 붙어 있습니다.</p>
@@ -784,12 +796,13 @@ function mixSet() {
   return { id: '__mix', bookId: q.bookId, type: q.kind, title: sheetTitle(book, sets) || range,
     words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
 }
-function startStudy(mode, mix) {
+function startStudy(mode, mix, fresh) {
   const set = mix ? mixSet() : setOf(S.setId); if (!set) return;
+  const saved = !mix && !fresh && pausedStudy(set.id, mode); if (saved) return resumeStudy(saved);
   const whole = mode === 'test' && !isTeacher(); // 학생 테스트는 구간·범위와 상관없이 항상 세트 전체
   const ws = mix || whole ? set.words : pool(set);
   if (!ws.length) { toast(mix ? '시험 볼 세트를 골라 주세요' : whole ? '이 세트에 단어가 없어요' : '선택한 구간·범위에 단어가 없어요'); return; }
-  const st = { mode, setId: set.id, title: set.title, sentence: set.type === 'sentence', back: mix ? 'quiz' : 'detail', i: 0, done: false, good: 0, bad: 0, dir: S.opt.dir };
+  const st = { mode, setId: set.id, title: set.title, sentence: set.type === 'sentence', back: mix ? 'quiz' : 'detail', i: 0, done: false, good: 0, bad: 0, dir: S.opt.dir, key: mix ? null : studySig(set.id, mode) };
   if (mode === 'order') { st.items = shuffle(ws).map(w => ({ w, type: 'order', ...scrambleItem(w), built: [] })); }
   else if (mode === 'memo') { st.items = ws.map(w => ({ w })); st.flipped = false; }
   else if (mode === 'match') { st.all = shuffle(ws); st.round = 0; setupMatch(st); }
@@ -807,6 +820,7 @@ function startStudy(mode, mix) {
 }
 // 오늘 복습할 단어를 여러 세트에서 모아 카드로 봐요
 function startReview() {
+  const saved = loadPaused().review; if (saved && saved.day === today() && settle(saved)) { S.view = 'sets'; return resumeStudy(saved); }
   const ws = shuffle(D.sets.flatMap(s => dueWords(s).map(w => ({ ...w, sid: s.id })))); if (!ws.length) return;
   S.study = { mode: 'memo', setId: '__review', title: '복습', review: true, back: 'list', i: 0, done: false, good: 0, bad: 0, dir: 'en', items: ws.map(w => ({ w })), flipped: false };
   S.view = 'sets'; S.screen = 'study'; window.scrollTo({ top: 0 }); render();
@@ -823,7 +837,7 @@ function studyView() {
   const st = S.study;
   const total = st.mode === 'match' ? st.all.length : st.items.length;
   const pos = st.mode === 'match' ? Math.min(st.round * 6 + Object.keys(st.matched).length, total) : Math.min(st.i + 1, total);
-  const top = `<div class="study-top"><button class="g" data-a="study-quit">← 그만하기</button><h2>${esc(st.title)}, ${st.review ? '카드' : MODE_NAME[st.mode]}</h2></div>
+  const top = `<div class="study-top"><h2>${esc(st.title)}, ${st.review ? '카드' : MODE_NAME[st.mode]}</h2>${st.key && !st.done ? `<button class="g" data-a="study-again" ${studyPos(st)[0] ? '' : 'style="visibility:hidden"'}>처음부터</button>` : ''}<button class="g" data-a="study-quit">← 뒤로가기</button></div>
     ${st.done ? '' : pgBar(pos - (st.mode === 'match' ? 0 : 1), total, '', `${pos} / ${total}`, 'step')}`;
   if (st.done) return `<div class="study">${top}${resultView(st)}</div>`;
   const it = st.items ? st.items[st.i] : null;
@@ -875,11 +889,11 @@ function studyView() {
   const isSub = st.mode === 'test';
   const q = st.mode === 'listen' ? '' : isSub ? it.w.en : it.w.ko;
   const chk = st.checked;
-  return `<div class="study">${top}<div class="qcard">
+  return `<div class="study typing">${top}<div class="qcard">
     ${st.mode === 'listen' ? `<button class="outline" data-a="speak" data-v="${esc(it.w.en)}" style="min-width:200px">🔊 다시 듣기</button>` : `<div class="q ${isSub ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>`}
-    <form data-form="answer" style="display:flex;flex-direction:column;gap:14px;align-items:center;width:100%">
+    <form data-form="answer" class="ansform">
       <label class="field-label" for="ans">${isSub ? '뜻을 쓰세요' : (st.sentence ? '영어 문장을 쓰세요' : '영어 철자를 쓰세요')}</label>
-      <input id="ans" class="answer-input" name="ans" autocomplete="off" autocapitalize="off" spellcheck="false" ${chk ? `disabled value="${esc(chk.input)}"` : 'data-autofocus'}>
+      <input id="ans" class="answer-input" name="ans" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="${isSub ? 'next' : 'done'}" spellcheck="false" ${chk ? `disabled value="${esc(chk.input)}"` : 'data-autofocus'}>
       ${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(isSub ? it.w.ko : it.w.en)}`}</div>
         <button class="primary" type="button" data-a="next" data-autofocus style="min-width:160px">다음</button>`
       : `<button class="primary" type="submit" style="min-width:160px">${isSub ? '다음' : '확인'}</button>`}
@@ -1239,11 +1253,35 @@ const subOf = (testId, uid) => { const a = attemptsOf(testId, uid); return a[a.l
 const pausedKey = () => 'mate-words-paused-' + (store.user ? store.user.uid : '');
 function loadPaused() { try { return JSON.parse(localStorage.getItem(pausedKey())) || {}; } catch { return {}; } }
 function savePaused(p) { try { localStorage.setItem(pausedKey(), JSON.stringify(p)); } catch {} }
-function pauseTest() {
-  const st = S.study;
-  if (st && st.testId && !st.done) { const p = loadPaused(); p[st.testId] = st; savePaused(p); return true; }
-  return false;
+// 보관할 이름: 낸 시험은 시험마다, 혼자 하는 공부는 세트·방법·설정마다 따로 (여러 세트를 섞은 것은 새로고침만 이어져요)
+const studyKey = st => (st.testId ? st.testId : st.review ? 'review' : st.key || null);
+const studySig = (setId, mode) => { const o = S.opt, sen = (setOf(setId) || {}).type === 'sentence', test = mode === 'test', t = isTeacher();
+  return ['p', setId, mode, o.dir, ...(test ? [sen ? o.sqtype : o.qtype] : []), ...(test && !t ? [] : [o.range, o.scope]), ...(test && t ? [sen ? o.scount : o.count] : [])].join('|'); };
+const studyPos = st => (st.mode === 'match' ? [st.round * 6 + Object.keys(st.matched).length, st.all.length] : [st.i, st.items.length]);
+// 맞힌 직후(다음으로 넘어가기 전)에 나갔으면 다음 문제로 넘겨 둬요. 남은 문제가 없으면 false
+function settle(st) {
+  if (st.done || st.mode === 'match') return true;
+  const it = st.items[st.i];
+  if (it && st.mode === 'recall' && st.picked != null && it.options[st.picked] === answerOf(it.w, st.dir)) { st.i++; st.picked = null; }
+  return st.i < st.items.length;
 }
+function keepStudy() {
+  const st = S.study, key = st && studyKey(st); if (!key) return false;
+  const p = loadPaused();
+  if (st.done) { if (p[key]) { delete p[key]; savePaused(p); } return false; }
+  if (!st.testId && !studyPos(st)[0] && !st.checked && st.picked == null) return false;
+  st.day = today(); delete p[key]; p[key] = st;
+  const mine = Object.keys(p).filter(k => k.startsWith('p|')); mine.slice(0, Math.max(0, mine.length - 40)).forEach(k => delete p[k]); // 오래된 것부터 지워요
+  savePaused(p); return true;
+}
+const pauseTest = keepStudy;
+// 이어서 할 공부. 그 사이에 세트의 단어가 바뀌었으면 처음부터 해요
+function pausedStudy(setId, mode, p = loadPaused()) {
+  const st = p[studySig(setId, mode)], set = setOf(setId); if (!st || !set) return null;
+  const has = new Set(set.words.map(w => w.en + '\n' + w.ko));
+  return (st.all || st.items).every(x => { const w = x.w || x; return has.has(w.en + '\n' + w.ko); }) && settle(st) ? st : null;
+}
+function resumeStudy(st) { delete st.spokenFor; S.study = st; S.screen = 'study'; window.scrollTo({ top: 0 }); toast('보던 곳부터 이어서 해요'); render(); }
 function dropPaused(testId) { const p = loadPaused(); if (p[testId]) { delete p[testId]; savePaused(p); } }
 function startAssigned(id) {
   const t = D.tests.find(x => x.id === id); if (!t) return;
@@ -1755,7 +1793,8 @@ async function act(a, ds) {
     case 'quiz-page': S.quiz.page = +ds.v; return render();
     case 'quiz-paper': { const pp = makePaper(mixSet(), true); if (!pp) return; S.paper = pp; S.paperPart = null; S.screen = 'paper'; window.scrollTo({ top: 0 }); return render(); }
     case 'study': return startStudy(ds.v, ds.mix === '1' || (S.study && S.study.back === 'quiz' && S.screen === 'study'));
-    case 'study-quit': { if (pauseTest()) toast('나중에 이어서 볼 수 있어요'); const back = (S.study && S.study.back) || 'detail'; S.study = null; S.screen = back === 'tests' ? 'list' : back; if (back === 'tests') S.testFilter = 'done'; return render(); }
+    case 'study-quit': { if (pauseTest() && S.study.testId) toast('나중에 이어서 볼 수 있어요'); const back = (S.study && S.study.back) || 'detail', tid = S.study && S.study.testId; S.study = null; S.screen = back === 'tests' ? 'list' : back; if (back === 'tests') S.testFilter = subOf(tid, store.user.uid) ? 'done' : 'todo'; return render(); }
+    case 'study-again': { const m = S.study.mode; if (!await sure('처음부터 다시 할까요?')) return; dropPaused(S.study.key); return startStudy(m, false, true); }
 
     // 학습 진행
     case 'flip': S.study.flipped = !S.study.flipped; return render();
@@ -2456,7 +2495,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229114938'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229115403'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
