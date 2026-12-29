@@ -704,3 +704,13 @@ body:has(.m-card){background:var(--sel)}
 @media (pointer:coarse){.typing .qcard{gap:var(--tg,24px);padding-top:var(--tg,24px)}}
 /* 학생 시험 목록 글자: 단어 화면의 세트 이름·버튼과 같은 크기와 굵기 */
 .swrap.swrap .todo h2{font-size:20px;font-weight:700;line-height:1.35}.swrap .todo{padding:16px}.swrap .todo p{margin:2px 0 14px;font-size:15px}.swrap.swrap .todo .primary{min-height:50px;font-size:16px;font-weight:500}.swrap.swrap .donerow b.num{font-weight:700}
+/* 학생 화면: 연두색은 얇은 막대에만, 칸은 흰 바탕 */
+.swrap .pg.green{position:relative;background:none;align-items:flex-start}
+.swrap .pg.green::before,.swrap .pg.green::after{content:"";position:absolute;left:0;bottom:0;height:6px;border-radius:3px}
+.swrap .pg.green::before{width:100%;background:var(--quiet)}.swrap .pg.green::after{width:var(--p,0%);background:var(--deep)}
+.swrap main>.pg.green{min-height:32px;padding:0}
+.swrap .setrow .pg.green{min-height:66px;padding:11px 16px 0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2);align-items:baseline}
+.swrap .setrow:hover .pg.green{box-shadow:inset 0 0 0 1px #1a1a1a}
+.swrap .setrow .pg.green::before{left:16px;bottom:12px;width:calc(100% - 32px)}.swrap .setrow .pg.green::after{left:16px;bottom:12px;width:calc((100% - 32px)*var(--k,0))}
+.swrap .nv-sets[aria-current]{background:#eef7df;box-shadow:inset 0 0 0 1px var(--deep)}.swrap .nv-tests[aria-current]{background:#e9effd;box-shadow:inset 0 0 0 1px #a9bdf0}
+.swrap{--deep:#acd29a}

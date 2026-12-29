@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229133153';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133153';
-import { readOld, planImport } from './roster.js?v=20261229133153';
+import { createStore, teacherEmail } from './store.js?v=20261229133322';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133322';
+import { readOld, planImport } from './roster.js?v=20261229133322';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -396,7 +396,7 @@ function studentShell() {
   return `<div class="swrap"><header class="shead">${LOGO}<span class="mybook">내 단어장</span><b class="push">${esc(store.user.name)}</b>${demo ? '<button class="b s" data-a="demo-as" data-v="teacher" aria-label="선생님 화면">선생님<span class="wid"> 화면</span></button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
     <nav class="snav" aria-label="메뉴">${nav}</nav><main class="panel" aria-live="polite">${panel()}</main></div>`;
 }
-const pgBar = (n, of, left, right, cls = '') => `<span class="pg ${cls}" style="--p:${pct(n, of)}%"><span class="grow">${left}</span><span class="num">${right}</span></span>`;
+const pgBar = (n, of, left, right, cls = '') => `<span class="pg ${cls}" style="--p:${pct(n, of)}%;--k:${pct(n, of) / 100}"><span class="grow">${left}</span><span class="num">${right}</span></span>`;
 
 // 책 묶음: '고1 / 3월'처럼 적으면 묶음(고1) 아래 책(3월)으로 보여요
 const bkName = b => b ? (b.group ? `${b.group} ${b.name}` : b.name) : '';
@@ -556,7 +556,7 @@ function studentSetsView() {
   if (!groups.length) return '<h1 class="sr">내 단어장</h1><div class="empty">아직 배정된 세트가 없어요. 선생님께 말씀드려 주세요.</div>';
   return `<h1 class="sr">내 단어장</h1>
   ${due ? `<section class="review" aria-label="복습"><div class="grow"><div>오늘 복습할 단어</div><b class="num">${due}개</b></div><button class="primary" data-a="go-review">복습 시작하기</button></section>` : ''}
-  <p class="mut sm">칠해진 만큼 외웠어요.</p>
+  <p class="mut sm">초록 막대만큼 외웠어요.</p>
   ${groups.map(g => `<section class="sgroup"><h2>${esc(g.cat.name)} ${esc(bkFull(g.bk))}</h2>${g.sets.map(s => { const k = knownCount(s), n = s.words.length, u = s.type === 'sentence' ? '문장' : '단어';
     return `<button class="setrow" data-a="open-set" data-id="${s.id}" aria-label="${esc(s.title)}, ${n}${u} 중 ${k}개 외움">${pgBar(k, n, `<b class="num">${esc(s.title)}</b>`, `${k} / ${n}${u}`, 'green')}</button>`; }).join('')}</section>`).join('')}`;
 }
@@ -2554,7 +2554,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133153'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133322'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
