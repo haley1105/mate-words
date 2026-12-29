@@ -485,7 +485,7 @@ body:has(.m-card){background:var(--sel)}
 .rpt{color:#111;font:14px/1.5 Pretendard,sans-serif}.rpt h1{margin:0;font-size:22px}.rpt h2{margin:18px 0 2px;font-size:16px}.rpt p{margin:0 0 6px}.rpt table{width:100%;border-collapse:collapse}.rpt th,.rpt td{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
 @media (max-width:760px){.g3{gap:10px}.rt th,.rt td{padding-inline:4px;font-size:14px}.pf-btns{flex-wrap:wrap}}
 /* 고른 표시는 탭 색을 따라가요. Words는 초록이 기본 */
-.tab-today{--edge:#7d63c4;--sel:#f0eafc;--mark:#ddd1f8}.tab-wtest{--edge:#4f74cf}.tab-words{--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#a88400}
+.tab-today{--edge:#7d63c4;--sel:#f0eafc;--mark:#ddd1f8}.tab-wtest{--edge:#4f74cf}.tab-words{--deep:#3f6b1c;--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#a88400}
 .folder .tseg button[aria-pressed=true]{background:var(--mark);box-shadow:inset 0 0 0 1px var(--edge)}
 .folder :is(.pickb[aria-pressed=true],.chip.on,.seg.on,.b.s[aria-pressed=true],.small-btn.on),.folder .segs.kind .seg:has(input:checked),.folder .classgrid :is(label.on,label:has(input:checked)){border-color:var(--edge);box-shadow:inset 0 0 0 1px var(--edge);background:var(--c)}
 .folder .classgrid input{accent-color:var(--edge)}
@@ -682,6 +682,10 @@ body:has(.m-card){background:var(--sel)}
 /* 고른 학생: 이름 둘레에 네모 칸. 안 고른 이름도 같은 자리를 잡아 둬서 움직이지 않아요 */
 .t .nmb[aria-pressed]{min-height:32px!important;padding:0 10px!important;border-radius:8px}
 .t tr.sel .nmb[aria-pressed]{background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);text-decoration:none}
-/* Words 결과 색 나누기: 외운 정도 초록, 시험 점수 파랑, 틀린 단어 노랑 (학생 화면과 같은 뜻) */
-.wrw{background:#fdeeb0}.tab-words .score-chip:not(.none){background:var(--blue);color:#1a1a1a}
-.ltest{display:inline-block;padding:2px 9px;border-radius:6px;background:var(--blue)}.ltest{font-weight:600}
+/* Words 결과 색 나누기: 외운 정도 초록, 시험 점수 짙은 녹색, 틀린 단어 노랑 */
+.wrw{background:#fdeeb0}.tab-words .score-chip:not(.none){background:var(--deep);color:#fff}
+.ltest{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:74px;min-height:30px;padding:0 9px;border-radius:8px;background:var(--deep);color:#fff}.ltest{font-weight:600}
+/* 학생별 표: 막대·점수·틀린 단어의 첫 줄을 같은 높이(30px)로 나란히 */
+.rstu .wrw{min-height:30px;align-items:center;box-sizing:border-box}.lt>div{display:flex;align-items:center;gap:8px;min-height:30px;min-width:0}.lt>div+div{margin-top:4px}
+@media (min-width:761px){.rstu tbody :is(th,td){vertical-align:top}.rstu .nmb[aria-pressed]{min-height:30px!important}}
+.lt>div{align-items:flex-start}.lt .ltest{flex:none}.lt .sm{padding-top:4px;min-width:0}.rstu .wrws{min-height:30px}.rstu thead th:first-child{text-indent:10px}
