@@ -540,9 +540,29 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:760px){.folder .pickb{min-height:40px}.folder .dlg .pickb,.chin,.folder .dlg .chof{min-height:38px;height:38px}.dlg.pin .i,.d5 .i0{min-height:40px;height:40px;font-size:16px}.chin input{font-size:16px}.sfb{grid-template-columns:minmax(0,1fr) 80px}.sfb>div{grid-column:1/-1}.sixs{gap:5px}.six{min-height:40px;gap:2px}
 .dlg.pin .pf-btns{flex-wrap:nowrap;gap:6px}.dlg.pin .pf-btns :is(.b,.g){min-height:42px;padding:0 11px;white-space:nowrap}.dlg.pin .pf-btns .danger{flex:0 0 auto;order:0;margin-right:auto;padding-inline:2px}}
 /* 세트 화면: 설정 네 가지를 두 줄 두 칸으로 채워요 */
-.box.settings{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;align-items:start;padding-top:16px}.settings>div:not(.lb){display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px;align-items:center;min-width:0}.settings>.wide{grid-column:1/-1}
-.settings :is(.chips,.segs){display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-self:stretch}.settings :is(.chip,.seg){flex:1 1 auto;min-height:38px;height:auto;padding:0 10px;text-align:center;font-size:14px}.settings .cls3 .chip{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}.cls3 input{width:16px;height:16px;margin:0;accent-color:var(--edge)}
+.box.sg4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 28px;align-items:start;padding-top:16px}.sg4>div:not(.lb){display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 10px;align-items:center;min-width:0}.sg4>.wide{grid-column:1/-1}
+.sg4 :is(.chips,.segs){display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-self:stretch}.sg4 :is(.chip,.seg){flex:1 1 auto;min-height:38px;height:auto;padding:0 10px;text-align:center;font-size:14px}.sg4 .cls3 .chip{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}.cls3 input{width:16px;height:16px;margin:0;accent-color:var(--edge)}
 .modes{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-@media (max-width:760px){.box.settings{grid-template-columns:minmax(0,1fr)}}@container (max-width:640px){.box.settings{grid-template-columns:minmax(0,1fr)}.settings>div:not(.lb) .lb{margin-top:0}.settings .lb small{display:block;margin-left:0}}
+@media (max-width:760px){.box.sg4{grid-template-columns:minmax(0,1fr)}}@container (max-width:640px){.box.sg4{grid-template-columns:minmax(0,1fr)}.sg4>div:not(.lb) .lb{margin-top:0}.sg4 .lb small{display:block;margin-left:0}}
 /* 휴대폰 과목 버튼은 권수 숫자만 작게 */
 @media (max-width:760px){.six{font-size:14px}.six .sm{font-size:12px}.dlg .sixs{gap:4px}.six{padding:0 1px;letter-spacing:-.02em}}
+/* 이름·교재·진도 글자: 작고 덜 굵게 */
+.folder :is(.sname,.nmb,.rowname,.bkg h2,.rg,.big,.tm){font-size:15px;font-weight:600}.folder .tm{font-weight:500}
+.folder :is(.mk,.pg) b.num,.folder .bk1 .res b{font-size:14px;font-weight:600}.folder .mk b.num:is(.rg,.big){font-size:15px}.folder .bk1 .res{font-size:14px}.folder .bdg{font-size:12px;font-weight:600}.folder .nin input{font-size:15px}.folder .tcount .num{font-size:15px;font-weight:600}
+.folder :is(.trow,.t) .mk .grow{font-size:14px}
+/* 목록 편집: 끝내기 버튼 가운데 */
+.cats .edit-toggle{align-self:center}
+/* Words 틀린 단어 */
+.wrset .segs{flex-wrap:nowrap}.wrset .seg{flex:1 1 0;min-width:0}
+.wrbar{display:flex;align-items:center;justify-content:space-between;gap:10px 20px}.wrbar p{margin:0}.wrbar .primary{flex:none;min-height:40px;height:40px;padding:0 16px;font-size:15px}
+.wrrow{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 16px;padding:10px 0;border-top:1px solid var(--line)}
+.wrwho{display:flex;align-items:flex-start;gap:9px;padding-top:5px;cursor:pointer}.wrwho input{flex:none;width:18px;height:18px;margin:2px 0 0;accent-color:var(--edge)}.wrwho small{display:block;font-size:13px;color:var(--sub);word-break:keep-all}
+.wrws{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.wrw{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-height:34px;padding:5px 10px;border:1px solid transparent;border-radius:8px;background:var(--mark);font-size:14px;line-height:1.5;text-align:left;cursor:pointer}.wrw b{font-weight:600}.wrw i{font-style:normal;font-weight:600;color:var(--bad)}.wrw em{font-style:normal;color:var(--sub)}
+.wrw:hover{border-color:var(--edge)}.wrw[aria-pressed=false]{background:#fff;border-color:var(--line2);color:var(--sub)}.wrw[aria-pressed=false] b{text-decoration:line-through}
+@media (max-width:760px){.wrbar{flex-wrap:wrap}.wrbar .primary{width:100%;min-height:44px}.wrrow{grid-template-columns:minmax(0,1fr)}.wrw{min-height:40px;align-items:center}}
+/* 첫 탭의 왼쪽 곡선이 제목 띠의 둥근 모서리와 겹치지 않게 띄워요 */
+.tabs{padding-inline:28px}
+/* Test 기록: 반 표 아래에 고른 학생의 기록 */
+.sturec{margin-top:22px;padding:8px 18px 14px;border:1px solid var(--line2);border-radius:12px}.sturec h2{margin:0;font-size:16px;font-weight:600}.sturec h2 .sm{margin-left:6px;font-weight:400}.sturec .stat{margin:10px 0}.sturec .stat dd{font-weight:600}.t tr.sel .nmb{background:linear-gradient(var(--mark),var(--mark)) center/100% 22px no-repeat;text-decoration:none}.sturec .rt b.num{font-weight:600}
+@media (max-width:760px){.sturec{padding-inline:12px}}

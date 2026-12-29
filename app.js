@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229112754';
-import { readOld, planImport } from './roster.js?v=20261229112754';
+import { createStore, teacherEmail } from './store.js?v=20261229113432';
+import { readOld, planImport } from './roster.js?v=20261229113432';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -170,7 +170,7 @@ window.addEventListener('pagehide', flushProg);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushProg(); });
 
 /* ───────── 화면 상태 기억 (새로고침해도 이어서) ───────── */
-const SNAP_FIELDS = ['tab', 'psub', 'view', 'open', 'bookId', 'setId', 'screen', 'opt', 'study', 'quiz', 'paper', 'classId', 'unitKind', 'stuFilter', 'asgCat', 'asgBook', 'asgKind', 'editorSetId', 'editorBookId', 'editorType', 'draft', 'assign', 'reportTestId', 'testFilter', 'progKind', 'ct', 'paperPart'];
+const SNAP_FIELDS = ['tab', 'psub', 'view', 'open', 'bookId', 'setId', 'screen', 'opt', 'study', 'quiz', 'paper', 'classId', 'unitKind', 'stuFilter', 'asgCat', 'asgBook', 'asgKind', 'editorSetId', 'editorBookId', 'editorType', 'draft', 'assign', 'reportTestId', 'testFilter', 'progKind', 'ct', 'wr', 'paperPart'];
 const snapKey = () => 'mate-words-ui-' + (store.user ? store.user.uid : '');
 function saveSnap() {
   if (!store || !store.user) return;
@@ -444,7 +444,7 @@ function middle() {
     return `<nav class="cats" aria-label="반으로 거르기">
     ${[{ id: '', name: '전체 학생' }, ...D.classes].map(c => `<div class="cat pick ${(S.stuFilter || '') === c.id ? 'open' : ''}"><button class="cat-head" data-a="stu-filter" data-id="${c.id}"><span class="name">${esc(clsName(c))}</span></button></div>`).join('')}</nav>`;
   }
-  if (S.view === 'classes') {
+  if (S.view === 'classes' || S.view === 'wrong') {
     return `<nav class="cats" aria-label="반 목록">
     ${D.classes.map(c => `<div class="cat pick ${S.classId === c.id ? 'open' : ''}"><button class="cat-head" data-a="pick-class" data-id="${c.id}"><span class="name">${esc(clsName(c))}</span></button></div>`).join('')}
     <button class="addbtn" data-a="class-add">+ 반 추가</button></nav>`;
@@ -536,6 +536,7 @@ async function runImport(id) {
 
 function panel() {
   if (S.view === 'classes') return classPanel();
+  if (S.view === 'wrong') return wrongView();
   if (S.view === 'students') return studentPanel();
   if (S.view === 'tests') { if (S.screen === 'study' && S.study) return studyView(); return myTestsView(); }
   if (S.screen === 'assign' && S.assign) return assignView();
@@ -603,7 +604,7 @@ function detailView(set) {
     ${isTeacher() ? `<button class="b" data-a="set-edit" data-id="${set.id}">세트 수정</button>` : ''}</div>
   ${isTeacher() ? '' : pgBar(k, n, '외운 만큼 칠해져요', `${k} / ${n}${sen ? '문장' : '단어'}`, 'green')}
 
-  <section class="box settings" aria-label="학습 설정">
+  <section class="box settings sg4" aria-label="학습 설정">
     <div class="${isTeacher() ? '' : 'wide'}"><div class="lb">구간<small>10개씩</small></div>
     <div class="chips">${chip('opt-range', -1, '전체', o.range < 0)}${segs.map((sw, i) => chip('opt-range', i, `${i + 1}구간 ${sw.filter(w => p.known && p.known[wkey(w)]).length}/${sw.length}`, o.range === i)).join('')}</div>
     </div><div><div class="lb">문제 방향</div>
@@ -1381,6 +1382,67 @@ async function createClassTest(fd) {
   });
 }
 
+/* ───────── 학생별 틀린 단어 ─────────
+   선생님이 낸 시험의 답을 모두 모아, 학생마다 틀린 단어를 세요.
+   가장 최근에 본 결과가 "맞음"이면 이제 아는 단어로 보고, 처음에는 빼고 보여 줘요. */
+const wkeyOf = it => `${it.sid || ''}|${wkey(it)}`;
+function wrongOf(uid, kind) {
+  const m = new Map(), byId = new Map(D.tests.map(t => [t.id, t]));
+  D.subs.filter(x => x.uid === uid).sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(x => {
+    const t = byId.get(x.testId); if (!t || (t.kind === 'sentence') !== (kind === 'sentence')) return;
+    (x.answers || []).forEach((an, i) => { const it = t.items[i]; if (!it || !an) return;
+      const k = wkeyOf(it), o = m.get(k) || { k, n: 0 };
+      o.w = { en: it.en, ko: it.ko, sid: it.sid || '', ...(it.chunks ? { chunks: it.chunks } : {}) }; o.ok = !!an.ok; if (!an.ok) { o.n++; o.at = x.at; } m.set(k, o); });
+  });
+  return [...m.values()].filter(o => o.n).sort((a, b) => a.ok - b.ok || b.n - a.n || (b.at || 0) - (a.at || 0));
+}
+const wrState = () => (S.wr = S.wr || { kind: 'word', all: false, off: {}, stu: {}, more: {} });
+// 틀린 단어로 낸 시험을 아직 안 본 학생은 처음에 골라 두지 않아요
+const wrWaiting = (uid, kind) => D.tests.some(t => t.wrong && t.kind === kind && (t.studentIds || []).includes(uid) && !subOf(t.id, uid));
+function wrRows() {
+  const v = wrState();
+  return D.students.filter(s => s.classId === S.classId).map(s => {
+    const list = wrongOf(s.id, v.kind), left = list.filter(o => !o.ok), shown = v.all ? list : left;
+    const pick = shown.filter(o => !v.off[s.id + '|' + o.k]), wait = wrWaiting(s.id, v.kind);
+    return { s, list, left, shown, pick, wait, on: pick.length > 0 && (v.stu[s.id] ?? !wait) };
+  });
+}
+function wrongView() {
+  const c = D.classes.find(x => x.id === S.classId), v = wrState();
+  if (!D.classes.length) return '<div class="empty">아직 반이 없어요. 관리 탭에서 반을 먼저 만들어 주세요.</div>';
+  if (!c) return '<div class="empty">왼쪽에서 반을 골라 주세요.</div>';
+  const sen = v.kind === 'sentence', what = sen ? '문장' : '단어', rows = wrRows(), on = rows.filter(r => r.on), o = S.opt, qt = sen ? o.sqtype : o.qtype;
+  const seg = (act, list, cur) => `<div class="segs">${list.map(([k, n]) => `<button type="button" class="seg ${k === cur ? 'on' : ''}" data-a="${act}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
+  const words = r => { const lim = v.more[r.s.id] ? r.shown.length : 12;
+    return r.shown.slice(0, lim).map(x => { const inn = !v.off[r.s.id + '|' + x.k];
+      return `<button class="wrw" data-a="wr-word" data-id="${r.s.id}" data-v="${esc(x.k)}" aria-pressed="${inn}"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}</span>${x.n > 1 ? `<i>${x.n}번</i>` : ''}${x.ok ? '<em>이제 맞힘</em>' : ''}</button>`; }).join('')
+      + (r.shown.length > 12 ? `<button class="linkbtn" data-a="wr-more" data-id="${r.s.id}">${v.more[r.s.id] ? '접기' : `${r.shown.length - 12}개 더 보기`}</button>` : ''); };
+  return `<div class="ph"><h1 class="hl-title">${esc(clsName(c))}</h1></div>
+  <section class="box settings sg4 wrset" aria-label="틀린 ${what} 시험 설정">
+    <div><div class="lb">종류</div>${seg('wr-kind', [['word', '단어'], ['sentence', '문장']], v.kind)}</div>
+    <div><div class="lb">보기</div>${seg('wr-all', [['0', `아직 틀리는 ${what}`], ['1', '틀린 적 있는 것 모두']], v.all ? '1' : '0')}</div>
+    <div><div class="lb">문제 방향</div>${seg('opt-dir', sen ? [['en', '문장 → 해석'], ['ko', '해석 → 문장']] : [['en', '단어 → 뜻'], ['ko', '뜻 → 단어']], o.dir)}</div>
+    <div><div class="lb">유형</div>${sen ? seg('opt-sqtype', [['order', '순서 배열'], ['mc', '객관식'], ['sub', '주관식']], qt) : seg('opt-qtype', [['mc', '객관식'], ['sub', '주관식'], ['mix', '섞어서']], qt)}</div>
+  </section>
+  <div class="wrbar"><p class="help">학생마다 자기가 틀린 ${sen ? '문장으로' : '단어로'} 시험이 따로 나가요. ${sen ? '문장을' : '단어를'} 누르면 이번 시험에서 빼요.</p><button class="primary" data-a="wr-make" ${on.length ? '' : 'disabled'}>${on.length ? `${on.length}명에게 ` : ''}시험 내기</button></div>
+  <div class="wrlist">${rows.map(r => `<div class="wrrow"><label class="wrwho"><input type="checkbox" data-ch="wr-stu" data-id="${r.s.id}" ${r.on ? 'checked' : ''} ${r.pick.length ? '' : 'disabled'} aria-label="${esc(r.s.name)}에게 내기"><span><b class="sname">${esc(r.s.name)}</b><small>${r.shown.length ? (r.pick.length === r.shown.length ? `${r.shown.length}개` : `${r.shown.length}개 중 ${r.pick.length}개`) : ''}${r.wait ? `${r.shown.length ? ', ' : ''}낸 시험을 아직 안 봤어요` : ''}</small></span></label>
+    <div class="wrws">${r.shown.length ? words(r) : `<span class="muted">${r.list.length ? `틀렸던 ${what} ${r.list.length}개를 이제 모두 맞혔어요` : D.subs.some(x => x.uid === r.s.id) ? `틀린 ${sen ? '문장이' : '단어가'} 없어요` : '아직 본 시험이 없어요'}</span>`}</div></div>`).join('') || '<div class="empty">이 반에 학생이 없어요.</div>'}</div>`;
+}
+async function createWrongTests() {
+  const v = wrState(), sen = v.kind === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype, rows = wrRows().filter(r => r.on), now = new Date();
+  if (!rows.length) return toast('시험을 낼 학생을 골라 주세요');
+  const title = `틀린 ${sen ? '문장' : '단어'} ${now.getMonth() + 1}월 ${now.getDate()}일`;
+  await guarded(async () => {
+    for (const r of rows) {
+      const ws = shuffle(r.pick.map(x => x.w)), types = qt === 'mix' ? shuffle(ws.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : ws.map(() => qt);
+      const items = ws.map((w, i) => ({ ...w, type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, setOf(w.sid) || { words: ws }, S.opt.dir) } : {}) }));
+      const doc = { title, wrong: true, classIds: [S.classId], studentIds: [r.s.id], setIds: [...new Set(ws.map(w => w.sid).filter(Boolean))], kind: v.kind, dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name };
+      const id = await store.add('tests', doc); D.tests.unshift({ id, ...doc }); delete v.stu[r.s.id];
+    }
+    v.off = {}; toast(`${rows.length}명에게 틀린 ${sen ? '문장' : '단어'} 시험을 냈어요`); render();
+  });
+}
+
 /* ───────── 반 관리 ───────── */
 function classPanel() {
   if (S.reportTestId) return testReportView();
@@ -1635,7 +1697,7 @@ async function act(a, ds) {
     case 'view': pauseTest(); S.view = ds.v; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = '';
       if (((ds.v === 'classes' || ds.v === 'students') && isTeacher()) || ds.v === 'tests') await guarded(loadAll);
       S.reportTestId = null; // 학생들의 최신 진도 불러오기
-      if (ds.v === 'classes' && !S.classId && D.classes[0]) S.classId = D.classes[0].id;
+      if (ds.v !== 'sets' && !S.classId && D.classes[0]) S.classId = D.classes[0].id;
       if (ds.v === 'sets') S.setId = null;
       return render();
     case 'go-review': return startReview();
@@ -1704,6 +1766,11 @@ async function act(a, ds) {
     case 'assign-close': S.screen = (S.assign && S.assign.back) || 'detail'; S.assign = null; return render();
     case 'take-test': return startAssigned(ds.id);
     case 'test-filter': pauseTest(); S.testFilter = ds.v; S.screen = 'list'; S.study = null; return render();
+    case 'wr-kind': wrState().kind = ds.v; return render();
+    case 'wr-all': wrState().all = ds.v === '1'; return render();
+    case 'wr-more': { const m = wrState().more; m[ds.id] = !m[ds.id]; return render(); }
+    case 'wr-word': { const m = wrState().off, k = ds.id + '|' + ds.v; m[k] = !m[k]; return render(); }
+    case 'wr-make': return createWrongTests();
     case 'ct-open': S.ct = { classId: S.classId, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
     case 'ct-close': S.ct = null; return render();
     case 'ct-target': S.ct.target = ds.v; if (!S.ct.stu) S.ct.stu = []; return render();
@@ -1865,8 +1932,8 @@ function teacherShell() {
     const [h, m] = imp ? ['예전 진도표에서 가져오기', ''] : p === 'classes' ? [`반 ${D.classes.length}개`, '요일과 등원 시간을 정해요.'] : p === 'holidays' ? [calNav(), '날짜를 눌러도 일정을 넣을 수 있어요.'] : [`학생 ${D.students.length}명`, '이름을 누르면 고칠 수 있어요.'];
     body = band(h, m, [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']], 'psub', p) + peopleView();
   } else if (tab === 'words') {
-    if (!['sets', 'classes'].includes(S.view)) S.view = 'sets';
-    body = band(S.view === 'sets' ? '단어장' : '시험 결과', S.view === 'sets' ? `세트 ${D.sets.length}개` : '반을 고르면 점수와 진도가 나와요.', [['sets', '세트'], ['classes', '시험 결과']], 'wsub', S.view)
+    if (!['sets', 'classes', 'wrong'].includes(S.view)) S.view = 'sets';
+    body = band({ sets: '단어장', classes: '시험 결과', wrong: '틀린 단어' }[S.view], { sets: `세트 ${D.sets.length}개`, classes: '반을 고르면 점수와 진도가 나와요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['classes', '시험 결과'], ['wrong', '틀린 단어']], 'wsub', S.view)
       + `<div class="layout">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
   } else if (demo) body = demo.board(tab, D);
   else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
@@ -1980,7 +2047,7 @@ async function mateAction(a, ds) {
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (demo) demo.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
-    case 'wsub': pauseTest(); S.view = ds.v; if (ds.v === 'classes' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
+    case 'wsub': pauseTest(); S.view = ds.v; if (ds.v !== 'sets' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
     case 'psub': S.psub = ds.v; S.imp = null; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
     case 'p-pick': case 'p-new': { S.pStu = a === 'p-new' ? 'new' : ds.id; S.formErr = ''; render();
       const f = $app().querySelector('.pform'); if (f && f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'start' }); return true; } // 휴대폰에서는 명단 아래에 열려서 그쪽으로 옮겨 줘요
@@ -2288,6 +2355,7 @@ function keepText(form) {
 async function onChange(name, el) {
   if (name.startsWith('im-')) return importChange(name, el);
   if (name.startsWith('bd-')) return demo.change(name, el, render);
+  if (name === 'wr-stu') { wrState().stu[el.dataset.id] = el.checked; return render(); }
   if (name === 'ct-stu') {
     const id = el.dataset.id, cur = S.ct.stu || []; S.ct.stu = el.checked ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
     return render();
@@ -2378,7 +2446,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229112754'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229113432'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
