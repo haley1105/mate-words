@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229125356';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229125356';
-import { readOld, planImport } from './roster.js?v=20261229125356';
+import { createStore, teacherEmail } from './store.js?v=20261229125449';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229125449';
+import { readOld, planImport } from './roster.js?v=20261229125449';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -13,7 +13,7 @@ const S = {
   editorSetId: null, editorBookId: null,
   edit: false,             // 목록 편집
   classId: null,
-  opt: { range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', sqtype: 'order', scount: '10', sshape: '1', shape: '2', pv: 2 },
+  opt: { range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', scount: '10', sshape: '1', shape: '2', pv: 2 },
   study: null,
   loginTab: 'student', loginErr: '', formErr: '',
 };
@@ -182,7 +182,7 @@ function restoreSnap() {
   let o; try { o = JSON.parse(localStorage.getItem(snapKey())); } catch { return false; }
   if (!o || Date.now() - (o.at || 0) > 12 * 3600 * 1000) return false;
   SNAP_FIELDS.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; });
-  S.opt = Object.assign({ range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', sqtype: 'order', scount: '10', sshape: '1', shape: '2' }, o.opt || {});
+  S.opt = Object.assign({ range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', scount: '10', sshape: '1', shape: '2' }, o.opt || {});
   if (S.opt.pv !== 2) Object.assign(S.opt, { pv: 2, sshape: '1', shape: '2' }); // 시험지 모양이 바뀌어서 단 나누기를 한 번만 새 기본값으로
   if (!isTeacher() && S.view !== 'sets' && S.view !== 'tests') S.view = 'sets';
   if (S.bookId && !bookOf(S.bookId)) S.bookId = null;
@@ -560,7 +560,7 @@ function detailView(set) {
     <div class="${isTeacher() ? '' : 'wide'}"><div class="lb">구간<small>10개씩</small></div>
     <div class="chips">${chip('opt-range', -1, '전체', o.range < 0)}${segs.map((sw, i) => chip('opt-range', i, `${i + 1}구간 ${sw.filter(w => p.known && p.known[wkey(w)]).length}/${sw.length}`, o.range === i)).join('')}</div>
     </div><div><div class="lb">문제 방향</div>
-    <div class="segs">${seg('opt-dir', 'en', '단어 → 뜻', o.dir === 'en')}${seg('opt-dir', 'ko', '뜻 → 단어', o.dir === 'ko')}</div>
+    <div class="segs">${seg('opt-dir', 'en', sen ? '문장 → 해석' : '단어 → 뜻', o.dir === 'en')}${seg('opt-dir', 'ko', sen ? '해석 → 문장' : '뜻 → 단어', o.dir === 'ko')}</div>
     </div><div><div class="lb">학습 범위</div>
     <div class="segs">${seg('opt-scope', 'all', `전체 ${cnt('all')}`, o.scope === 'all')}${seg('opt-scope', 'unknown', `덜 외움 ${cnt('unknown')}`, o.scope === 'unknown')}${seg('opt-scope', 'star', `★ ${cnt('star')}`, o.scope === 'star')}${seg('opt-scope', 'review', `복습 ${cnt('review')}`, o.scope === 'review')}</div>
     </div>${isTeacher() ? `<div><div class="lb">배정할 반</div>${D.classes.length ? `<div class="chips cls3">${D.classes.map(c => { const on = set.classIds.includes(c.id);
@@ -580,8 +580,8 @@ function detailView(set) {
     <section class="box"><h2>테스트</h2>
       ${isTeacher() ? `<div class="field-label">문항 수</div>
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['10', '10문항', 'opt-scount', o.scount], ['15', '15문항', 'opt-scount', o.scount], ['20', '20문항', 'opt-scount', o.scount]] : [['50', '50문항', 'opt-count', o.count], ['100', '100문항', 'opt-count', o.count], ['all', '전체', 'opt-count', o.count]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
-      <div class="field-label">유형</div>` : ''}
-      <div class="chips type-row" role="group" aria-label="유형">${(sen ? [['order', '순서 배열', 'opt-sqtype', o.sqtype], ['mc', '객관식', 'opt-sqtype', o.sqtype], ['sub', '주관식 (해석)', 'opt-sqtype', o.sqtype]] : [['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
+      ${sen ? '' : '<div class="field-label">유형</div>'}` : ''}
+      ${sen ? '' : `<div class="chips type-row" role="group" aria-label="유형">${[['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]].map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`}
       <button class="primary" data-a="study" data-v="test" style="margin-top:auto">${go('test', '테스트 시작')}</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
@@ -624,16 +624,16 @@ function quizView() {
       return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="quiz-set" data-id="${x.id}" ${on ? 'checked' : ''}>${esc(x.title)}</label>`; }).join('')}</div>
     ${pages > 1 ? `<div class="pager" role="navigation" aria-label="세트 페이지">${Array.from({ length: pages }, (_, i) => `<button class="chip sq ${i === page ? 'on' : ''}" data-a="quiz-page" data-v="${i}" aria-current="${i === page ? 'page' : 'false'}">${i + 1}</button>`).join('')}</div>` : ''}
   </section>
-  <section class="box settings" aria-label="시험 설정">
+  ${sen ? '' : `<section class="box settings" aria-label="시험 설정">
     <div class="lb">문제 방향</div>
-    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">${sen ? '문장 → 해석' : '단어 → 뜻'}</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">${sen ? '해석 → 문장' : '뜻 → 단어'}</button></div>
-  </section>
+    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">단어 → 뜻</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">뜻 → 단어</button></div>
+  </section>`}
   <div class="two">
     <section class="box"><h2>테스트</h2>
       <div class="field-label">문항 수</div>
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['10', '10문항'], ['15', '15문항'], ['20', '20문항']].map(([v, l]) => chip('opt-scount', v, l, o.scount === v)) : [['50', '50문항'], ['100', '100문항'], ['all', '전체']].map(([v, l]) => chip('opt-count', v, l, o.count === v))).join('')}</div>
-      <div class="field-label">유형</div>
-      <div class="chips type-row">${(sen ? [['order', '순서 배열', 'opt-sqtype', o.sqtype], ['mc', '객관식', 'opt-sqtype', o.sqtype], ['sub', '주관식 (해석)', 'opt-sqtype', o.sqtype]] : [['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
+      ${sen ? '' : `<div class="field-label">유형</div>
+      <div class="chips type-row">${[['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]].map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>`}
       <button class="primary" data-a="study" data-v="test" data-mix="1" style="margin-top:auto">테스트 시작</button>
     </section>
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
@@ -670,7 +670,7 @@ function madeTests(sets) {
   </section>`;
 }
 async function createEachTests() {
-  const sets = quizSets().filter(x => x.words.length), classIds = quizClasses(), book = bookOf(S.quiz.bookId), sen = S.quiz.kind === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype;
+  const sets = quizSets().filter(x => x.words.length), classIds = quizClasses(), book = bookOf(S.quiz.bookId), sen = S.quiz.kind === 'sentence', qt = sen ? 'order' : S.opt.qtype;
   if (!sets.length || !classIds.length) return;
   await guarded(async () => {
     const at = Date.now(); let made = 0;
@@ -822,7 +822,7 @@ function startStudy(mode, mix, fresh) {
   else if (mode === 'test') {
     const n = whole ? ws.length : st.sentence ? Math.min(+S.opt.scount, ws.length) : S.opt.count === 'all' ? ws.length : Math.min(+S.opt.count, ws.length);
     const picked = shuffle(ws).slice(0, n);
-    const qt = st.sentence ? S.opt.sqtype : S.opt.qtype;
+    const qt = st.sentence ? 'order' : S.opt.qtype;
     const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
     st.items = picked.map((w, i) => ({ w, type: types[i], options: types[i] === 'mc' ? makeOptions(w, set, S.opt.dir) : null,
       ...(types[i] === 'order' ? scrambleItem(w) : { tokens: null }), built: [] }));
@@ -1165,7 +1165,7 @@ function assignCount(src) {
 function assignView() {
   const a = S.assign, src = assignSource();
   if (!src) return '<div class="empty">세트를 찾을 수 없어요.</div>';
-  const sen = src.type === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype;
+  const sen = src.type === 'sentence', qt = sen ? 'order' : S.opt.qtype;
   const setIds = a.mix ? S.quiz.sel : [a.setId];
   const preset = new Set(D.sets.filter(x => setIds.includes(x.id)).flatMap(x => x.classIds));
   const n = assignCount(src);
@@ -1179,8 +1179,8 @@ function assignView() {
         : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
     </div>
     <div class="box help" style="line-height:1.8">
-      <b style="color:#222">${n}문항</b> · ${QTYPE_NAME[qt] || qt} · ${S.opt.dir === 'en' ? (sen ? '문장 → 해석' : '단어 → 뜻') : (sen ? '해석 → 문장' : '뜻 → 단어')}${!a.mix && S.opt.range >= 0 ? ` · ${S.opt.range + 1}구간` : ''}<br>
-      문항 수·유형·방향은 앞 화면에서 고른 대로 나가요. 같은 반 학생들은 모두 같은 문제를 풀고, 여러 번 다시 볼 수 있어요.
+      <b style="color:#222">${n}문항</b> · ${QTYPE_NAME[qt] || qt}${sen ? '' : ` · ${S.opt.dir === 'en' ? '단어 → 뜻' : '뜻 → 단어'}`}${!a.mix && S.opt.range >= 0 ? ` · ${S.opt.range + 1}구간` : ''}<br>
+      ${sen ? '문항 수는' : '문항 수·유형·방향은'} 앞 화면에서 고른 대로 나가요. 같은 반 학생들은 모두 같은 문제를 풀고, 여러 번 다시 볼 수 있어요.
     </div>
     <div class="err">${esc(S.formErr)}</div>
     <div class="row"><button class="primary" type="submit" style="height:44px">시험 내기</button><button class="small-btn" type="button" data-a="assign-close" style="height:44px">취소</button></div>
@@ -1190,7 +1190,7 @@ async function createAssigned(fd) {
   const src = assignSource(); if (!src) return;
   const classIds = fd.getAll('classIds');
   if (!classIds.length) { S.formErr = '시험 볼 반을 하나 이상 골라 주세요.'; return render(); }
-  const sen = src.type === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype;
+  const sen = src.type === 'sentence', qt = sen ? 'order' : S.opt.qtype;
   const picked = shuffle(src.words).slice(0, assignCount(src));
   if (!picked.length) { S.formErr = '문제로 낼 단어가 없어요.'; return render(); }
   const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
@@ -1217,7 +1217,7 @@ function savePaused(p) { try { localStorage.setItem(pausedKey(), JSON.stringify(
 // 보관할 이름: 낸 시험은 시험마다, 혼자 하는 공부는 세트·방법·설정마다 따로 (여러 세트를 섞은 것은 새로고침만 이어져요)
 const studyKey = st => (st.testId ? st.testId : st.review ? 'review' : st.key || null);
 const studySig = (setId, mode) => { const o = S.opt, sen = (setOf(setId) || {}).type === 'sentence', test = mode === 'test', t = isTeacher();
-  return ['p', setId, mode, o.dir, ...(test ? [sen ? o.sqtype : o.qtype] : []), ...(test && !t ? [] : [o.range, o.scope]), ...(test && t ? [sen ? o.scount : o.count] : [])].join('|'); };
+  return ['p', setId, mode, o.dir, ...(test ? [sen ? 'order' : o.qtype] : []), ...(test && !t ? [] : [o.range, o.scope]), ...(test && t ? [sen ? o.scount : o.count] : [])].join('|'); };
 const studyPos = st => (st.mode === 'match' ? [st.round * 6 + Object.keys(st.matched).length, st.all.length] : [st.i, st.items.length]);
 // 맞힌 직후(다음으로 넘어가기 전)에 나갔으면 다음 문제로 넘겨 둬요. 남은 문제가 없으면 false
 function settle(st) {
@@ -1346,12 +1346,12 @@ function classTestView() {
       : `<div class="help">이 반 학생 ${classStudents.length}명 모두에게 테스트가 나가요.</div>`}
   </section>
   <section class="box settings" aria-label="시험 설정">
-    <div class="lb">문제 방향</div>
-    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">${sen ? '문장 → 해석' : '단어 → 뜻'}</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">${sen ? '해석 → 문장' : '뜻 → 단어'}</button></div>
+    ${sen ? '' : `<div class="lb">문제 방향</div>
+    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">단어 → 뜻</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">뜻 → 단어</button></div>`}
     <div class="lb">문항 수</div>
     <div class="chips" style="flex-wrap:nowrap;width:100%;max-width:420px">${(sen ? [['10', '10문항', 'opt-scount', o.scount], ['15', '15문항', 'opt-scount', o.scount], ['20', '20문항', 'opt-scount', o.scount]] : [['50', '50문항', 'opt-count', o.count], ['100', '100문항', 'opt-count', o.count], ['all', '전체', 'opt-count', o.count]]).map(([v, l, act, cur]) => chip(act, v, l, cur === v)).join('')}</div>
-    <div class="lb">유형</div>
-    <div class="chips type-row" style="width:100%;max-width:520px">${(sen ? [['order', '순서 배열', 'opt-sqtype', o.sqtype], ['mc', '객관식', 'opt-sqtype', o.sqtype], ['sub', '주관식 (해석)', 'opt-sqtype', o.sqtype]] : [['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]]).map(([v, l, act, cur]) => chip(act, v, l, cur === v)).join('')}</div>
+    ${sen ? '' : `<div class="lb">유형</div>
+    <div class="chips type-row" style="width:100%;max-width:520px">${[['mc', '객관식', 'opt-qtype', o.qtype], ['sub', '주관식 (뜻)', 'opt-qtype', o.qtype], ['mix', '객관식 + 주관식', 'opt-qtype', o.qtype]].map(([v, l, act, cur]) => chip(act, v, l, cur === v)).join('')}</div>`}
   </section>
   <form class="form" data-form="ct-create">
     <label>시험 이름<input class="input" name="title" required maxlength="60" value="${esc(src ? src.title + ' 테스트' : '')}" placeholder="세트를 고르면 자동으로 채워져요"></label>
@@ -1364,7 +1364,7 @@ function classTestView() {
 async function createClassTest(fd) {
   const src = ctSource();
   if (!src) { S.formErr = '시험 볼 세트를 골라 주세요.'; return render(); }
-  const sen = src.type === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype;
+  const sen = src.type === 'sentence', qt = sen ? 'order' : S.opt.qtype;
   const picked = shuffle(src.words).slice(0, assignCount(src));
   const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
   const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i],
@@ -1427,7 +1427,7 @@ function wrongView() {
   const c = D.classes.find(x => x.id === S.classId), v = wrState();
   if (!D.classes.length) return '<div class="empty">아직 반이 없어요. 관리 탭에서 반을 먼저 만들어 주세요.</div>';
   if (!c) return '<div class="empty">왼쪽에서 반을 골라 주세요.</div>';
-  const sen = v.kind === 'sentence', what = sen ? '문장' : '단어', rows = wrRows(), on = rows.filter(r => r.on), o = S.opt, qt = sen ? o.sqtype : o.qtype;
+  const sen = v.kind === 'sentence', what = sen ? '문장' : '단어', rows = wrRows(), on = rows.filter(r => r.on), o = S.opt, qt = sen ? 'order' : o.qtype;
   const seg = (act, list, cur) => `<div class="segs">${list.map(([k, n]) => `<button type="button" class="seg ${k === cur ? 'on' : ''}" data-a="${act}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
   const words = r => { const lim = v.more[r.s.id] ? r.shown.length : 12;
     return r.shown.slice(0, lim).map(x => { const inn = !v.off[r.s.id + '|' + x.k];
@@ -1436,15 +1436,15 @@ function wrongView() {
   return `<h1 class="sr">${esc(clsName(c))}</h1><section class="box settings sg4 wrset" aria-label="${WR_NAME[v.src]} ${what} 시험 설정">
     <div><div class="lb">모을 ${what}</div>${seg('wr-src', [['both', '모두'], ['test', `틀린 ${what}`], ['self', `모른 ${what}`]], v.src)}</div>
     <div><div class="lb">보기</div>${seg('wr-all', [['0', `아직 모르는 ${what}`], ['1', `몰랐던 ${what} 모두`]], v.all ? '1' : '0')}</div>
-    <div><div class="lb">문제 방향</div>${seg('opt-dir', sen ? [['en', '문장 → 해석'], ['ko', '해석 → 문장']] : [['en', '단어 → 뜻'], ['ko', '뜻 → 단어']], o.dir)}</div>
-    <div><div class="lb">유형</div>${sen ? seg('opt-sqtype', [['order', '순서 배열'], ['mc', '객관식'], ['sub', '주관식']], qt) : seg('opt-qtype', [['mc', '객관식'], ['sub', '주관식'], ['mix', '섞어서']], qt)}</div>
+    ${sen ? '' : `<div><div class="lb">문제 방향</div>${seg('opt-dir', [['en', '단어 → 뜻'], ['ko', '뜻 → 단어']], o.dir)}</div>
+    <div><div class="lb">유형</div>${seg('opt-qtype', [['mc', '객관식'], ['sub', '주관식'], ['mix', '섞어서']], qt)}</div>`}
   </section>
   <div class="wrbar"><p class="help">학생마다 자기가 ${{ test: '시험에서 틀린', self: '공부하다 모른다고 하거나 틀린', both: '틀리거나 모른다고 한' }[v.src]} ${sen ? '문장으로' : '단어로'} 시험이 따로 나가요. ${sen ? '문장을' : '단어를'} 누르면 이번 시험에서 빼요.</p><button class="primary" data-a="wr-make" ${on.length ? '' : 'disabled'}>${on.length ? `${on.length}명에게 ` : ''}시험 내기</button></div>
   <div class="wrlist">${rows.map(r => `<div class="wrrow"><label class="wrwho"><input type="checkbox" data-ch="wr-stu" data-id="${r.s.id}" ${r.on ? 'checked' : ''} ${r.pick.length ? '' : 'disabled'} aria-label="${esc(r.s.name)}에게 내기"><span><b class="sname">${esc(r.s.name)}</b><small>${r.shown.length ? (r.pick.length === r.shown.length ? `${r.shown.length}개` : `${r.shown.length}개 중 ${r.pick.length}개`) : ''}${r.wait ? `${r.shown.length ? ', ' : ''}낸 시험을 아직 안 봤어요` : ''}</small></span></label>
     <div class="wrws">${r.shown.length ? words(r) : `<span class="muted">${r.list.length ? `${v.src === 'self' ? '몰랐던' : '틀렸던'} ${what} ${r.list.length}개를 이제 모두 알아요` : (v.src !== 'self' && D.subs.some(x => x.uid === r.s.id)) || (v.src !== 'test' && D.allProg.some(x => x.uid === r.s.id)) ? `${WR_NAME[v.src]} ${sen ? '문장이' : '단어가'} 없어요` : v.src === 'test' ? '아직 본 시험이 없어요' : '아직 공부한 기록이 없어요'}</span>`}</div></div>`).join('') || '<div class="empty">이 반에 학생이 없어요.</div>'}</div>`;
 }
 async function createWrongTests() {
-  const v = wrState(), sen = v.kind === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype, rows = wrRows().filter(r => r.on), now = new Date();
+  const v = wrState(), sen = v.kind === 'sentence', qt = sen ? 'order' : S.opt.qtype, rows = wrRows().filter(r => r.on), now = new Date();
   if (!rows.length) return toast('시험을 낼 학생을 골라 주세요');
   const title = `${v.src === 'self' ? '모른' : '틀린'} ${sen ? '문장' : '단어'} ${now.getMonth() + 1}월 ${now.getDate()}일`;
   await guarded(async () => {
@@ -1740,7 +1740,6 @@ async function act(a, ds) {
     case 'opt-scope': S.opt.scope = ds.v; return render();
     case 'opt-count': S.opt.count = ds.v; return render();
     case 'opt-qtype': S.opt.qtype = ds.v; return render();
-    case 'opt-sqtype': S.opt.sqtype = ds.v; return render();
     case 'opt-scount': S.opt.scount = ds.v; return render();
     case 'opt-sshape': S.opt.sshape = ds.v; return render();
     case 'opt-shape': S.opt.shape = ds.v; return render();
@@ -2475,7 +2474,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229125356'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229125449'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
