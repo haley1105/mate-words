@@ -1,6 +1,10 @@
 @font-face{font-family:'Fredoka';font-weight:300 700;font-display:swap;src:url('fonts/Fredoka-Variable.woff2') format('woff2')}
 @font-face{font-family:'NanumGothicWeb';font-weight:400;font-display:swap;src:url('fonts/NanumGothic.subset.woff2') format('woff2')}
 @font-face{font-family:'NanumGothicWeb';font-weight:700;font-display:swap;src:url('fonts/NanumGothicBold.subset.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans KR';font-weight:400;font-display:swap;src:url('fonts/IBMPlexSansKR-Regular.subset.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans KR';font-weight:500;font-display:swap;src:url('fonts/IBMPlexSansKR-Medium.subset.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans KR';font-weight:600;font-display:swap;src:url('fonts/IBMPlexSansKR-SemiBold.subset.woff2') format('woff2')}
+@font-face{font-family:'IBM Plex Sans KR';font-weight:700;font-display:swap;src:url('fonts/IBMPlexSansKR-Bold.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:400;font-display:swap;src:url('fonts/Pretendard-Regular.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:500;font-display:swap;src:url('fonts/Pretendard-Medium.subset.woff2') format('woff2')}
 @font-face{font-family:'Pretendard';font-weight:600;font-display:swap;src:url('fonts/Pretendard-SemiBold.subset.woff2') format('woff2')}
@@ -8,11 +12,11 @@
 :root{
   --bg:#fff; --card:#fff; --line:#ebebe7; --line2:#b9b9b1; --edge:#a8a8a0; --text:#1a1a1a; --sub:#55554f; --muted:#55554f; --quiet:#f3f3f0;
   --primary:#1a1a1a; --navy:#1a1a1a; --link:#1a1a1a; --sel:#fdf7d8; --selText:#1a1a1a; --ok:#1E7A46; --bad:#a32b08; --focus:#1f3fae;
-  --mark:#fbeea6; --green:#dcf0bd; --blue:#cddafb; --num:'Fredoka','Pretendard','Noto Sans KR',sans-serif;
+  --mark:#fbeea6; --green:#dcf0bd; --blue:#cddafb; --num:'Fredoka','IBM Plex Sans KR','Pretendard','Noto Sans KR',sans-serif;
 }
 *{box-sizing:border-box}
 html{overflow-y:scroll;scrollbar-gutter:stable}
-body{margin:0;font-size:16px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--text);font-family:'Pretendard','Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;font-size:16px;line-height:1.45;word-break:keep-all;overflow-wrap:break-word;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans KR','Pretendard','Noto Sans KR',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--link)}
@@ -199,7 +203,7 @@ h2{font-size:18px;font-weight:700}
 /* 반 관리 표 */
 .wrong-cell{white-space:normal!important;text-align:left!important;min-width:220px}
 .wrong-chip{display:inline-flex;flex-direction:column;align-items:flex-start;margin:2px 4px 2px 0;padding:3px 8px;border-radius:8px;background:var(--quiet);color:var(--bad);font-family:var(--num);font-weight:700;font-size:14px;line-height:1.25}
-.wrong-chip small{font-family:'Pretendard','Noto Sans KR',sans-serif;font-weight:400;font-size:14px;color:var(--sub)}
+.wrong-chip small{font-family:'IBM Plex Sans KR','Pretendard','Noto Sans KR',sans-serif;font-weight:400;font-size:14px;color:var(--sub)}
 .sub-row td{white-space:normal!important;text-align:left!important;padding-top:6px!important}
 .score-chip{display:inline-block;margin:2px 6px 2px 0;padding:2px 9px;border-radius:6px;background:var(--mark);color:var(--selText);font-size:14px}
 .score-chip.none{background:#fff;color:var(--sub);box-shadow:inset 0 0 0 1px var(--line2)}
@@ -252,7 +256,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 
 
 /* 단어 목록: 나눔고딕 */
-.words,.words .word,.words .word .en,.words .word .ko,.words button{font-family:'NanumGothicWeb','NanumGothic','Pretendard','Noto Sans KR',sans-serif}
+.words,.words .word,.words .word .en,.words .word .ko,.words button{font-family:'NanumGothicWeb','NanumGothic','IBM Plex Sans KR','Pretendard','Noto Sans KR',sans-serif}
 .words .word .en{font-weight:700}
 
 /* ───────── 메이트 디자인: 흰 바탕, 색은 고른 탭·제목 띠·칠해진 칸에만 ───────── */
@@ -479,7 +483,7 @@ body:has(.m-card){background:var(--sel)}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.g3.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.pv{margin:-4px 0 0;font-size:15px}.dayf{display:flex;flex-wrap:wrap;gap:14px 24px}.dayf label{flex:0 1 170px}
 .stat{display:flex;flex-wrap:wrap;gap:8px 28px;margin:14px 0}.stat div{min-width:0}.stat dt{font-size:14px;color:var(--sub)}.stat dd{margin:0;font-weight:700}.bktabs{margin-bottom:4px}.rt{margin-top:12px}.rt .g{min-height:36px}
 .b.s[aria-pressed=true]{border-color:#1a1a1a;box-shadow:inset 0 0 0 1px #1a1a1a}.dlg .calrow{padding-block:4px}.b:disabled{opacity:.4;cursor:default}
-.rpt{color:#111;font:14px/1.5 Pretendard,sans-serif}.rpt h1{margin:0;font-size:22px}.rpt h2{margin:18px 0 2px;font-size:16px}.rpt p{margin:0 0 6px}.rpt table{width:100%;border-collapse:collapse}.rpt th,.rpt td{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
+.rpt{color:#111;font:14px/1.5 'IBM Plex Sans KR','Pretendard',sans-serif}.rpt h1{margin:0;font-size:22px}.rpt h2{margin:18px 0 2px;font-size:16px}.rpt p{margin:0 0 6px}.rpt table{width:100%;border-collapse:collapse}.rpt th,.rpt td{padding:5px 6px;border-bottom:1px solid #ddd;text-align:left}
 @media (max-width:760px){.g3{gap:10px}.rt th,.rt td{padding-inline:4px;font-size:14px}.pf-btns{flex-wrap:wrap}}
 /* 고른 표시는 탭 색을 따라가요. Words는 초록이 기본 */
 .tab-today{--edge:#7d63c4;--sel:#f0eafc;--mark:#ddd1f8}.tab-wtest{--edge:#4f74cf}.tab-words{--deep:#acd29a;--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#a88400}
@@ -699,12 +703,12 @@ body:has(.m-card){background:var(--sel)}
 .swrap .nv-sets[aria-current]{background:#eef7df;box-shadow:inset 0 0 0 1px var(--deep)}.swrap .nv-tests[aria-current]{background:#e9effd;box-shadow:inset 0 0 0 1px #a9bdf0}
 .swrap{--deep:#acd29a}
 /* 암기 카드의 한글 뜻: 나눔고딕 얇게(Haley가 고른 글꼴) */
-.flash .q.en~.a{font-family:'NanumGothicWeb','Pretendard',sans-serif;font-weight:400}
+.flash .q.en~.a{font-family:'NanumGothicWeb','IBM Plex Sans KR','Pretendard',sans-serif;font-weight:400}
 /* 암기 카드의 뜻: 쉼표마다 한 줄 */
 .flash .a,.flash .hint{flex-direction:column;min-height:calc(var(--ln,1)*34px);line-height:34px}.flash .q>span{display:block}
 /* "뜻 → 단어": 크게 나오는 한글을 영어 단어(Fredoka)와 닮은 둥근 글꼴로 */
 @font-face{font-family:'NanumSquareRound';font-weight:600 800;font-display:swap;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2')}
-.swrap.swrap .q.ko,.study .q.ko{font-family:'NanumSquareRound','Pretendard',sans-serif}.flash .q.ko~.a{font-family:var(--num);font-weight:500}
+.swrap.swrap .q.ko,.study .q.ko{font-family:'NanumSquareRound','IBM Plex Sans KR','Pretendard',sans-serif}.flash .q.ko~.a{font-family:var(--num);font-weight:500}
 /* 학생 세트 화면: 세트 이름과 교재 이름을 한 줄에(길면 아래로) */
 .swrap .ph>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
 /* Today: 학생마다 한 줄. 줄 맨 앞에 체크 네모, 끝나면 색 체크. 모두 위아래 가운데 */
