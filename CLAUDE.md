@@ -9,7 +9,8 @@
 - 나중에 옮길 곳: `ilovematestudy-lab/mate` (학원 홈페이지 저장소). 지금 그 저장소의 `words/index.html`은 이 사이트로 넘겨주는 페이지예요.
 
 ## 화면 구성 (선생님)
-위쪽 폴더 탭 4개: **TEST · MBEST · WORDS · 관리** (탭마다 색: 파랑 #a0bcfb, 주황 #ffc49c, 초록 #c4f28a, 흰색). 탭 아래 같은 색 띠에 하위 메뉴.
+위쪽 탭: **단어시험(TEST) · 엠베스트(MBEST) · WORDS · 학생·반(관리)**. 고른 탭은 아래 제목 띠와 이어지고, 하위 메뉴는 띠 오른쪽에 있어요. **오늘** 탭은 아직 데모에만 있어요(실제 기록과 이어지지 않음).
+- 데모 전용 파일 `demo.js`: 예시 학생·세트·시험 넣기(`seed`) + 오늘·단어시험·엠베스트 예시 화면(`board`, 기록은 저장 안 됨). 실제 사이트는 이 파일을 불러오지 않아요.
 - **TEST**: `test/index.html` = 기존 "메이트 단어시험 진도표"(저장소 `haley1105/mate-test-management`)를 그대로 복사해 iframe으로 열어요.
 - **MBEST**: `mbest/index.html` = 기존 "엠베스트 진도 기록"(저장소 `haley1105/embest-records`)을 그대로 복사해 iframe으로 열어요.
   - 두 진도표는 Firebase **mate-test-records**(Google 로그인)를 그대로 써요. 예전 저장소와 같은 기록을 봐요.
@@ -21,14 +22,14 @@
   - 처음엔 `login:false`(PIN 없음). 학생 칸에서 PIN을 넣으면 계정이 생기고 문서 id가 계정 번호로 바뀌어요(`makeLogin`).
   - 시험·진도 **기록**은 옮기지 않아요. TEST·MBEST는 아직 자기 명단을 따로 써요.
 - **학생에게는 WORDS만 보여 줘요**(Haley 결정, 2026-12-29). 자기에게 배정된 단어만 보이게 유지하고, TEST·MBEST의 진도와 점수는 학생 화면에도, 학생이 읽을 수 있는 문서(`students/{uid}` 등)에도 넣지 않아요.
-- 학생 화면은 아직 예전 WORDS 화면 그대로(앞으로 휴대폰용으로 새로 만들 예정).
+- 학생 화면(`studentShell`): 단어 공부하기·시험 보기 두 메뉴, 휴대폰에서는 아래쪽 메뉴. "복습 시작하기"는 여러 세트의 오늘 복습할 단어를 모아 카드로 봐요(`startReview`).
 - Haley가 만든 디자인 시안(캔버스): https://claude.ai/artifact/RPUfrYgdJAzA5uVQb4Nmnm (선생님 화면 6개 + 학생 휴대폰 화면 5개)
 
 ## 코드
 - 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작) → `store.js`(데모 localStorage / Firebase) → `config.js`.
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
-- 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 통합 디자인"부터.
-- 글꼴: Pretendard(본문), Fredoka(MATE 로고, `fonts/Fredoka-Bold.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
+- 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.
+- 글꼴: Pretendard(본문), Fredoka(로고·제목·숫자·영어 단어, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
 - Firebase(WORDS·관리): 프로젝트 **mate-words-web**. `config.js`에 실제 설정(공개해도 되는 값). **데모용 config로 덮어쓰지 말 것.**
 - 선생님 Google 계정: `haleycharm464@gmail.com` (config.js `TEACHER_GOOGLE_EMAILS`, firestore.rules `isGoogleTeacher`).
 - `firestore.rules`는 Haley가 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
@@ -42,11 +43,12 @@
 ## Haley 선호
 - 화면을 바꾸면 데모에 바로 반영하고, 따로 시안 그림(PNG)은 보내지 않아도 돼요(요청할 때만).
 - 실제 사이트에 올리는 것은 Haley가 "올려줘"라고 할 때.
-- 탭: 위 모서리 둥근 사각형, 서로 딱 붙음, 4개가 칸 너비를 똑같이 나눔, 누르면 위로만 조금 올라오고 글씨는 굵기만 진해짐, 고른 탭과 칸 사이 선 없음. 테두리는 진한 회색(#6b6b66).
+- 디자인: 흰 바탕, 회색 배경 최소로. 메뉴 색은 고른 탭·제목 띠·고른 목록에만 연하게(#fdf7d8, #e9effd, #fdefe4, #eef7df). 기록한 칸·막대는 노랑 #fbeea6, 검은 버튼은 그 화면의 주된 일 하나에만.
+- 학생 화면 색: 복습·카드 노랑, 외운 단어 초록 #dcf0bd, 시험 파랑 #cddafb. 초록만 쓰지 않기.
 
 ## 다음 할 일 (제안)
 1. 학생 명단 하나로 합치기: 가져오기 버튼은 만들었어요. 남은 일은 관리에서 학생을 넣거나 고치면 TEST·MBEST 명단에도 바로 나오게 잇기(`links` 사용).
-2. TEST·MBEST 화면 색·글꼴을 MATE 디자인에 맞추기.
-3. 학생 휴대폰 화면(로그인·오늘·시험·단어 공부·내 기록) 새로 만들기. WORDS 내용만 넣어요.
-4. WORDS 안쪽 정리(버튼 두 가지로 통일, 상자 안 상자 없애기, 휴대폰에서 교재 고르기 드롭다운).
+2. 데모의 오늘·단어시험·엠베스트 화면을 실제 기록(mate-test-records)과 잇기. 지금 실제 사이트의 두 탭은 예전 진도표를 그대로 열어요.
+3. (했어요) 학생 휴대폰 화면 새 디자인.
+4. WORDS: 휴대폰에서 교재 고르기 드롭다운.
 5. 사이트를 `ilovematestudy-lab/mate`로 옮기기 → 두 Firebase 모두 승인된 도메인에 `ilovematestudy-lab.github.io` 추가 필요.

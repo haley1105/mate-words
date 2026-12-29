@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229182228';
-import { readOld, planImport } from './roster.js?v=20261229182228';
+import { createStore, teacherEmail } from './store.js?v=20261229101002';
+import { readOld, planImport } from './roster.js?v=20261229101002';
 
-let store;
+let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
 const S = {
   view: 'sets',            // sets | classes
@@ -185,7 +185,7 @@ function restoreSnap() {
   if (S.bookId && !bookOf(S.bookId)) S.bookId = null;
   if (S.setId && !setOf(S.setId)) { S.setId = null; if (S.screen === 'detail') S.screen = 'list'; }
   if (S.study && S.study.setId === '__test' && !D.tests.some(t => t.id === S.study.testId)) S.study = null;
-  if (S.study && S.study.setId !== '__mix' && S.study.setId !== '__test' && !setOf(S.study.setId)) S.study = null;
+  if (S.study && S.study.setId !== '__mix' && S.study.setId !== '__test' && S.study.setId !== '__review' && !setOf(S.study.setId)) S.study = null;
   if (S.screen === 'study' && !S.study) S.screen = S.setId ? 'detail' : 'list';
   if (S.screen === 'quiz' && !(S.quiz && bookOf(S.quiz.bookId))) S.screen = 'list';
   if (S.screen === 'paper' && !S.paper) S.screen = S.setId ? 'detail' : 'list';
@@ -350,9 +350,9 @@ function render() {
 }
 function renderInner() {
   const app = $app();
-  if (!store.user) { app.innerHTML = `<div class="wrap"><div class="brand login-brand"><div class="logo">MATE WORDS</div></div>${loginView()}</div>`; afterRender(); return; }
+  if (!store.user) { app.innerHTML = `<main class="lwrap"><div class="lhead"><h1><span class="logo">MATE</span></h1><p>메이트 국영수 학원</p></div>${loginView()}</main>`; afterRender(); return; }
   if (isTeacher()) { app.innerHTML = teacherShell(); afterRender(); return; }
-  app.innerHTML = `<div class="wrap">${brand()}<div class="layout ${!isTeacher() && S.view === 'sets' ? 'no-mid' : ''}">${side()}${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div></div>`;
+  app.innerHTML = studentShell();
   afterRender();
 }
 // 미리보기: A4 시험지 전체가 화면 폭 안에 들어오도록 축소해서 보여 줘요
@@ -372,12 +372,6 @@ function afterRender() {
     st.spokenFor = st.i; speak(st.items[st.i].w.en);
   }
 }
-function brand() {
-  return `<div class="brand"><div class="logo">MATE WORDS</div><div class="tagline">단어를 확실하게 외우는 방법, mate 단어장</div>
-</div>`;
-}
-function dateLabel() { const d = new Date(); return `${d.getFullYear()} / ${pad(d.getMonth() + 1)} / ${pad(d.getDate())} (${'일월화수목금토'[d.getDay()]}요일)`; }
-
 function loginView() {
   const t = S.loginTab;
   const demo = store.mode === 'demo';
@@ -388,23 +382,24 @@ function loginView() {
     ${S.tname ? `<div class="help" style="user-select:all;word-break:break-all;font-size:14px;color:#111">'${esc(teacherEmail(S.tname))}'  // ${esc(S.tname)}</div><div class="help">위 줄을 firestore.rules의 선생님 목록에 붙여 넣고, config.js의 TEACHER_NAMES에도 "${esc(S.tname)}"을 적어 주세요.</div>` : ''}
   </form></div>`;
   return `<div class="login">
-  <div class="segs" role="tablist">
-    <button class="seg ${t === 'student' ? 'on' : ''}" data-a="login-tab" data-v="student" role="tab" aria-selected="${t === 'student'}">학생</button>
-    <button class="seg ${t === 'teacher' ? 'on' : ''}" data-a="login-tab" data-v="teacher" role="tab" aria-selected="${t === 'teacher'}">선생님</button>
+  <div class="ltabs" role="group" aria-label="누가 로그인하나요">
+    <button class="ltab" data-a="login-tab" data-v="student" aria-pressed="${t === 'student'}">학생</button>
+    <button class="ltab" data-a="login-tab" data-v="teacher" aria-pressed="${t === 'teacher'}">선생님</button>
   </div>
+  <div class="lbox"><div class="lsheet">
   ${t === 'student' ? `
   <form class="form" data-form="login-student">
-    <label>이름<input class="input" name="name" autocomplete="username" required data-autofocus></label>
-    <label>PIN (4자리)<input class="input" name="pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
+    <label>이름<input class="input" name="name" autocomplete="username" required ${demo ? 'value="노은결"' : 'data-autofocus'}></label>
+    <label>PIN (4자리)<input class="input" name="pin" ${demo ? 'value="0000"' : ''} inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></label>
     <div class="err">${esc(S.loginErr)}</div>
     <button class="primary" type="submit">들어가기</button>
-    <div class="help">이름과 PIN은 선생님께 받으세요.</div>
+    <div class="help">${demo ? '데모라서 예시 학생 노은결의 이름과 PIN을 미리 넣어 두었어요.' : '이름과 PIN은 선생님께 받으세요.'}</div>
   </form>` : `
   <div class="form">
     <button class="google-btn" type="button" data-a="login-google"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>Google 계정으로 로그인</button>
     ${!S.teacherPw && S.loginErr ? `<div class="err">${esc(S.loginErr)}</div>` : ''}
     <div class="help" style="text-align:center">${demo ? '데모 모드에서는 누르면 바로 선생님으로 들어가요.' : '원장님이 등록한 구글 계정만 들어올 수 있어요.'}</div>
-    ${demo ? '' : `<button class="linkbtn" type="button" data-a="teacher-pw-toggle" style="align-self:center;font-size:12px;color:#888">${S.teacherPw ? '접기' : '이름·비밀번호로 로그인'}</button>`}
+    ${demo ? '' : `<button class="linkbtn" type="button" data-a="teacher-pw-toggle" style="align-self:center">${S.teacherPw ? '접기' : '이름·비밀번호로 로그인'}</button>`}
   </div>
   ${S.teacherPw ? `<form class="form" data-form="login-teacher" style="margin-top:12px">
     <label>이름<input class="input" name="email" autocomplete="username" required data-autofocus></label>
@@ -414,29 +409,25 @@ function loginView() {
     ${demo ? '<div class="help">데모 모드에서는 아무 이름으로나 선생님으로 들어갈 수 있어요.</div>'
       : '<button class="linkbtn" type="button" data-a="teacher-signup" style="align-self:center">처음이라면 선생님 계정 만들기</button>'}
   </form>` : ''}`}
-  ${demo ? '<div style="text-align:center;margin-top:16px"><button class="linkbtn" data-a="demo-reset" style="font-size:12px;color:#888">데모 데이터 모두 지우기</button></div>' : ''}
+  </div></div>
+  ${demo ? '<button class="linkbtn lreset" data-a="demo-reset">데모를 처음 상태로 되돌리기</button>' : ''}
   </div>`;
 }
 
 // 반 이름 뒤에 담당 선생님을 괄호로 붙여요: 천일문 기본 (김선생)
 const clsName = c => c ? c.name + (c.teacher && c.teacher.trim() ? ` (${c.teacher.trim()})` : '') : '';
 
-function side() {
-  const u = store.user, due = totalDue();
-  return `<div class="topbar">
-    <span class="pill date">${dateLabel()}</span>
-    ${isTeacher() ? `<button class="pill name-edit" data-a="teacher-rename" title="눌러서 이름 바꾸기"><i class="dot" aria-hidden="true"></i>${esc(u.name)}</button>` : `<span class="pill"><i class="dot" aria-hidden="true"></i>${esc(u.name)}</span>`}
-    <button class="pill logout" data-a="logout">로그아웃</button>
-
-  ${isTeacher() ? `
-  <button class="pill nav ${S.view === 'sets' ? 'on' : ''}" data-a="view" data-v="sets">세트 관리하기</button>
-  <button class="pill nav ${S.view === 'classes' ? 'on' : ''}" data-a="view" data-v="classes">반 관리하기</button>
-  <button class="pill nav ${S.view === 'students' ? 'on' : ''}" data-a="view" data-v="students">학생 관리하기</button>` : `
-  <button class="pill nav ${S.view === 'sets' ? 'on' : ''}" data-a="view" data-v="sets">단어 공부하기</button>
-  ${D.tests.length ? `<button class="pill nav ${S.view === 'tests' ? 'on' : ''}" data-a="view" data-v="tests">시험 보기${(() => { const n = D.tests.filter(t => !subOf(t.id, u.uid)).length; return n ? ` <span class="count-dot">${n}</span>` : ''; })()}</button>` : ''}`}
-  <button class="pill review ${due ? 'has' : ''}" data-a="go-review" ${due ? '' : 'disabled'} title="${due ? '세트에서 학습 범위를 &quot;복습&quot;으로 골라주세요' : '틀린 단어는 다음 날 복습 목록에 들어가요'}">${due ? `오늘 복습할 단어 <b>${due}개</b>` : '오늘 복습할 단어 없음'}</button>
-  </div>`;
+// 학생 화면 틀: 배정된 WORDS만 보여 줘요. 공부하거나 시험을 볼 때는 메뉴를 숨겨서 한 가지에만 집중해요
+function studentShell() {
+  const st = S.screen === 'study' && S.study;
+  if (st) return `<div class="swrap focus m-${st.done ? 'done' : st.mode === 'memo' ? 'card' : 'quiz'}"><main class="panel" aria-live="polite">${studyView()}</main></div>`;
+  const todo = D.tests.filter(t => !subOf(t.id, store.user.uid)).length;
+  const nav = [['sets', '단어 공부하기', ''], ['tests', '시험 보기', todo ? `<span class="count-dot" aria-label="볼 시험 ${todo}개">${todo}</span>` : '']]
+    .map(([v, n, x]) => `<button class="nv nv-${v}" data-a="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span>${n}</span>${x}</button>`).join('');
+  return `<div class="swrap"><header class="shead"><span class="logo">MATE WORDS</span><b class="push">${esc(store.user.name)}</b><button class="g" data-a="logout">로그아웃</button></header>
+    <nav class="snav" aria-label="메뉴">${nav}</nav><main class="panel" aria-live="polite">${panel()}</main></div>`;
 }
+const pgBar = (n, of, left, right, cls = '') => `<span class="pg ${cls}" style="--p:${pct(n, of)}%"><span class="grow">${left}</span><span class="num">${right}</span></span>`;
 
 // 책 묶음: '고1 / 3월'처럼 적으면 묶음(고1) 아래 책(3월)으로 보여요
 const bkName = b => b ? (b.group ? `${b.group} ${b.name}` : b.name) : '';
@@ -449,13 +440,6 @@ function parseBookInput(v) { // '고1 / 3월, 6월, 10월' → [{group:'고1', n
 }
 
 function middle() {
-  if (!isTeacher() && S.view === 'sets') return ''; // 학생은 가운데 책 목록 없이 오른쪽에서 바로 세트를 골라요
-  if (S.view === 'tests') {
-    const todo = D.tests.filter(t => !subOf(t.id, store.user.uid)).length, done = D.tests.length - todo, f = S.testFilter || 'todo';
-    return `<nav class="cats" aria-label="시험">
-      <div class="cat pick ${f === 'todo' ? 'open' : ''}"><button class="cat-head" data-a="test-filter" data-v="todo"><span class="name">볼 시험 ${todo}</span></button></div>
-      <div class="cat pick ${f === 'done' ? 'open' : ''}"><button class="cat-head" data-a="test-filter" data-v="done"><span class="name">끝난 시험 ${done}</span></button></div></nav>`;
-  }
   if (S.view === 'students') {
     return `<nav class="cats" aria-label="반으로 거르기">
     ${[{ id: '', name: '전체 학생' }, ...D.classes].map(c => `<div class="cat pick ${(S.stuFilter || '') === c.id ? 'open' : ''}"><button class="cat-head" data-a="stu-filter" data-id="${c.id}"><span class="name">${esc(clsName(c))}</span></button></div>`).join('')}</nav>`;
@@ -468,9 +452,9 @@ function middle() {
   const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
   if (S.edit) {
     return `<nav class="cats" aria-label="분류 편집">
-    ${cats.map((c, ci) => `<div class="cat" style="padding:8px 8px 10px">
+    ${cats.map((c, ci) => `<div class="cat" >
       <div class="edit-row"><span class="ic"><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="-1" aria-label="${esc(c.name)} 위로" ${ci === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="cat-move" data-id="${c.id}" data-d="1" aria-label="${esc(c.name)} 아래로" ${ci === cats.length - 1 ? 'disabled' : ''}>↓</button></span><button class="label edit-fold" data-a="edit-cat-toggle" data-id="${c.id}" aria-expanded="${!!(S.editOpen || {})[c.id]}"><span class="fold-chev">${(S.editOpen || {})[c.id] ? '▾' : '▸'}</span>${esc(c.name)}</button><span class="ic"><button class="icon-btn" data-a="cat-rename" data-id="${c.id}" aria-label="${esc(c.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="cat-del" data-id="${c.id}" aria-label="${esc(c.name)} 삭제">✕</button></span></div>
-      ${(S.editOpen || {})[c.id] ? `<div style="padding-left:4px;border-left:2px solid var(--line);margin:2px 0 8px 2px">
+      ${(S.editOpen || {})[c.id] ? `<div class="edit-books">
       ${(() => { const all = booksOfCat(c.id), row = (b, bi, arr) => `<div class="edit-row"><span class="ic"><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="-1" aria-label="${esc(b.name)} 위로" ${bi === 0 ? 'disabled' : ''}>↑</button><button class="icon-btn" data-a="book-move" data-id="${b.id}" data-d="1" aria-label="${esc(b.name)} 아래로" ${bi === arr.length - 1 ? 'disabled' : ''}>↓</button></span><span class="label" style="font-weight:700">${esc(b.name)}</span><span class="ic"><button class="icon-btn" data-a="book-rename" data-id="${b.id}" aria-label="${esc(b.name)} 이름 바꾸기">✎</button><button class="icon-btn danger" data-a="book-del" data-id="${b.id}" aria-label="${esc(b.name)} 삭제">✕</button></span></div>`;
         const out = [], seen = {};
         const plain = all.filter(x => !x.group);
@@ -501,7 +485,7 @@ function middle() {
         : `<div class="empty-books">${isTeacher() ? '책이 없어요. 목록 편집에서 추가하세요.' : '배정된 세트가 없어요'}</div>`}</div>` : ''}
     </div>`;
   }).join('')}
-  ${!cats.length ? `<div class="empty-books" style="background:#fff;border-radius:14px;padding:18px">${isTeacher() ? '분류가 없어요' : '아직 배정된 세트가 없어요'}</div>` : ''}
+  ${!cats.length ? `<div class="empty-books">${isTeacher() ? '분류가 없어요' : '아직 배정된 세트가 없어요'}</div>` : ''}
   ${isTeacher() ? '<button class="linkbtn edit-toggle" data-a="edit-toggle">목록 편집</button>' : ''}
   </nav>`;
 }
@@ -580,38 +564,30 @@ function unitsView(book) {
   if (kind === 'word' && !hasWord && hasSen) kind = 'sentence';
   S.unitKind = kind;
   const sets = hasSen ? all.filter(x => (x.type === 'sentence') === (kind === 'sentence')) : all;
-  return `<div class="ph" style="align-items:center"><div class="row" style="gap:14px"><h1>${esc(cat ? cat.name : '')} / ${esc(bkFull(book))}</h1>
-    ${hasSen ? `<div class="segs compact" role="group" aria-label="세트 종류">
-      <button class="seg ${kind === 'word' ? 'on' : ''}" data-a="unit-kind" data-v="word" aria-pressed="${kind === 'word'}">단어 세트</button>
-      <button class="seg ${kind === 'sentence' ? 'on' : ''}" data-a="unit-kind" data-v="sentence" aria-pressed="${kind === 'sentence'}">문장 세트</button></div>` : ''}
-    ${sets.length && isTeacher() ? `<button class="small-btn tiny" data-a="quiz-open">${kind === 'sentence' ? '문장' : '단어'} 시험 내기</button>` : ''}</div>
-    ${isTeacher() ? '<button class="small-btn" data-a="set-new">+ 새 세트</button>' : ''}</div>
-  ${sets.length || isTeacher() ? `<div class="units">
-    ${sets.map(s => {
-      const k = knownCount(s), n = s.words.length, p = pct(k, n), due = dueWords(s).length;
-      return `<div class="unit">
-        <button class="unit-hit" data-a="open-set" data-id="${s.id}" aria-label="${esc(s.title)} 열기"></button>
-        <div class="t"><b>${esc(s.title)}</b>${s.type === 'sentence' ? '<span class="badge gray">문장</span>' : ''}${isTeacher() && s.classIds.length ? '<span class="badge">배정됨</span>' : ''}${due ? `<span class="badge gray">복습 ${due}</span>` : ''}${isTeacher() ? `<button class="linkbtn edit" data-a="set-edit" data-id="${s.id}">수정</button>` : ''}</div>
-        <div class="stat"><span style="white-space:nowrap">${n} ${s.type === 'sentence' ? '문장' : '단어'} / 외운 ${s.type === 'sentence' ? '문장' : '단어'} ${k}</span><span class="bar"><i style="width:${p}%"></i></span><span style="white-space:nowrap">${p} %</span></div>
-      </div>`;
-    }).join('')}
-    ${isTeacher() ? '<button class="unit add" data-a="set-new">+ 새 세트 추가</button>' : ''}
-  </div>` : '<div class="empty">이 책에는 배정된 세트가 없어요.</div>'}`;
+  const avgOf = s => { const ps = D.students.filter(x => s.classIds.includes(x.classId)).map(x => pct(knownCount(s, D.allProg.find(p => p.uid === x.id && p.setId === s.id) || null), s.words.length)); return ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null; };
+  const rows = sets.map(s => { const v = avgOf(s), names = D.classes.filter(c => s.classIds.includes(c.id)).map(c => esc(c.name)).join(', ');
+    return `<tr><th scope="row"><button class="rowname num" data-a="open-set" data-id="${s.id}">${esc(s.title)}</button><div class="mut sm">${s.type === 'sentence' ? '문장' : '단어'} ${s.words.length}개</div></th>
+      <td>${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, `<b class="num">${v}%</b>`, '')}</td><td>${names || '<span class="mut">배정 전</span>'}</td>
+      <td class="r"><button class="b" data-a="set-edit" data-id="${s.id}" aria-label="${esc(s.title)} 수정">수정</button></td></tr>`; }).join('');
+  return `<div class="tbar"><h2 class="ph2">${esc(cat ? cat.name + ' ' : '')}${esc(bkFull(book))}</h2>
+    ${hasSen ? `<div class="optset" role="group" aria-label="세트 종류">
+      <button class="pickb" data-a="unit-kind" data-v="word" aria-pressed="${kind === 'word'}">단어 세트</button>
+      <button class="pickb" data-a="unit-kind" data-v="sentence" aria-pressed="${kind === 'sentence'}">문장 세트</button></div>` : ''}
+    <span class="push"></span>${sets.length ? `<button class="b" data-a="quiz-open">${kind === 'sentence' ? '문장' : '단어'} 시험 내기</button>` : ''}<button class="b k" data-a="set-new">새 세트</button></div>
+  ${sets.length ? `<div class="tscroll"><table class="t" style="min-width:640px"><thead><tr><th scope="col" style="width:24%">세트</th><th scope="col" style="width:42%">학생들이 외운 ${kind === 'sentence' ? '문장' : '단어'}</th><th scope="col">배정된 반</th><th scope="col"><span class="sr">수정</span></th></tr></thead><tbody>${rows}</tbody></table></div>`
+    : '<div class="empty">이 책에는 아직 세트가 없어요. 새 세트를 눌러 단어를 넣어 주세요.</div>'}`;
 }
 
 
 // 학생: 배정된 세트를 책별로 한 화면에 모아 보여 줘요
 function studentSetsView() {
-  const groups = D.cats.flatMap(cat => booksOfCat(cat.id).map(bk => ({ cat, bk, sets: setsOfBook(bk.id) })).filter(g => g.sets.length));
-  if (!groups.length) return '<div class="empty">아직 배정된 세트가 없어요. 선생님께 말씀드려 주세요.</div>';
-  const card = s => { const k = knownCount(s), n = s.words.length, p = pct(k, n), due = dueWords(s).length, unit = s.type === 'sentence' ? '문장' : '단어';
-    return `<div class="unit">
-      <button class="unit-hit" data-a="open-set" data-id="${s.id}" aria-label="${esc(s.title)} 열기"></button>
-      <div class="t"><b>${esc(s.title)}</b>${s.type === 'sentence' ? '<span class="badge gray">문장</span>' : ''}${due ? `<span class="badge gray">복습 ${due}</span>` : ''}</div>
-      <div class="stat"><span style="white-space:nowrap">${n} ${unit} / 외운 ${unit} ${k}</span><span class="bar"><i style="width:${p}%"></i></span><span style="white-space:nowrap">${p} %</span></div>
-    </div>`; };
-  return `<div class="ph" style="margin-top:-14px"><h1>내 단어장</h1></div>
-  ${groups.map(g => `<section><h2 style="margin-bottom:12px">${esc(g.cat.name)} / ${esc(bkFull(g.bk))}</h2><div class="units">${g.sets.map(card).join('')}</div></section>`).join('')}`;
+  const groups = D.cats.flatMap(cat => booksOfCat(cat.id).map(bk => ({ cat, bk, sets: setsOfBook(bk.id) })).filter(g => g.sets.length)), due = totalDue();
+  if (!groups.length) return '<h1>내 단어장</h1><div class="empty">아직 배정된 세트가 없어요. 선생님께 말씀드려 주세요.</div>';
+  return `<h1>내 단어장</h1>
+  <section class="review" aria-label="복습"><div class="grow"><div>오늘 복습할 단어</div><b class="num">${due ? due + '개' : '없어요'}</b></div>${due ? '<button class="primary" data-a="go-review">복습 시작하기</button>' : ''}</section>
+  <p class="mut sm">칠해진 만큼 외웠어요.</p>
+  ${groups.map(g => `<section class="sgroup"><h2>${esc(g.cat.name)} ${esc(bkFull(g.bk))}</h2>${g.sets.map(s => { const k = knownCount(s), n = s.words.length, u = s.type === 'sentence' ? '문장' : '단어';
+    return `<button class="setrow" data-a="open-set" data-id="${s.id}" aria-label="${esc(s.title)}, ${n}${u} 중 ${k}개 외움">${pgBar(k, n, `<b class="num">${esc(s.title)}</b>`, `${k} / ${n}${u}`, 'green')}</button>`; }).join('')}</section>`).join('')}`;
 }
 
 function detailView(set) {
@@ -622,14 +598,10 @@ function detailView(set) {
   const seg = (a, v, label, on) => `<button class="seg ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   const cnt = sc => scopeFilter(set, rw, sc).length;
   return `
-  <div><button class="linkbtn" data-a="back-units" style="font-size:14px">← 세트 목록</button></div>
-  <div class="ph" style="margin-top:-12px"><div>
-    <div class="row"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(book ? bkFull(book) + ' / ' : '')}${esc(set.title)}</h1>
-      ${set.classIds.length && isTeacher() ? '<span class="badge">배정됨</span>' : ''}
-      ${isTeacher() ? `<button class="linkbtn" data-a="set-edit" data-id="${set.id}" style="font-size:15px">수정</button>` : ''}</div>
-    <div class="sub" style="margin-top:10px">${n}${sen ? '문장' : '단어'} 중 ${k}개 외움</div></div>
-    <div class="row" style="min-width:240px;flex-wrap:nowrap"><span class="bar"><i style="width:${pct(k, n)}%"></i></span><b>${pct(k, n)}%</b></div>
-  </div>
+  <div class="backrow"><button class="g" data-a="back-units">← ${isTeacher() ? '세트 목록' : '내 단어장'}</button></div>
+  <div class="ph"><div><h1 class="num">${esc(set.title)}</h1><div class="mut">${esc(cat ? cat.name + ' ' : '')}${esc(book ? bkFull(book) : '')}</div></div>
+    ${isTeacher() ? `<button class="b" data-a="set-edit" data-id="${set.id}">세트 수정</button>` : ''}</div>
+  ${isTeacher() ? '' : pgBar(k, n, '외운 만큼 칠해져요', `${k} / ${n}${sen ? '문장' : '단어'}`, 'green')}
 
   <section class="box settings" aria-label="학습 설정">
     <div class="lb">구간<small>10개씩</small></div>
@@ -668,7 +640,7 @@ function detailView(set) {
   ${isTeacher() ? `<section class="box"><h2 style="margin-bottom:14px">반에 배정</h2>
     ${D.classes.length ? `<div class="classgrid">${D.classes.map(c => { const on = set.classIds.includes(c.id);
       return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="assign" data-id="${c.id}" ${on ? 'checked' : ''}>${esc(clsName(c))}</label>`; }).join('')}</div>`
-      : '<div class="help">반이 없어요. 반 관리하기에서 먼저 반을 만들어 주세요.</div>'}
+      : '<div class="help">반이 없어요. 학생·반 메뉴에서 먼저 반을 만들어 주세요.</div>'}
   </section>` : ''}
 
   <section>
@@ -835,6 +807,12 @@ function startStudy(mode, mix) {
   }
   S.study = st; S.screen = 'study'; render();
 }
+// 오늘 복습할 단어를 여러 세트에서 모아 카드로 봐요
+function startReview() {
+  const ws = shuffle(D.sets.flatMap(s => dueWords(s).map(w => ({ ...w, sid: s.id })))); if (!ws.length) return;
+  S.study = { mode: 'memo', setId: '__review', title: '복습', review: true, back: 'list', i: 0, done: false, good: 0, bad: 0, dir: 'en', items: ws.map(w => ({ w })), flipped: false };
+  S.view = 'sets'; S.screen = 'study'; window.scrollTo({ top: 0 }); render();
+}
 function setupMatch(st) {
   const chunk = st.all.slice(st.round * 6, st.round * 6 + 6);
   st.left = chunk.map((w, i) => ({ w, i })); st.right = shuffle(chunk.map((w, i) => ({ w, i })));
@@ -847,9 +825,8 @@ function studyView() {
   const st = S.study;
   const total = st.mode === 'match' ? st.all.length : st.items.length;
   const pos = st.mode === 'match' ? Math.min(st.round * 6 + Object.keys(st.matched).length, total) : Math.min(st.i + 1, total);
-  const top = `<div class="study-top"><button class="linkbtn" data-a="study-quit" style="font-size:14px">← 그만하기</button>
-    <h2>${esc(st.title)} · ${MODE_NAME[st.mode]}</h2><span class="counter">${st.done ? '끝' : `${pos} / ${total}`}</span></div>
-    <span class="bar" style="flex:none"><i style="width:${pct(st.done ? total : pos - (st.mode === 'match' ? 0 : 1), total)}%"></i></span>`;
+  const top = `<div class="study-top"><button class="g" data-a="study-quit">← 그만하기</button><h2>${esc(st.title)}, ${st.review ? '카드' : MODE_NAME[st.mode]}</h2></div>
+    ${st.done ? '' : pgBar(pos - (st.mode === 'match' ? 0 : 1), total, '', `${pos} / ${total}`, 'step')}`;
   if (st.done) return `<div class="study">${top}${resultView(st)}</div>`;
   const it = st.items ? st.items[st.i] : null;
 
@@ -858,12 +835,11 @@ function studyView() {
     return `<div class="study">${top}
       <button class="flash" data-a="flip" aria-label="카드 뒤집기">
         <span class="q ${st.dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</span>
-        ${st.flipped ? `<span class="a">${esc(a)}</span>` : '<span class="hint">눌러서 뜻 보기</span>'}
+        ${st.flipped ? `<span class="a">${esc(a)}</span>` : `<span class="hint">눌러서 ${st.dir === 'en' ? '뜻' : '영어'} 보기</span>`}
       </button>
-      <div class="row" style="justify-content:center">
-        <button class="ib" data-a="speak" data-v="${esc(it.w.en)}" aria-label="발음 듣기">${ICON.speaker}</button>
-        <button class="small-btn" data-a="memo" data-v="0" style="height:50px;min-width:150px">모르겠어요</button>
-        <button class="primary" data-a="memo" data-v="1" style="min-width:150px">알아요</button>
+      <div class="cardbtns">
+        <button class="b" data-a="speak" data-v="${esc(it.w.en)}" aria-label="발음 듣기">${ICON.speaker}</button>
+        <button class="b" data-a="memo" data-v="0">몰라요</button><button class="b k" data-a="memo" data-v="1">알아요</button>
       </div></div>`;
   }
   if (it && it.type === 'order') {
@@ -883,7 +859,7 @@ function studyView() {
     const dir = st.dir, q = promptOf(it.w, dir), ans = answerOf(it.w, dir), answered = st.mode === 'recall' && st.picked != null;
     return `<div class="study">${top}<div class="qcard">
       <div class="q ${dir === 'en' ? 'en' : ''} ${q.length > 28 ? 'long' : ''}">${esc(q)}</div>
-      <div class="opts">${it.options.map((op, j) => {
+      <p>알맞은 ${dir === 'en' ? '뜻' : (st.sentence ? '문장' : '단어')}을 골라 주세요.</p><div class="opts">${it.options.map((op, j) => {
         let cls = ''; if (answered) { if (op === ans) cls = 'right'; else if (j === st.picked) cls = 'wrong'; }
         return `<button class="opt ${cls}" data-a="pick" data-i="${j}" ${answered ? 'disabled' : ''}>${esc(op)}</button>`; }).join('')}</div>
       ${answered && it.options[st.picked] !== ans ? '<button class="primary" data-a="next" data-autofocus style="min-width:160px">다음</button>' : ''}
@@ -914,15 +890,15 @@ function studyView() {
 function resultView(st) {
   if (st.mode === 'test') {
     const ok = st.items.filter(x => x.ok).length, wrong = st.items.map((x, j) => ({ ...x, j })).filter(x => !x.ok);
-    return `<div class="qcard"><div class="sub">점수</div><div class="result-score">${ok} / ${st.items.length}</div>
+    return `<div class="qcard"><div class="sub">맞은 문제</div><div class="result-score">${ok} / ${st.items.length}</div>
       ${wrong.length ? `<div class="result-list">${wrong.map(x => `<div><span class="en">${esc(x.w.en)}</span><span style="flex:1">${esc(x.w.ko)}<br><span class="muted">내 답: ${esc(x.given || '(빈칸)')}</span></span>
         ${x.type === 'sub' && !st.testId ? `<button class="small-btn" data-a="override" data-i="${x.j}">맞게 처리</button>` : ''}</div>`).join('')}</div>` : '<div class="feedback ok">모두 맞혔어요!</div>'}
       <div class="help">${st.testId ? '결과가 선생님께 전송됐어요. ' : ''}틀린 단어는 내일 복습 목록에 들어가요.</div>
       <div class="row" style="justify-content:center">${st.testId ? `<button class="small-btn" data-a="take-test" data-id="${st.testId}" style="height:50px">다시 보기</button>` : '<button class="small-btn" data-a="study" data-v="test" style="height:50px">다시 풀기</button>'}<button class="primary" data-a="study-quit" data-autofocus>${st.testId ? '시험 목록으로' : '세트로 돌아가기'}</button></div></div>`;
   }
-  const label = st.mode === 'memo' ? `알아요 ${st.good} · 모르겠어요 ${st.bad}` : st.mode === 'match' ? '모두 맞췄어요!' : `맞힘 ${st.good} · 틀림 ${st.bad}`;
+  const label = st.mode === 'memo' ? `알아요 ${st.good}, 몰라요 ${st.bad}` : st.mode === 'match' ? '모두 맞췄어요!' : `맞힘 ${st.good}, 틀림 ${st.bad}`;
   return `<div class="qcard"><div class="result-score" style="font-size:36px">${label}</div>
-    <div class="row" style="justify-content:center"><button class="small-btn" data-a="study" data-v="${st.mode}" style="height:50px">다시 하기</button><button class="primary" data-a="study-quit" data-autofocus>세트로 돌아가기</button></div></div>`;
+    ${st.review && st.bad ? '<p>모르는 단어는 내일 다시 나와요.</p>' : ''}<div class="row" style="justify-content:center">${st.review ? '' : `<button class="small-btn" data-a="study" data-v="${st.mode}" style="height:50px">다시 하기</button>`}<button class="primary" data-a="study-quit" data-autofocus>${st.review ? '내 단어장으로' : '세트로 돌아가기'}</button></div></div>`;
 }
 async function finishTest(st) {
   st.done = true;
@@ -1218,7 +1194,7 @@ function assignView() {
     <div class="box" style="display:flex;flex-direction:column;gap:12px">
       <div class="field-label">시험 볼 반</div>
       ${D.classes.length ? `<div class="classgrid">${D.classes.map(c => `<label class="${preset.has(c.id) ? 'on' : ''}"><input type="checkbox" name="classIds" value="${c.id}" ${preset.has(c.id) ? 'checked' : ''}>${esc(clsName(c))}</label>`).join('')}</div>`
-        : '<div class="help">반이 없어요. 반 관리하기에서 먼저 반을 만들어 주세요.</div>'}
+        : '<div class="help">반이 없어요. 학생·반 메뉴에서 먼저 반을 만들어 주세요.</div>'}
     </div>
     <div class="box help" style="line-height:1.8">
       <b style="color:#222">${n}문항</b> · ${QTYPE_NAME[qt] || qt} · ${S.opt.dir === 'en' ? (sen ? '문장 → 해석' : '단어 → 뜻') : (sen ? '해석 → 문장' : '뜻 → 단어')}${!a.mix && S.opt.range >= 0 ? ` · ${S.opt.range + 1}구간` : ''}<br>
@@ -1272,19 +1248,15 @@ function startAssigned(id) {
   S.study = st; S.screen = 'study'; window.scrollTo({ top: 0 }); render();
 }
 function myTestsView() {
-  const f = S.testFilter || 'todo';
-  const list = D.tests.filter(t => (f === 'done') === !!subOf(t.id, store.user.uid));
-  const paused = loadPaused();
-  if (!D.tests.length) return '<div class="empty">아직 선생님이 낸 시험이 없어요.</div>';
-  return `<div class="ph"><h1>${f === 'done' ? '끝난 시험' : '볼 시험'}</h1></div>
-  ${list.length ? `<div class="units">${list.map(t => { const sub = subOf(t.id, store.user.uid);
-    return `<div class="unit" style="gap:10px">
-      <div class="t" style="padding-right:0"><b style="font-size:22px">${esc(t.title)}</b></div>
-      <div class="stat" style="flex-wrap:wrap;gap:6px 12px"><span>${t.items.length}문항 · ${QTYPE_NAME[t.qtype] || ''}</span></div>
-      ${sub ? `<div class="row" style="justify-content:space-between"><span class="badge">${attemptsOf(t.id, store.user.uid).length}회 응시</span><b>최근 ${sub.score} / ${sub.total} (${pct(sub.score, sub.total)}%)</b></div>` : ''}
-      ${paused[t.id] ? `<button class="primary" data-a="take-test" data-id="${t.id}" style="height:44px">이어서 보기 (${paused[t.id].i + 1} / ${paused[t.id].items.length})</button>`
-        : `<button class="${sub ? 'outline' : 'primary'}" data-a="take-test" data-id="${t.id}" style="height:44px">${sub ? '다시 보기' : '시험 보기'}</button>`}
-    </div>`; }).join('')}</div>` : `<div class="empty">${f === 'done' ? '아직 끝낸 시험이 없어요.' : '지금 볼 시험이 없어요. 잘했어요!'}</div>`}`;
+  const f = S.testFilter || 'todo', uid = store.user.uid, paused = loadPaused();
+  const todo = D.tests.filter(t => !subOf(t.id, uid)), done = D.tests.filter(t => subOf(t.id, uid));
+  const bookName = t => { const st = setOf((t.setIds || [])[0]), b = st && bookOf(st.bookId), c = b && catOf(b.categoryId); return b ? `${c ? c.name + ' ' : ''}${bkFull(b)}, ` : ''; };
+  const go = (t, again) => paused[t.id] ? `이어서 보기 (${paused[t.id].i + 1} / ${paused[t.id].items.length})` : again ? '다시 보기' : '시험 시작하기';
+  return `<h1>시험 보기</h1>
+  <div class="optset two-up" role="group" aria-label="시험 종류">${[['todo', '볼 시험', todo], ['done', '끝난 시험', done]].map(([v, n, l]) => `<button class="pickb" data-a="test-filter" data-v="${v}" aria-pressed="${f === v}">${n} ${l.length}</button>`).join('')}</div>
+  ${f === 'done' ? done.map(t => { const x = subOf(t.id, uid);
+      return `<div class="donerow">${pgBar(x.score, x.total, `<b class="num">${esc(t.title)}</b>`, `${x.score} / ${x.total}`, 'blue')}<button class="b" data-a="take-test" data-id="${t.id}" aria-label="${esc(t.title)} ${go(t, true)}">${go(t, true)}</button></div>`; }).join('') || '<div class="empty">아직 끝낸 시험이 없어요.</div>'
+    : todo.map(t => `<section class="todo"><h2 class="num">${esc(t.title)}</h2><p>${esc(bookName(t))}${t.items.length}문항</p><button class="primary" data-a="take-test" data-id="${t.id}">${go(t)}</button></section>`).join('') || '<div class="empty">지금 볼 시험이 없어요.</div>'}`;
 }
 function testReportView() {
   const t = D.tests.find(x => x.id === S.reportTestId);
@@ -1409,7 +1381,7 @@ function classPanel() {
   if (S.reportTestId) return testReportView();
   if (S.ct && S.ct.classId === S.classId) return classTestView();
   const c = D.classes.find(x => x.id === S.classId);
-  if (!D.classes.length) return `<div class="empty"><h2 style="margin-bottom:10px">아직 반이 없어요</h2>반을 만든 뒤 세트를 배정하고, 학생 관리하기에서 학생을 이 반에 넣으세요.<br><button class="primary" data-a="class-add" style="margin-top:18px">+ 반 추가</button></div>`;
+  if (!D.classes.length) return `<div class="empty"><h2 style="margin-bottom:10px">아직 반이 없어요</h2>반을 만든 뒤 세트를 배정하고, 학생·반 메뉴에서 학생을 이 반에 넣으세요.<br><button class="primary" data-a="class-add" style="margin-top:18px">+ 반 추가</button></div>`;
   if (!c) return '<div class="empty">왼쪽에서 반을 골라 주세요.</div>';
   const students = D.students.filter(s => s.classId === c.id);
   const sets = D.sets.filter(s => s.classIds.includes(c.id));
@@ -1424,7 +1396,7 @@ function classPanel() {
     const others = D.students.filter(x => x.classId !== c.id);
     const none = others.filter(x => !x.classId || !D.classes.some(k => k.id === x.classId)), moved = others.filter(x => !none.includes(x));
     const chip = x => `<button class="chip stu-pick" data-a="class-stu-assign" data-id="${x.id}">${esc(x.name)}${gradeNow(x) ? `<small>${esc(gradeNow(x))}</small>` : ''}${x.classId && !none.includes(x) ? `<small>${esc(D.classes.find(k => k.id === x.classId).name)}</small>` : ''}</button>`;
-    return `<section class="box"><div class="help" style="margin-bottom:10px">학생을 누르면 이 반에 들어와요. 새 학생은 학생 관리하기에서 먼저 추가해 주세요.</div>
+    return `<section class="box"><div class="help" style="margin-bottom:10px">학생을 누르면 이 반에 들어와요. 새 학생은 학생·반 메뉴에서 먼저 추가해 주세요.</div>
       ${others.length ? `${none.length ? `<div class="field-label" style="margin-bottom:6px">반 없는 학생</div><div class="chips">${none.map(chip).join('')}</div>` : ''}
       ${moved.length ? `<div class="field-label" style="margin:${none.length ? 14 : 0}px 0 6px">다른 반 학생 <span class="muted" style="font-weight:400">누르면 이 반으로 옮겨요</span></div><div class="chips">${moved.map(chip).join('')}</div>` : ''}`
       : '<div class="help">배정할 학생이 없어요. 모든 학생이 이미 이 반에 있어요.</div>'}
@@ -1435,7 +1407,7 @@ function classPanel() {
     ${(() => {
       const assignedIn = bk => setsOfBook(bk).filter(x => x.classIds.includes(c.id)).length;
       const cats = D.cats.filter(cat => booksOfCat(cat.id).some(bk => setsOfBook(bk.id).length));
-      if (!cats.length) return '<div class="help">아직 세트가 없어요. 세트 관리하기에서 먼저 세트를 만들어 주세요.</div>';
+      if (!cats.length) return '<div class="help">아직 세트가 없어요. 세트에서 먼저 세트를 만들어 주세요.</div>';
       const cat = cats.find(x => x.id === S.asgCat);
       const books = cat ? booksOfCat(cat.id).filter(bk => setsOfBook(bk.id).length) : [];
       const bk = books.find(x => x.id === S.asgBook);
@@ -1468,7 +1440,7 @@ function classPanel() {
         <td class="muted">${fmtDate(lastStudy(st.id))}</td></tr>`).join('')}
     </tbody></table></div>`;
     const wordSets = sets.filter(s => s.type !== 'sentence'), senSets = sets.filter(s => s.type === 'sentence');
-    if (!students.length) return `<section><h2 style="margin-bottom:12px">학생별 진도</h2><div class="help">이 반에 학생이 없어요. 학생 관리하기에서 추가하세요.</div></section>`;
+    if (!students.length) return `<section><h2 style="margin-bottom:12px">학생별 진도</h2><div class="help">이 반에 학생이 없어요. 학생·반 메뉴에서 추가하세요.</div></section>`;
     if (!sets.length) return `<section><h2 style="margin-bottom:12px">학생별 진도</h2><div class="help">배정된 세트가 없어요. 위 "세트 배정"에서 체크하세요.</div></section>`;
     let kind = S.progKind || 'word';
     if (kind === 'sentence' && !senSets.length) kind = 'word';
@@ -1634,7 +1606,7 @@ async function act(a, ds) {
   if (isTeacher() && await mateAction(a, ds)) return;
   switch (a) {
     case 'login-tab': S.loginTab = ds.v; S.loginErr = ''; return render();
-    case 'demo-reset': if (await sure('데모 데이터를 모두 지울까요?')) store.resetDemo(); return;
+    case 'demo-reset': if (await sure('데모에서 바꾼 내용을 지우고 처음 상태로 되돌릴까요?')) { await store.resetDemo(); await demo.seed(store); toast('처음 상태로 되돌렸어요'); render(); } return;
     case 'teacher-rename': { const v = await ask('선생님 이름 (적은 그대로 보여요)', store.user.name); if (typeof v !== 'string' || !v.trim()) return;
       const n = v.trim().slice(0, 20); if (n === store.user.name) return;
       return guarded(async () => { await store.setTeacherName(n); toast('이름을 바꿨어요'); render(); }); }
@@ -1661,12 +1633,7 @@ async function act(a, ds) {
       if (ds.v === 'classes' && !S.classId && D.classes[0]) S.classId = D.classes[0].id;
       if (ds.v === 'sets') S.setId = null;
       return render();
-    case 'go-review': {
-      const s = D.sets.find(x => dueWords(x).length); if (!s) return;
-      const b = bookOf(s.bookId);
-      S.view = 'sets'; S.bookId = s.bookId; if (b) S.open[b.categoryId] = true;
-      S.setId = s.id; S.screen = 'detail'; S.opt.range = -1; S.opt.scope = 'review'; return render();
-    }
+    case 'go-review': return startReview();
     case 'toggle-cat': { const willOpen = !S.open[ds.id]; S.open = willOpen ? { [ds.id]: true } : {}; } // 한 번에 한 목록만 펼쳐요
       { S.openGrp = S.openGrp || {}; D.books.filter(b => b.categoryId !== ds.id || !S.open[ds.id]).filter(b => b.group).forEach(b => { S.openGrp[b.categoryId + '|' + b.group] = false; }); } // 목록을 닫으면 안의 묶음도 닫혀요
       return render();
@@ -1869,90 +1836,43 @@ async function act(a, ds) {
 }
 
 /* ───────── 메이트 통합 화면 (선생님): 오늘 · 단어시험 · 엠베스트 · WORDS · 학생·반 ───────── */
-const TABS = [['wtest', 'TEST', '#a0bcfb'], ['mbest', 'MBEST', '#ffc49c'], ['words', 'WORDS', '#c4f28a'], ['people', '관리', '#ffffff']];
-const TOOL = { test: ['단어시험', '#a0bcfb'], mbest: ['엠베스트', '#ffc49c'], words: ['WORDS', '#c4f28a'] };
+// [값, 이름, 고른 탭과 제목 띠 색, 작은 네모 색]
+const TABS = [['today', '오늘', '#fdf7d8', ''], ['wtest', '단어시험', '#e9effd', '#8fadf5'], ['mbest', '엠베스트', '#fdefe4', '#f7b286'], ['words', 'WORDS', '#eef7df', '#a9d86c'], ['people', '학생·반', '#fdf7d8', '']];
+const tabsNow = () => (demo ? TABS : TABS.slice(1)); // "오늘"은 아직 데모에만 있어요
+const TOOL = { test: '단어시험', mbest: '엠베스트', words: 'WORDS' };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const toolsOf = s => ({ test: true, mbest: false, words: true, ...((s && s.tools) || {}) });
 const clsOf = id => D.classes.find(c => c.id === id);
 const daysOf = c => (c && Array.isArray(c.days) ? c.days : []);
 const daysLabel = ds => { const a = [...ds].sort((x, y) => ((x + 6) % 7) - ((y + 6) % 7)); return a.length === 5 && [1, 2, 3, 4, 5].every(d => a.includes(d)) ? '월–금' : a.map(d => DOW[d]).join(', '); };
-const tmin = t => { const m = String(t || '').match(/^(\d{1,2}):(\d{2})$/); if (!m) return 9999; let h = +m[1]; if (h < 9) h += 12; return h * 60 + +m[2]; };
-const holidayOn = d => D.holidays.find(h => h.from <= d && d <= (h.to || h.from));
-const tag = k => `<span class="mtag" style="--tb:${TOOL[k][1]}">${TOOL[k][0]}</span>`;
+const tag = k => `<span class="mtag">${TOOL[k]}</span>`;
 const mdate = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`; };
 
+const band = (h, p, subs, a, cur) => `<div class="band"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}${subs ? `<div class="tseg" role="group" aria-label="하위 메뉴">${subs.map(([v, n]) => `<button data-a="${a}" data-v="${v}" aria-pressed="${cur === v}">${n}</button>`).join('')}</div>` : ''}</div>`;
 function teacherShell() {
-  const u = store.user, tab = TABS.some(x => x[0] === S.tab) ? S.tab : 'words', t = TABS.find(x => x[0] === tab);
-  const INK = { today: '#2a2a2a', wtest: '#26324f', mbest: '#4c3323', words: '#34461d', people: '#2a2a2a' };
-  const tabs = TABS.map(([k, n, bg], i) => `<button class="ftb" data-a="tab" data-v="${k}" style="--i:${i};--c:${bg};--k:${INK[k]}" ${k === tab ? 'aria-current="page"' : ''}><span>${n}</span></button>`).join('');
-  let subs = [], label = '', body;
+  const L = tabsNow(), t = L.find(x => x[0] === S.tab) || L.find(x => x[0] === 'words'), tab = t[0];
+  const tabs = L.map(([k, n, c, dot]) => `<button class="tab" data-a="tab" data-v="${k}" style="--c:${c}" ${k === tab ? 'aria-current="page"' : ''}>${dot ? `<i class="dot" aria-hidden="true" style="background:${dot}"></i>` : ''}${n}</button>`).join('');
+  let body;
   if (tab === 'people') {
-    const p = S.psub || 'students';
-    subs = [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']].map(([v, n]) => [v, n, p === v, 'psub']);
-    label = 'MATE 관리'; body = peopleView();
+    const p = S.psub || 'students', imp = p === 'students' && S.imp;
+    const [h, m] = imp ? ['예전 진도표에서 가져오기', ''] : p === 'classes' ? [`반 ${D.classes.length}개`, '요일과 등원 시간을 정해요.'] : p === 'holidays' ? ['방학과 일정', '쉬는 날을 넣어요.'] : [`학생 ${D.students.length}명`, '이름을 누르면 고칠 수 있어요.'];
+    body = band(h, m, [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']], 'psub', p) + peopleView();
   } else if (tab === 'words') {
     if (!['sets', 'classes'].includes(S.view)) S.view = 'sets';
-    subs = [['sets', '세트'], ['classes', '시험 결과']].map(([v, n]) => [v, n, S.view === v, 'wsub']);
-    label = 'MATE WORDS';
-    body = `<div class="layout wl">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
-  } else {
-    label = tab === 'wtest' ? 'MATE TEST' : 'MATE MBEST'; body = soonView(tab);
-  }
-  const band = `<div class="fband" style="--tb:${t[2]}">${subs.map(([v, n, on, a]) => `<button class="fsub ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${n}</button>`).join('')}<b class="fband-r">${label}</b></div>`;
-  return `<div class="mwrap"><header class="mhead"><span class="mlogo">MATE</span><span class="mtagline">단어를 확실하게 외우는 방법, mate 단어장</span>
-    <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(u.name)}</button>
-    <button class="mout" data-a="logout">로그아웃</button></header>
-    <div class="fold">
-    <nav class="ftbs" aria-label="메뉴">${tabs}</nav>
-    <div class="fbox front tab-${tab}">${band}<div class="fbody">${body}</div></div></div></div>`;
-}
-
-function soonView(tab) {
-  const name = tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록', src = tab === 'wtest' ? './test/' : './mbest/';
-  // 실제 사이트에서는 기존 진도표를 그대로 이 칸 안에 열어요 (같은 기록, 같은 기능)
-  if (store.mode === 'demo') return `<div class="soon"><h1>${name}</h1><p>실제 사이트에서는 이 칸에 지금 쓰는 ${name}가 그대로 열려요. 기록도 그대로 이어져요.</p><p class="mut sm">데모에서는 진도표 기록 저장소에 연결할 수 없어서 열리지 않아요.</p></div>`;
-  return `<iframe class="appframe" src="${src}" title="${name}" loading="lazy"></iframe>`;
-}
-
-// WORDS 열: 볼 시험 → 복습할 단어 → 최근 시험 점수 순으로 하나만 보여 줘요
-function wordsStatus(s) {
-  if (!toolsOf(s).words) return ['안 써요', '', true];
-  const todo = D.tests.filter(t => (t.classIds || []).includes(s.classId) && (!t.studentIds || !t.studentIds.length || t.studentIds.includes(s.id)) && !subOf(t.id, s.id));
-  if (todo.length) return [`볼 시험 ${todo.length}개`, todo[0].title || ''];
-  let due = 0;
-  for (const st of D.sets.filter(x => (x.classIds || []).includes(s.classId))) due += dueWords(st, D.allProg.find(p => p.uid === s.id && p.setId === st.id) || null).length;
-  if (due) return [`복습할 단어 ${due}개`, ''];
-  const last = D.subs.filter(x => x.uid === s.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
-  if (last && last.at > Date.now() - 7 * 864e5) { const t = D.tests.find(x => x.id === last.testId); return [`시험 ${last.score} / ${last.total}`, t ? t.title : '']; }
-  return ['할 일 없어요', '', true];
-}
-
-function todayView() {
-  const now = new Date(), d = today(), dow = now.getDay(), hol = holidayOn(d), off = hol && hol.off !== false;
-  const rows = off ? [] : D.students.filter(s => daysOf(clsOf(s.classId)).includes(dow))
-    .map(s => ({ s, c: clsOf(s.classId), time: s.time || (clsOf(s.classId) || {}).time || '' }))
-    .sort((a, b) => tmin(a.time) - tmin(b.time) || a.s.name.localeCompare(b.s.name, 'ko'));
-  const noDays = D.classes.length && !D.classes.some(c => daysOf(c).length);
-  const msg = off ? `오늘은 <b>${esc(hol.title)}</b>이라 쉬어요.` : rows.length ? `오늘 <b>${rows.length}명</b>이 와요.` : '오늘 오는 학생이 없어요.';
-  const tr = rows.map(({ s, c, time }) => {
-    const tl = toolsOf(s), w = wordsStatus(s);
-    return `<tr><td class="nowrap">${esc(time) || '<span class="mut">-</span>'}</td>
-      <th scope="row"><b class="sname">${esc(s.name)}</b><div class="mut sm">${esc([gradeNow(s), c && c.name].filter(Boolean).join(', '))}</div></th>
-      <td>${tl.test ? '<span class="mut">준비 중</span>' : '<span class="mut">안 봐요</span>'}</td>
-      <td>${tl.mbest ? '<span class="mut">준비 중</span>' : '<span class="mut">안 들어요</span>'}</td>
-      <td><div class="${w[2] ? 'mut' : 'strong'}">${esc(w[0])}</div>${w[1] ? `<div class="mut sm">${esc(w[1])}</div>` : ''}</td></tr>`;
-  }).join('');
-  return `<div class="mhead2"><h1>${now.getMonth() + 1}월 ${now.getDate()}일 ${DOW[dow]}요일</h1><p role="status">${msg}</p></div>
-  ${noDays ? `<div class="mnote">반마다 오는 요일을 정하면 그날 오는 학생이 여기에 나와요. <button class="b" data-a="tab" data-v="people" data-p="classes">반 요일 정하기</button></div>` : ''}
-  ${rows.length ? `<div class="tscroll"><table class="t today-t"><thead><tr><th scope="col" style="width:8%">시간</th><th scope="col" style="width:18%">학생</th>
-    <th scope="col">${tag('test')}</th><th scope="col">${tag('mbest')}</th><th scope="col" style="width:26%">${tag('words')}</th></tr></thead><tbody>${tr}</tbody></table></div>` : ''}`;
+    body = band(S.view === 'sets' ? '단어장' : '시험 결과', S.view === 'sets' ? `세트 ${D.sets.length}개` : '반을 고르면 점수와 진도가 나와요.', [['sets', '세트'], ['classes', '시험 결과']], 'wsub', S.view)
+      + `<div class="layout">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
+  } else if (demo) body = demo.board(tab);
+  else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
+  return `<div class="mwrap"><header class="mhead"><span class="logo">MATE</span>
+    <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button><button class="g" data-a="logout">로그아웃</button></header>
+    <nav class="tabs" aria-label="메뉴">${tabs}</nav>
+    <div class="folder tab-${tab}" style="--c:${t[2]}">${body}</div></div>`;
 }
 
 /* 학생·반 */
 function peopleView() {
   const p = S.psub || 'students';
-  const sub = [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']].map(([v, n]) => `<button class="psub ${p === v ? 'on' : ''}" data-a="psub" data-v="${v}" aria-pressed="${p === v}">${n}</button>`).join('');
-  return `${p === 'classes' ? peopleClasses() : p === 'holidays' ? peopleHolidays() : peopleStudents()}`;
+  return p === 'classes' ? peopleClasses() : p === 'holidays' ? peopleHolidays() : peopleStudents();
 }
 function peopleStudents() {
   if (S.imp) return importView();
@@ -1962,16 +1882,16 @@ function peopleStudents() {
     return `<tr class="${on ? 'sel' : ''}"><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button>${s.login === false ? '<span class="nopin">PIN 없음</span>' : ''}</th>
       <td>${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td>${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td>${esc(s.time || '') || '<span class="mut">-</span>'}</td>
       <td><div class="tags">${['test', 'mbest', 'words'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
-  const form = (isNew || cur) ? studentForm(cur) : `<section class="pform empty-form"><p>왼쪽에서 학생 이름을 누르면 여기에서 고칠 수 있어요.</p><button class="b k" data-a="p-new">학생 추가</button></section>`;
+  const form = (isNew || cur) ? studentForm(cur) : '';
   return `<div class="pgrid"><div class="pmain">
-    <div class="mhead2"><h1>학생 ${D.students.length}명</h1><p>여기 한 번만 넣으면 세 메뉴에 같이 나와요.</p><button class="b push" data-a="im-open">예전 진도표에서 가져오기</button><button class="b k" data-a="p-new">학생 추가</button></div>
+    <div class="tbar"><span class="push"></span><button class="b" data-a="im-open">예전 진도표에서 가져오기</button><button class="b k" data-a="p-new">학생 추가</button></div>
     ${D.students.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:20%">이름</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:20%">반</th><th scope="col" style="width:11%">등원</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<div class="empty">아직 학생이 없어요. 학생 추가를 눌러 주세요.</div>'}
   </div>${form}</div>${gradeList()}`;
 }
 function studentForm(s) {
   const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false;
-  const sw = (k, text) => `<label class="tool-row" style="--on:${TOOL[k][1]}"><span class="tool-txt">${tag(k)}<span>${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
+  const sw = (k, text) => `<label class="tool-row"><span class="tool-txt"><b>${TOOL[k]}</b><span class="mut sm">${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
   const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('');
   return `<section class="pform" aria-label="학생 정보"><form data-form="person-save" class="pf">
     <h2>${isNew ? '새 학생' : esc(s.name)}</h2>
@@ -1996,8 +1916,8 @@ function peopleClasses() {
     return `<tr><th scope="row"><b class="sname">${esc(c.name)}</b></th><td>${esc(c.teacher || '') || '<span class="mut">-</span>'}</td><td>${daysOf(c).length ? daysLabel(daysOf(c)) : '<span class="mut">정하지 않음</span>'}</td>
       <td>${esc(c.time || '') || '<span class="mut">-</span>'}</td><td>${n}명</td><td>${sets}개</td><td class="r"><button class="b" data-a="c-edit" data-id="${c.id}">수정</button></td></tr>`;
   };
-  return `<div class="mhead2"><h1>반 ${D.classes.length}개</h1><p>반에 정한 요일에 그 반 학생이 오늘 목록에 나와요.</p><button class="b k push" data-a="c-edit" data-id="new">반 만들기</button></div>
-  <div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">WORDS 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
+  return `<div class="tbar"><span class="push"></span><button class="b k" data-a="c-edit" data-id="new">반 만들기</button></div>
+  <div class="tscroll"><table class="t" style="min-width:680px"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">WORDS 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
   <tbody>${D.classes.map(row).join('')}${edit === 'new' ? classEditRow(null) : ''}</tbody></table></div>
   ${!D.classes.length && edit !== 'new' ? '<div class="empty">아직 반이 없어요. 반 만들기를 눌러 주세요.</div>' : ''}`;
 }
@@ -2013,8 +1933,7 @@ function classEditRow(c) {
 }
 function peopleHolidays() {
   const L = [...D.holidays].sort((a, b) => a.from.localeCompare(b.from)), t = today();
-  return `<div class="mhead2"><h1>방학과 일정</h1><p>쉬는 날을 넣으면 그날은 오늘 목록이 비어요.</p></div>
-  <form data-form="holiday-add" class="hform">
+  return `<form data-form="holiday-add" class="hform">
     <label>시작<input class="i" type="date" name="from" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to"></label>
     <label>일정<input class="i" name="title" placeholder="예: 겨울방학" required></label>
     <label>수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
@@ -2024,13 +1943,14 @@ function peopleHolidays() {
   </tbody></table></div>` : '<div class="empty">아직 넣은 일정이 없어요.</div>'}`;
 }
 async function mateAction(a, ds) {
+  if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast }); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
-    case 'tab': pauseTest(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
+    case 'tab': pauseTest(); if (demo) demo.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
     case 'wsub': pauseTest(); S.view = ds.v; if (ds.v === 'classes' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
     case 'psub': S.psub = ds.v; S.imp = null; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
-    case 'p-pick': S.pStu = ds.id; S.formErr = ''; render(); return true;
-    case 'p-new': S.pStu = 'new'; S.formErr = ''; render(); return true;
+    case 'p-pick': case 'p-new': { S.pStu = a === 'p-new' ? 'new' : ds.id; S.formErr = ''; render();
+      const f = $app().querySelector('.pform'); if (f && f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'start' }); return true; } // 휴대폰에서는 명단 아래에 열려서 그쪽으로 옮겨 줘요
     case 'p-cancel': S.pStu = null; S.formErr = ''; render(); return true;
     case 'p-del': { const s = D.students.find(x => x.id === ds.id); if (!s) return true;
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
@@ -2125,10 +2045,10 @@ const importPlan = () => planImport(S.imp.old, { students: D.students, classes: 
 const whoText = p => [p.grade, p.cls, p.teacher && p.teacher.replace(/\s*(선생님|쌤)$/, '') + ' 선생님'].filter(Boolean).join(', ') || '학년·반 없음';
 
 function importView() {
-  const im = S.imp, head = (p, btn = '') => `<div class="mhead2"><h1>예전 진도표에서 가져오기</h1>${p ? `<p>${p}</p>` : ''}${btn}</div>`;
+  const im = S.imp, head = (p, btn = '') => (p || btn ? `<div class="tbar">${p ? `<p>${p}</p>` : ''}${btn}</div>` : '');
   const back = '<button class="b push" data-a="im-close">학생 명단으로</button>', err = im.err ? `<div class="im-err" role="alert">${esc(im.err)}</div>` : '';
   if (im.step === 'start') return `${head('', back)}<div class="im-start">
-    <p>TEST와 MBEST에 있는 학생을 이름으로 맞춰서 이 명단에 넣어요. 저장하기 전에 결과를 먼저 보여 줘요.</p>
+    <p>단어시험과 엠베스트에 있는 학생을 이름으로 맞춰서 이 명단에 넣어요. 저장하기 전에 결과를 먼저 보여 줘요.</p>
     <p class="mut">예전 진도표의 학생과 기록은 읽기만 하고, 고치거나 지우지 않아요.</p>${err}
     <button class="b k" data-a="im-load" ${im.wait ? 'disabled' : ''}>${im.wait ? '불러오는 중…' : im.who ? '학생 불러오기' : '구글로 연결하고 불러오기'}</button></div>`;
   if (im.step === 'saving') return `${head('')}<div class="im-start"><p role="status" id="im-prog">저장하는 중…</p><p class="mut">끝날 때까지 이 창을 닫지 말아 주세요.</p></div>`;
@@ -2141,19 +2061,19 @@ function importView() {
   const P = importPlan(), chg = P.rows.length, clsN = k => (P.classes.find(c => c.key === k) || {}).name || '';
   const asks = P.asks.map(g => `<fieldset class="im-ask ${g.left ? '' : 'ok'}"><legend>${esc(g.title)}</legend>
     ${g.items.map(({ p, targets, v }) => { const id = 'im-' + p.key.replace(/[^\w-]/g, '_'); return `<div class="im-row"><div class="im-who">${tag(p.src)}<span>${esc(whoText(p))}</span></div>
-      <select class="i" id="${id}" data-ch="im-pick" data-k="${esc(p.key)}" aria-label="${esc(`${p.name}, ${TOOL[p.src][0]}, ${whoText(p)}`)}">
+      <select class="i" id="${id}" data-ch="im-pick" data-k="${esc(p.key)}" aria-label="${esc(`${p.name}, ${TOOL[p.src]}, ${whoText(p)}`)}">
         ${v ? '' : '<option value="" selected>누구인지 골라 주세요</option>'}
-        ${targets.map(t => `<option value="${esc(t.id)}" ${v === t.id ? 'selected' : ''}>같은 학생: ${esc(t.w ? `지금 명단 ${[gradeNow(t.w), clsName(clsOf(t.w.classId))].filter(Boolean).join(', ') || '(학년·반 없음)'}` : `${TOOL[t.p.src][0]} ${whoText(t.p)}`)}</option>`).join('')}
+        ${targets.map(t => `<option value="${esc(t.id)}" ${v === t.id ? 'selected' : ''}>같은 학생: ${esc(t.w ? `지금 명단 ${[gradeNow(t.w), clsName(clsOf(t.w.classId))].filter(Boolean).join(', ') || '(학년·반 없음)'}` : `${TOOL[t.p.src]} ${whoText(t.p)}`)}</option>`).join('')}
         <option value="new" ${v === 'new' ? 'selected' : ''}>새 학생으로 넣기</option><option value="skip" ${v === 'skip' ? 'selected' : ''}>가져오지 않기</option></select></div>`; }).join('')}
   </fieldset>`).join('');
   const rows = P.rows.map(r => {
     const c = clsOf(r.classId), cn = r.newCls ? `${esc(clsN(r.newCls) || (r.from.find(p => p.cls) || {}).cls)} <span class="mut sm">새 반</span>` : c ? esc(c.name) : '<span class="mut">-</span>';
     return `<tr class="${r.on ? '' : 'past'}"><td><label class="im-chk"><input type="checkbox" data-ch="im-on" data-k="${esc(r.key)}" ${r.on ? 'checked' : ''} aria-label="${esc(r.title)} 가져오기"></label></td><th scope="row"><b class="sname">${esc(r.title)}</b></th>
-      <td>${esc(r.grade) || '<span class="mut">-</span>'}</td><td>${cn}${r.otherCls ? `<div class="mut sm">TEST에는 ${esc(r.otherCls)}</div>` : ''}</td><td>${esc(r.time) || '<span class="mut">-</span>'}</td>
+      <td>${esc(r.grade) || '<span class="mut">-</span>'}</td><td>${cn}${r.otherCls ? `<div class="mut sm">단어시험에는 ${esc(r.otherCls)}</div>` : ''}</td><td>${esc(r.time) || '<span class="mut">-</span>'}</td>
       <td><div class="tags">${r.src.map(tag).join('')}</div></td><td>${r.w ? '원래 있던 학생과 합치기' : '새로 넣기'}</td>
       <td class="r">${r.auto && (r.w || r.from.length > 1) ? `<button class="g" data-a="im-split" data-k="${esc(r.name)}" aria-label="${esc(r.title)}: 서로 다른 학생이에요">다른 학생이에요</button>` : ''}</td></tr>`; }).join('');
   const newCls = P.classes.filter(c => !c.id);
-  return `${head(`TEST와 MBEST에서 찾은 학생이에요. 아직 저장하지 않았어요.${P.already ? ` 이미 가져온 ${P.already}명은 뺐어요.` : ''}`, back)}${err}
+  return `${head(`단어시험과 엠베스트에서 찾은 학생이에요. 아직 저장하지 않았어요.${P.already ? ` 이미 가져온 ${P.already}명은 뺐어요.` : ''}`, back)}${err}
   ${asks ? `<section class="im-sec"><h2>이름이 같은 학생 확인하기</h2><p>같은 사람인지 자동으로 알 수 없는 학생이에요. 누구인지 골라 주세요.</p>${asks}</section>` : ''}
   ${chg ? `<section class="im-sec"><h2>가져올 학생 ${P.count}명</h2><div class="tscroll"><table class="t im-t"><thead><tr><th scope="col"><span class="sr">가져오기</span></th><th scope="col">이름</th><th scope="col">학년</th><th scope="col">반</th><th scope="col">등원</th><th scope="col">있는 곳</th><th scope="col">저장하면</th><th scope="col"><span class="sr">나누기</span></th></tr></thead><tbody>${rows}</tbody></table></div></section>`
     : asks ? '' : `<div class="empty">${P.already ? '새로 가져올 학생이 없어요. 모두 이미 명단에 있어요.' : '예전 진도표에 학생이 없어요.'}</div>`}
@@ -2328,6 +2248,7 @@ function keepText(form) {
 
 async function onChange(name, el) {
   if (name.startsWith('im-')) return importChange(name, el);
+  if (name.startsWith('bd-')) return demo.change(name, el);
   if (name === 'ct-stu') {
     const id = el.dataset.id, cur = S.ct.stu || []; S.ct.stu = el.checked ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
     return render();
@@ -2383,6 +2304,12 @@ document.addEventListener('click', e => {
   e.preventDefault();
   act(el.dataset.a, el.dataset);
 });
+// 데모의 기록 창: Esc로 닫고, Tab은 창 안에서만 돌아요
+document.addEventListener('keydown', e => {
+  const box = demo && demo.isOpen() && $app().querySelector('.dlg'); if (!box) return;
+  if (e.key === 'Escape') { e.preventDefault(); act('bd-close', {}); }
+  if (e.key === 'Tab') { const L = [...box.querySelectorAll('button,input')], i = L.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? L[L.length - 1] : null) : i === L.length - 1 ? L[0] : null; if (to) { e.preventDefault(); to.focus(); } }
+});
 // 이름·PIN 칸에서 엔터를 누르면 바로 추가돼요 (버튼 없이)
 document.addEventListener('keydown', e => {
   const er = e.target.closest && e.target.closest('tr.editing');
@@ -2412,6 +2339,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229101002'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2419,7 +2347,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; render(); return; }
     const setup = () => {
-      S.tab = 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
+      S.tab = demo ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
       if (isTeacher()) { if (cats[0]) { S.open[cats[0].id] = true; const b = visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; } }
       else { cats.forEach(c => (S.open[c.id] = true)); const b = cats[0] && visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; }
