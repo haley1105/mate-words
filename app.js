@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229130850';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130850';
-import { readOld, planImport } from './roster.js?v=20261229130850';
+import { createStore, teacherEmail } from './store.js?v=20261229131014';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229131014';
+import { readOld, planImport } from './roster.js?v=20261229131014';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1531,11 +1531,18 @@ function resStudents(c, students, sets) {
         <td data-l="틀리는 단어"><div class="wrws">${wr.slice(0, 5).map(x => `<span class="wrw"><b>${esc(x.w.en)}</b>${x.n > 1 ? `<i>${x.n}번</i>` : ''}</span>`).join('')}${wr.length > 5 ? `<span class="mut sm">외 ${wr.length - 5}개</span>` : ''}${sn ? `<span class="sm">문장 ${sn}개</span>` : ''}${wr.length || sn ? '' : `<span class="mut sm">${done.length ? '없음' : '-'}</span>`}</div></td></tr>`; }).join('')}
   </tbody></table>${resOne(cur, sets, tests)}`;
 }
+// 세트별 진도: 교재마다 한 묶음, 세트는 작은 칸(번호와 외운 개수). 외운 만큼 칸이 차요
+function setTiles(uid, sets) {
+  const groups = []; sets.forEach(x => { const g = groups.find(y => y[0].bookId === x.bookId && isSen(y[0]) === isSen(x)); if (g) g.push(x); else groups.push([x]); });
+  return `<div class="stgs">${groups.map(g => {  const [k, all] = knownIn(uid, g), b = D.books.find(y => y.id === g[0].bookId), c = b && catOf(b.categoryId);
+    return `<div class="stg"><div class="stgh"><span>${esc([c && c.name, bkName(b)].filter(Boolean).join(' '))}${isSen(g[0]) ? ' 문장' : ''}</span><b class="num">${pct(k, all)}%</b></div><ul class="tiles">${g.map(x => { const n = knownCount(x, progFor(uid, x.id)), of = x.words.length, m = x.title.match(/(\d+)\s*$/);
+      return `<li style="--p:${pct(n, of)}%" title="${esc(x.title)}"><b>${m ? `<span class="sr">${esc(x.title.slice(0, m.index))}</span>${m[1]}` : esc(x.title)}</b><span>${n}/${of}</span></li>`; }).join('')}</ul></div>`; }).join('') || '<span class="mut sm">배정된 세트가 없어요</span>'}</div>`;
+}
 function resOne(s, sets, tests) {
   const wr = [...wrongOf(s.id, 'word'), ...wrongOf(s.id, 'sentence')], left = wr.filter(o => !o.ok), fixed = wr.length - left.length, study = Math.max(0, ...D.allProg.filter(p => p.uid === s.id).map(p => p.updatedAt || 0));
   const mine = tests.filter(t => targetsOf(t, [s]).length).map(t => [t, attemptsOf(t.id, s.id)]).sort((a, b) => (b[0].createdAt || 0) - (a[0].createdAt || 0)), prac = D.results.filter(r => r.setId !== '__test' && r.uid === s.id).slice(0, 5);
   return `<section class="sturec" aria-label="${esc(s.name)} 자세히"><div class="tbar"><h2>${esc(s.name)} <span class="mut sm">${study ? `최근 공부 ${fmtDate(study)}` : '아직 공부한 기록이 없어요'}</span></h2><span class="push"></span>${wrongOf(s.id, 'word').some(o => !o.ok) ? `<button class="b s" data-a="res-wr" data-id="${s.id}">틀린 단어로 시험 내기</button>` : ''}</div>
-    <div class="rescols"><div><h3>세트별 진도</h3><div class="stack">${sets.map(x => { const k = knownCount(x, progFor(s.id, x.id)); return pgBar(k, x.words.length, esc(x.title), `${k} / ${x.words.length}`); }).join('') || '<span class="mut sm">배정된 세트가 없어요</span>'}</div></div>
+    <div><div><h3>세트별 진도</h3>${setTiles(s.id, sets)}</div>
       <div><h3>아직 틀리는 단어 ${left.length}개${fixed ? ` <span class="mut">다시 봐서 맞힌 것 ${fixed}개</span>` : ''}</h3><div class="wrws">${left.map(wchip).join('') || `<span class="mut sm">${mine.some(x => x[1].length) ? '지금 틀리는 단어가 없어요' : '아직 본 시험이 없어요'}</span>`}</div></div></div>
     <h3>시험 점수</h3>${mine.length ? `<table class="t fit rt"><thead><tr><th scope="col" style="width:30%">시험</th><th scope="col" style="width:16%">점수</th><th scope="col">틀린 단어</th></tr></thead><tbody>${mine.map(([t, all]) => { const x = all[all.length - 1], bad = x ? (x.answers || []).map((an, i) => (an.ok ? null : t.items[i])).filter(Boolean) : [];
       return `<tr><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}" title="이 시험의 전체 결과 보기">${esc(t.title)}</button></th><td data-l="점수">${x ? `<div><b class="num">${x.score} / ${x.total}</b>${all.length > 1 ? ` <span class="mut sm">${all.length}번째</span>` : ''}</div>` : '<span class="badt sm">아직 안 봤어요</span>'}</td><td data-l="틀린 단어"><div class="sm">${x ? bad.map(w => esc(w.en)).join(', ') || '모두 맞았어요' : ''}</div></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut sm">이 학생에게 낸 시험이 없어요.</p>'}
@@ -2529,7 +2536,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130850'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229131014'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
