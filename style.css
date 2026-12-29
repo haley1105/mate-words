@@ -566,3 +566,11 @@ body:has(.m-card){background:var(--sel)}
 /* Test 기록: 반 표 아래에 고른 학생의 기록 */
 .sturec{margin-top:22px;padding:8px 18px 14px;border:1px solid var(--line2);border-radius:12px}.sturec h2{margin:0;font-size:16px;font-weight:600}.sturec h2 .sm{margin-left:6px;font-weight:400}.sturec .stat{margin:10px 0}.sturec .stat dd{font-weight:600}.t tr.sel .nmb{background:linear-gradient(var(--mark),var(--mark)) center/100% 22px no-repeat;text-decoration:none}.sturec .rt b.num{font-weight:600}
 @media (max-width:760px){.sturec{padding-inline:12px}}
+/* Words 시험 결과: 학생마다 진도·점수·틀린 단어 */
+.resbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.rest .pg,.sturec .rescols .pg{min-height:30px;padding:0 10px;font-size:14px}.rest .stack,.rescols .stack{gap:4px}.rest .wrw{min-height:28px;padding:2px 8px;cursor:default}.sturec .wrw{cursor:default}.rest .wrw:hover,.sturec .wrw:hover{border-color:transparent}
+.sturec h3{margin:14px 0 8px;font-size:14px;font-weight:600}.sturec h3 .mut{font-weight:400}.rescols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:0 28px}.rescols h3{margin-top:4px}
+.rest .score-chip{margin:0;border:0}.rest button.score-chip{cursor:pointer}.rest button.score-chip:hover{text-decoration:underline}.prac{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
+.nmb{white-space:normal;text-align:left}
+@container (max-width:640px){.rescols{grid-template-columns:minmax(0,1fr)}}
+.folder :is(.rest,.sturec) td b.num{font-size:15px;font-weight:600}.folder .hl-title{font-size:22px}
