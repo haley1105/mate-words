@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229103217';
-import { readOld, planImport } from './roster.js?v=20261229103217';
+import { createStore, teacherEmail } from './store.js?v=20261229103449';
+import { readOld, planImport } from './roster.js?v=20261229103449';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1837,7 +1837,7 @@ async function act(a, ds) {
 
 /* ───────── 메이트 통합 화면 (선생님): 오늘 · 단어시험 · 엠베스트 · WORDS · 학생·반 ───────── */
 // [값, 이름, 고른 탭과 제목 띠 색, 작은 네모 색]
-const TABS = [['today', 'Today', '#feeedd', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#fde7ef', '#f59dba'], ['people', '관리', '#f0eafc', '']];
+const TABS = [['today', 'Today', '#fde7ef', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#ffecc2', '#fbb52e'], ['people', '관리', '#f0eafc', '']];
 const tabsNow = () => (demo ? TABS : TABS.slice(1)); // "오늘"은 아직 데모에만 있어요
 const TOOL = { test: 'Test', mbest: 'Mbest', words: 'Words' };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -2339,7 +2339,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229103217'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229103449'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
