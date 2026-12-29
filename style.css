@@ -273,14 +273,14 @@ b.num,h1.num,h2.num{font-weight:700}
 .pickb{min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-weight:600}
 .pickb:hover{border-color:#1a1a1a}
 .pickb[aria-pressed=true]{border-color:#1a1a1a;box-shadow:inset 0 0 0 1px #1a1a1a}
-.mtag{display:inline-block;padding:3px 8px;border-radius:6px 4px 7px 4px;background:var(--quiet);font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap}
+.mtag{display:inline-block;padding:3px 8px;border-radius:6px;background:var(--quiet);font-size:14px;font-weight:600;line-height:1.25;white-space:nowrap}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 /* 칠해지는 막대와 칸 */
-.pg{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:42px;padding:0 12px;border-radius:8px 5px 9px 6px;background:linear-gradient(var(--f,var(--mark)),var(--f,var(--mark))) no-repeat 0 0/var(--p,0%) 100% var(--quiet);white-space:nowrap}
+.pg{display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;min-height:42px;padding:0 12px;border-radius:8px;background:linear-gradient(var(--f,var(--mark)),var(--f,var(--mark))) no-repeat 0 0/var(--p,0%) 100% var(--quiet);white-space:nowrap}
 .pg.green{--f:var(--green)}.pg.blue,.pg.step{--f:var(--blue)}
 .pg.step{min-height:34px;transition:background-size .3s ease-out}
 .pg b.num{font-size:18px}
-.mk{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 12px;border:1px solid var(--line2);border-radius:10px 6px 11px 7px;background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 0/0% 100% #fff;background-origin:border-box;text-align:left;transition:background-size .3s ease-out}
+.mk{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:4px 12px;border:1px solid var(--line2);border-radius:8px;background:linear-gradient(var(--mark),var(--mark)) no-repeat 0 0/0% 100% #fff;background-origin:border-box;text-align:left;transition:background-size .3s ease-out}
 button.mk:hover{border-color:#1a1a1a}
 .mk[data-s=on]{border-color:transparent;background-size:100% 100%}
 button.mk[data-s=on]:hover{border-color:#1a1a1a}
@@ -447,12 +447,12 @@ table.t{width:100%;border-collapse:collapse}
 .swrap .panel>h1{font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.5px}
 .snav{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:6px 14px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #e0e0db;background:#fff}
 .nv{flex:1;max-width:340px;min-height:54px;border:0;background:none}
-.nv>span:first-child{padding:2px 10px;border-radius:7px 4px 8px 5px}
+.nv>span:first-child{padding:2px 10px;border-radius:7px}
 .nv[aria-current]{font-weight:700}.nv-sets[aria-current]>span:first-child{background:var(--green)}.nv-tests[aria-current]>span:first-child{background:var(--blue)}
 .review{display:flex;align-items:center;gap:12px;padding:16px 16px 16px 18px;border-radius:16px;background:var(--sel)}
 .review b{font-size:28px;line-height:1.2}
 .sgroup{display:flex;flex-direction:column;gap:6px}.sgroup h2{font-size:17px}
-.setrow{padding:0;border:0;border-radius:8px 5px 9px 6px;background:none;text-align:left}
+.setrow{padding:0;border:0;border-radius:8px;background:none;text-align:left}
 .setrow .pg,.donerow .pg{min-height:58px;padding:0 16px}.setrow b.num,.donerow b.num{font-size:20px}
 .setrow:hover .pg{box-shadow:inset 0 0 0 1px #1a1a1a}
 .two-up .pickb{flex:1;min-height:48px}
@@ -696,3 +696,6 @@ body:has(.m-card){background:var(--sel)}
 .mtm .tb1{gap:4px 6px;margin-left:0}@media (min-width:761px){.t.mtm{table-layout:fixed}.t.mtm tbody tr>*{border-top-color:var(--line)}}
 /* Mbest 기록 창: 암기·문제를 한 줄에 */
 .dr2{display:flex;flex-wrap:wrap;gap:0 28px}@media (max-width:760px){.dr2{gap:0 14px}.dr2 .mk.mini{min-width:46px}}
+/* 기록 창 버튼: 모서리는 똑같이 둥글게, 적는 칸과 같은 높이. 고르면 색 + 진한 테두리 */
+.dlg .mk.mini{min-height:36px;padding:0 10px;font-size:14px}.dlg .mk.mini[data-s=on]{border-color:var(--edge)}.dlg .mk.mini[data-s=abs]{border-color:var(--bad);background:#ffe4e0}.dlg .lin,.dlg .memo{height:36px;min-height:36px;border-radius:8px}
+@media (max-width:760px){.dlg .mk.mini,.dlg .lin,.dlg .memo{height:40px;min-height:40px}.dlg .lin{flex-basis:80px}}
