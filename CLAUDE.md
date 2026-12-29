@@ -1,10 +1,11 @@
 # MATE 학습 관리 사이트 (mate web management)
 
-메이트영수 학원 선생님·학생용 웹사이트. 원장님(사용자)과는 **한국어**로, 쉬운 말로 이야기해요.
+메이트영수 학원 선생님·학생용 웹사이트. 사용자는 **Haley**예요 (원장님이 아니에요, "Haley"라고 불러요). **한국어**로, 쉬운 말로 이야기해요.
 
 - 실제 사이트: https://haley1105.github.io/mate-words/ (GitHub Pages, `main` 브랜치에 올리면 1~2분 뒤 반영)
 - 데모(Claude 아티팩트, 데모 모드): https://claude.ai/artifact/XxgUk4KxEBotvTWuKLr5dg
   - slug `fab86582-c73b-4b08-830f-a870ebb1c977`, 공개(public) 상태 → 올릴 때 `shared_live:"public"`, `artifact_title:"MATE WORDS 데모"` 필요
+- 이름·비밀번호 예비 선생님 계정 이름이 "원장님"인 것은 계정 이름일 뿐이에요.
 - 나중에 옮길 곳: `ilovematestudy-lab/mate` (학원 홈페이지 저장소). 지금 그 저장소의 `words/index.html`은 이 사이트로 넘겨주는 페이지예요.
 
 ## 화면 구성 (선생님)
@@ -16,7 +17,7 @@
 - **WORDS**: 단어장(세트·시험 결과). 원래 MATE WORDS 기능.
 - **관리**: 학생(학년·반·등원 시간·쓰는 메뉴 스위치), 반(선생님·요일·기본 등원 시간), 방학·일정.
 - 학생 화면은 아직 예전 WORDS 화면 그대로(앞으로 휴대폰용으로 새로 만들 예정).
-- 원장님이 만든 디자인 시안(캔버스): https://claude.ai/artifact/RPUfrYgdJAzA5uVQb4Nmnm (선생님 화면 6개 + 학생 휴대폰 화면 5개)
+- Haley가 만든 디자인 시안(캔버스): https://claude.ai/artifact/RPUfrYgdJAzA5uVQb4Nmnm (선생님 화면 6개 + 학생 휴대폰 화면 5개)
 
 ## 코드
 - 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작) → `store.js`(데모 localStorage / Firebase) → `config.js`.
@@ -25,17 +26,17 @@
 - 글꼴: Pretendard(본문), Fredoka(MATE 로고, `fonts/Fredoka-Bold.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
 - Firebase(WORDS·관리): 프로젝트 **mate-words-web**. `config.js`에 실제 설정(공개해도 되는 값). **데모용 config로 덮어쓰지 말 것.**
 - 선생님 Google 계정: `haleycharm464@gmail.com` (config.js `TEACHER_GOOGLE_EMAILS`, firestore.rules `isGoogleTeacher`).
-- `firestore.rules`는 원장님이 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
+- `firestore.rules`는 Haley가 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
 - 세트 추가용 가져오기: `imports/index.json` + 팩 파일을 올리면 선생님 화면에 노란 "가져오기" 띠가 떠요.
 
 ## 배포 순서
 1. 고친 뒤 데모로 먼저 확인: `sh tools/make-demo.sh /tmp/mate-demo` → 그 폴더 파일을 데모 아티팩트에 올리기(patch).
-2. 원장님이 괜찮다고 하면: `sh tools/stamp.sh` (캐시 방지 버전 붙이기) → commit → push.
-3. 원장님께 "Ctrl+Shift+R로 한 번 새로고침" 안내.
+2. Haley가 괜찮다고 하면: `sh tools/stamp.sh` (캐시 방지 버전 붙이기) → commit → push.
+3. Haley에게 "Ctrl+Shift+R로 한 번 새로고침" 안내.
 
-## 원장님 선호
+## Haley 선호
 - 화면을 바꾸면 데모에 바로 반영하고, 따로 시안 그림(PNG)은 보내지 않아도 돼요(요청할 때만).
-- 실제 사이트에 올리는 것은 원장님이 "올려줘"라고 할 때.
+- 실제 사이트에 올리는 것은 Haley가 "올려줘"라고 할 때.
 - 탭: 위 모서리 둥근 사각형, 서로 딱 붙음, 4개가 칸 너비를 똑같이 나눔, 누르면 위로만 조금 올라오고 글씨는 굵기만 진해짐, 고른 탭과 칸 사이 선 없음. 테두리는 진한 회색(#6b6b66).
 
 ## 다음 할 일 (제안)
