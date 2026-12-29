@@ -147,6 +147,8 @@ const CHEV = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" s
 const home = (t, away, i = 0) => `<button class="homeb" data-a="bd-home" data-i="${i}" ${away ? 'data-away' : ''} title="누르면 이번 주, 오늘로 돌아와요">${t}</button>`;
 const top = (h, p, extra = '') => `<div class="band"><h1>${h}</h1><p role="status">${p}</p>${extra}</div>${EX}`;
 
+// 전체를 먼저, 틀림을 다음에. 이름을 칸 안에 넣어 두 칸을 구별해요
+const numIn = (v, ch, name, i = '') => [['tot', '전체', '전체 단어 수'], ['wr', '틀림', '틀린 수']].map(([k, t, l]) => `<label class="nin"><span>${t}</span><input class="num" inputmode="numeric" maxlength="3" data-ch="${ch}" data-id="${i}" data-k="${k}" value="${v[k]}" placeholder="0" aria-label="${name} ${l}"></label>`).join('');
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0] };
   const rows = here.map(([s, i], q) => {
@@ -182,7 +184,7 @@ function testBoard() {
   const row = ([s, i]) => { const x = rec(i), done = x.t && !x.abs;
     return `<div class="trow"><div class="who"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></div>
       <div ${hl(done, x.abs)}><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="grow">${s.test[0]}</span><b class="num">${x.abs ? '결석' : done ? `-${x.wr || 0} / ${x.tot}` : ''}</b></div>
-      <div class="ins">${x.abs ? '<span>다음 시험도 같은 범위예요.</span>' : done ? '' : ['wr', 'tot'].map(k => `<label>${k === 'wr' ? '틀림' : '전체'}<input class="i num" inputmode="numeric" maxlength="3" data-ch="bd-num" data-id="${i}" data-k="${k}" value="${x[k]}" placeholder="0" aria-label="${s.name} ${k === 'wr' ? '틀린 수' : '전체 단어 수'}"></label>`).join('')}</div>
+      <div class="ins">${x.abs ? '<span>다음 시험도 같은 범위예요.</span>' : done ? '' : numIn(x, 'bd-num', s.name, i)}</div>
       <div class="btns"><button class="g" data-a="bd-abs" data-id="${i}">${x.abs ? '결석 취소' : '결석'}</button>${x.abs ? '' : `<button class="b" data-a="bd-rec" data-id="${i}" aria-label="${s.name} ${done ? '수정' : '기록'}">${done ? '수정' : '기록'}</button>`}</div></div>`; };
   const books = [...new Set(L.map(([s]) => s.test[0]))].sort();
   return top(title, `시험 ${L.length}개 중 ${L.filter(([, i]) => rec(i).t || rec(i).abs).length}개를 기록했어요.`, tabs)
@@ -222,7 +224,7 @@ function dialog(tab) {
   return `<div class="dback" data-a="bd-close"></div><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="bd-t" tabindex="-1" ${f}>
     <div class="dhead"><h2 id="bd-t">${s.name}</h2><span>${meta(s)}</span><button class="b push ${d.abs ? 'red' : ''}" data-a="bd-dabs" aria-pressed="${d.abs}">${d.abs ? '결석 취소' : '결석'}</button></div>
     <div class="dbody">${d.abs ? `<p>${withT ? '이날 시험과 수업이 모두 결석으로 남아요. 시험 범위는 다음 시험일에 그대로 나와요.' : '이날 듣는 과목이 모두 결석으로 남아요.'}</p>` : `
-      ${withT ? `<section><div class="dh"><span class="mtag">단어시험</span><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="mut">${s.test[0]}</span></div><div class="ins">${['wr', 'tot'].map(k => `<label>${k === 'wr' ? '틀린 수' : '총 단어 수'}<input class="i num" inputmode="numeric" maxlength="3" data-ch="bd-dnum" data-k="${k}" value="${d[k]}"></label>`).join('')}</div></section>` : ''}
+      ${withT ? `<section><div class="dh"><span class="mtag">단어시험</span><b class="num big">${s.test[1]} ${s.test[2]}</b><span class="mut">${s.test[0]}</span></div><div class="ins">${numIn(d, 'bd-dnum', s.name)}</div></section>` : ''}
       ${mb.map(([m, j]) => `<section><div class="dh"><span class="mtag">엠베스트</span><b>${m[0]}</b><span class="mut">${m[1]}</span></div>
         <div class="dr" role="group" aria-label="${m[0]} 진도"><span>진도</span>${[1, 2, 3, 4].map(q => { const n = m[2] + q; return cell(d.m[j].lec.includes(n), false, n + '강', `data-a="bd-lec" data-id="${j}" data-v="${n}"`); }).join('')}</div>
         ${m[5].map(k => `<div class="dr" role="group" aria-label="${m[0]} ${k}"><span>${k}</span>${cell(d.m[j].k[k] === 'O', false, 'O', `data-a="bd-ox" data-id="${j}" data-v="${k}O"`)}${cell(d.m[j].k[k] === 'X', true, 'X', `data-a="bd-ox" data-id="${j}" data-v="${k}X"`)}</div>`).join('')}</section>`).join('')}`}

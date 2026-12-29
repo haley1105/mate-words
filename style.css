@@ -260,7 +260,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 .words .word .en{font-weight:700}
 
 /* ───────── 메이트 디자인: 흰 바탕, 색은 고른 탭·제목 띠·칠해진 칸에만 ───────── */
-.num{font-family:var(--num);font-weight:500;font-variant-numeric:tabular-nums}
+.num{font-weight:500;font-variant-numeric:tabular-nums}
 b.num,h1.num,h2.num{font-weight:600}
 .mut{color:var(--sub)}.sm{font-size:14px}.strong{font-weight:700}.nowrap{white-space:nowrap}.r{text-align:right!important}.push{margin-left:auto}
 .grow{flex:1;min-width:0}
@@ -394,7 +394,7 @@ table.t{width:100%;border-collapse:collapse}
 .plan{padding:4px 12px}
 .trow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:9px 0;border-top:1px solid var(--line)}
 .trow .who{flex:0 0 120px}.trow>.mk{flex:1 1 320px;width:auto}
-.ins{flex:0 0 224px;display:flex;align-items:center;gap:8px 14px}.ins label{display:flex;align-items:center;gap:8px;white-space:nowrap}.ins .i{width:64px;text-align:center;font-size:18px}
+.ins{flex:0 0 224px;display:flex;align-items:center;gap:8px 14px}.nin{box-sizing:border-box;flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;padding:0 12px;border:1px solid #85857f;border-radius:10px;background:#fff;white-space:nowrap;cursor:text}.nin span{font-size:14px;color:var(--sub)}.nin input{flex:1;width:0;min-width:0;height:100%;padding:0;border:0;background:none;text-align:right;font-size:18px}.nin input:focus-visible{outline:none}.nin:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .btns{flex:0 0 148px;display:flex;justify-content:flex-end;gap:4px}
 .bh{margin:18px 0 8px;font-size:20px}
 .dw{min-width:52px}
@@ -410,7 +410,7 @@ table.t{width:100%;border-collapse:collapse}
 .dbody{padding:4px 26px 20px}.dbody>p{padding:18px 0}
 .dbody section{padding:18px 0;border-top:1px solid var(--line)}.dbody section:first-child{border-top:0}
 .dh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
-.dbody .ins .i{width:84px;height:52px;font-size:22px}
+.dbody .ins{max-width:320px}.dbody .nin{height:52px}.dbody .nin input{font-size:20px}
 .dr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.dr>span{width:44px}
 .mk.mini{width:auto;min-width:60px;justify-content:center;font-weight:600}
 @media (max-width:760px){.pane{flex-direction:column}.plist{flex:none;flex-direction:row;flex-wrap:wrap}.pbody{width:100%}.tcount{margin-left:0}.trow .who{flex:1 1 100%}.trow>.mk{flex:1 1 100%}.ins{flex:1 1 auto}.lrow{grid-template-columns:44px minmax(0,1fr)}.lrow .pg{grid-column:1/-1}.dhead,.dbody{padding-inline:18px}}
