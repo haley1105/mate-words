@@ -396,7 +396,7 @@ table.t{width:100%;border-collapse:collapse}
 .trow .who{flex:0 0 120px}.trow>.mk{flex:1 1 320px;width:auto}
 .ins{flex:0 0 224px;display:flex;align-items:center;gap:8px 14px}.nin{box-sizing:border-box;flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;padding:0 12px;border:1px solid #85857f;border-radius:10px;background:#fff;white-space:nowrap;cursor:text}.nin span{font-size:14px;color:var(--sub)}.nin input{flex:1;width:0;min-width:0;height:100%;padding:0;border:0;background:none;text-align:right;font-size:18px}.nin input:focus-visible{outline:none}.nin:focus-within{outline:3px solid var(--focus);outline-offset:2px}
 .btns{flex:0 0 148px;display:flex;justify-content:flex-end;gap:4px}
-.bh{margin:18px 0 8px;font-size:20px}
+.bh{margin:18px 0 6px;font-size:14px;font-weight:500;color:var(--sub)}
 .dw{min-width:52px}
 .lrow{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:10px}
 .pane{display:flex;align-items:flex-start;gap:24px}
