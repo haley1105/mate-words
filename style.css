@@ -604,3 +604,7 @@ body:has(.m-card){background:var(--sel)}
 .swrap.swrap :is(.pg .num,.word .ko){font-weight:400}.swrap.swrap :is(.setrow,.donerow) b.num{font-weight:500}
 /* 복습 노랑: 화면에서 또렷하게 */
 .swrap .review{background:#fde48a}body:has(.m-card){background:#fdeeb0}.m-card .flash::before{background:#f6dc7c}.m-card .pg.step{--f:#f0cf52}
+/* 세트 목록: 버튼을 낮고 좁게. 휴대폰은 누르기 쉽게 조금 더 높게 */
+.tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:34px;height:34px;padding:0 11px;font-size:14px;border-radius:8px}
+@media (max-width:760px){.tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:38px;height:38px;padding:0 10px}}
+.hbtns{display:flex;gap:6px}
