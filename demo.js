@@ -276,19 +276,27 @@ const top = (h, p, extra = '') => `<div class="band"><h1>${h}</h1><p role="statu
 
 // 전체를 먼저, 틀림을 다음에. 이름을 칸 안에 넣어 두 칸을 구별해요
 const numIn = (v, ch, name, i, p) => (isBook(p) ? [['pg', '진도', '진도 쪽수']] : [['tot', '전체', '전체 개수'], ['wr', '틀림', '틀린 수']]).map(([k, t, l]) => `<label class="nin"><span>${t}</span><input class="num" inputmode="numeric" maxlength="${k === 'pg' ? 6 : 3}" data-ch="${ch}" data-id="${i}" data-b="${p.id}" data-k="${k}" value="${esc(v[k])}" placeholder="${k === 'pg' ? '~00p' : 0}" aria-label="${name} ${esc(p.book)} ${l}"></label>`).join('');
+// Today: 학생마다 한 줄, Test · Mbest · 숙제를 같은 모양의 칸으로. 수업이 없으면 칸을 비워요
+const HW = {};   // 숙제 여부 HW['학생_날짜'] = 'O' 또는 'X'
+if (here[0]) HW[here[0][1] + '_' + NOW] = 'O';
+const tcell = (k, i, v, on, abs, top, unit, res, say) => `<button class="tc ${k}" data-s="${abs ? 'abs' : on ? 'on' : ''}" data-a="bd-open" data-id="${i}" data-v="${v}" aria-label="${say}"><span class="tl">${top}</span><b class="num">${unit}</b><span class="rs num">${res}</span></button>`;
 function todayBoard() {
-  const c = { t: [0, 0], m: [0, 0] };
+  const c = { t: [0, 0], m: [0, 0], h: [0, 0] };
   const now = comes(), rows = now.map(([s, i], q) => {
     const first = !q || now[q - 1][0].time !== s.time;
-    const test = onDay(s, NOW).map(p => { const r = recAt(p, NOW), ab = r && r.status === 'absent', tv = r ? resTxt(p, r) : '기록하기', u = esc(unitTxt(p, NOW)); c.t[1]++; if (r) c.t[0]++;
-      return `<button ${hl(r, ab, 'k-test')} data-a="bd-open" data-id="${i}" data-v="t${p.id}" aria-label="${s.name} Test ${u}, ${tv}"><b class="num rg">${u}</b><span class="grow sm">${esc(p.book)}</span><span class="num">${tv}</span></button>`; }).join('');
-    const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW); c.m[1]++; if (wrote(r) || (r && r.abs)) c.m[0]++; return mChip(s, i, u, NOW); }).join('');
-    return `<tr class="${first ? 'grp' : ''}"><td data-l="시간"><span class="num tm">${first ? s.time : `<span class="again">${s.time}</span>`}</span></td><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${meta(s)}</div></th>
-      <td data-l="Test"><div class="stack">${test || '<span class="mut sm">시험 없음</span>'}</div></td><td data-l="Mbest"><div class="stack">${mbs || '<span class="mut sm">수업 없음</span>'}</div></td></tr>`;
+    const test = onDay(s, NOW).map(p => { const r = recAt(p, NOW), ab = r && r.status === 'absent', u = esc(unitTxt(p, NOW)); c.t[1]++; if (r) c.t[0]++;
+      return tcell('k-test', i, 't' + p.id, r, ab, `<span class="nm">${esc(p.book)}</span>`, u, r ? resTxt(p, r) : '기록', `${s.name} Test ${esc(p.book)} ${u}, ${r ? resTxt(p, r) : '기록하기'}`); }).join('');
+    const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW), ab = !!(r && r.abs), on = wrote(r), l = lastLec(u, NOW); c.m[1]++; if (on || ab) c.m[0]++;
+      return tcell('k-mbest', i, 'm' + u.id, on, ab, `${bdg(u.sub)}<span class="nm">${esc(u.course)}</span>`, on ? esc(lecTxt(u, r.lec)) || '기록함' : l ? `<span class="was">지난 ${esc(cntU(u, l))}</span>` : '', ab ? '결석' : on ? oxs(u, r) : '기록', `${s.name} Mbest ${u.sub} ${esc(u.course)}, ${ab ? '결석' : on ? esc(lecTxt(u, r.lec)) : '기록하기'}`); }).join('');
+    const st = [...onDay(s, NOW).map(p => (recAt(p, NOW) || {}).status === 'absent'), ...mOn(s, NOW).map(u => !!(mAt(u, NOW) || {}).abs)], out = st.length > 0 && st.every(Boolean); // 결석이면 숙제 칸도 비워요
+    const h = HW[i + '_' + NOW]; if (!out) { c.h[1]++; if (h) c.h[0]++; }
+    const hb = (v, t) => `<button class="hw" data-a="bd-hw" data-id="${i}" data-v="${v}" data-s="${h === v ? v : ''}" aria-pressed="${h === v}" aria-label="${s.name} 숙제 ${t}">${v}</button>`;
+    return `<tr class="${first ? 'grp' : ''}"><td class="ti num">${first ? s.time : `<span class="again">${s.time}</span>`}</td><th scope="row"><b>${s.name}</b><span>${s.grade}</span></th>
+      <td class="lane"><div class="cs">${test}</div></td><td class="lane"><div class="cs">${mbs}</div></td><td class="lane">${out ? '' : `<div class="hws" role="group" aria-label="${s.name} 숙제">${hb('O', '해 옴')}${hb('X', '안 해 옴')}</div>`}</td></tr>`;
   }).join('');
-  const left = c.t[1] - c.t[0] + c.m[1] - c.m[0];
-  return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, `<div class="tcount"><span>Test <b class="num">${c.t[0]} / ${c.t[1]}</b></span><span>Mbest <b class="num">${c.m[0]} / ${c.m[1]}</b></span></div>`)
-    + `<div class="tscroll"><table class="t fit"><thead><tr><th scope="col" style="width:10%">시간</th><th scope="col" style="width:16%">학생</th><th scope="col" style="width:37%">Test</th><th scope="col" style="width:37%">Mbest</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const left = c.t[1] - c.t[0] + c.m[1] - c.m[0] + c.h[1] - c.h[0], head = (k, t, [a, b]) => `<th scope="col" class="lane ${k}"><span class="hd"><i></i>${t}<b class="num">${a} / ${b}</b></span></th>`;
+  return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`)
+    + (now.length ? `<div><table class="tdy"><thead><tr><th scope="col">시간</th><th scope="col">학생</th>${head('k-test', 'Test', c.t)}${head('k-mbest', 'Mbest', c.m)}${head('k-hw', '숙제', c.h)}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
 }
 
 const kd = p => `<span class="kd">${KIND[p.kind]}</span>`;
@@ -644,6 +652,7 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-bdel') { const q = plan(B.bk.edit), s = ST[q.i]; return sure(`${s.name} 학생에게서 "${q.book}" 교재를 뺄까요? 기록도 함께 없어져요.`).then(ok => { if (!ok) return; s.books = s.books.filter(b => b !== q); for (const r of recsOf(q.id)) delete R[r.pid + '_' + r.date]; B.bk = null; toast('교재를 뺐어요'); render(); }); }
   if (a === 'bd-bfin') { plan(B.bk.edit).done = true; toast('끝낸 교재로 옮겼어요. 기록은 그대로 남아요'); }
   if (a === 'bd-bsave') { const m = saveBook(); if (!Array.isArray(m)) return toast(m); toast(m[0]); }
+  if (a === 'bd-hw') { const k = ds.id + '_' + NOW; if (HW[k] === ds.v) delete HW[k]; else HW[k] = ds.v; }
   if (a === 'bd-open') { from = `[data-a="bd-open"][data-id="${ds.id}"][data-v="${ds.v}"]${ds.d ? `[data-d="${ds.d}"]` : ''}`; openDay(i, ds.d || NOW, /^m./.test(ds.v) ? ds.v.slice(1) : ''); }
   if (['bd-dabs', 'bd-mab', 'bd-mout', 'bd-min', 'bd-ox'].includes(a)) { const r = d.m[ds.id];
     if (a === 'bd-dabs') { d.abs = !d.abs; if (!d.abs && d.was) for (const q in d.m) d.m[q].abs = false; }
