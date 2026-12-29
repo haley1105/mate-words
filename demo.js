@@ -109,7 +109,17 @@ async function seedWrong(store) {
   for (const [name, ...tries] of [['노은결', [1, 4, 6, 9], [4, 9]], ['김서연', [3, 7]], ['배하람', [2], []], ['문가온', [0, 2, 5, 8, 10, 11, 12], [2, 5, 8, 10]]]) { const s = stu.find(x => x.name === name); if (!s) continue;
     for (const [q, bad] of tries.entries()) { const t = at + q * day; await store.set('submissions', `ex-t1_${s.id}_${t}`, { testId: 'ex-t1', uid: s.id, name, classId: cls.id, score: items.length - bad.length, total: items.length, at: t, answers: items.map((x, i) => (bad.includes(i) ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); } }
 }
-export async function seed(store) { await seedAll(store); await seedWrong(store); }
+// 혼자 공부하다 모른 단어 예시: 이미 있는 진도에 miss만 더해요
+async function seedMiss(store) {
+  if (await store.get('meta', 'seedms')) return;
+  await store.set('meta', 'seedms', { at: Date.now() });
+  const stu = await store.list('students'), at = Date.now() - 2 * 864e5;
+  for (const [name, set, words, list] of [['노은결', 'ex-u2', U2, [[11, 2], [12, 1], [13, 3]]], ['노은결', 'ex-u3', U3, [[6, 1], [7, 2]]], ['김서연', 'ex-u2', U2, [[14, 1], [15, 2]]], ['김서연', 'ex-u3', U3, [[2, 1], [9, 1], [10, 2]]], ['문가온', 'ex-u2', U2, [[10, 2], [11, 1]]], ['박지호', 'ex-u1', U1, [[12, 1], [13, 2], [14, 1]]], ['도하윤', 'ex-u2', U2, [[13, 1], [14, 1]]]]) {
+    const s = stu.find(x => x.name === name), id = s && `${s.id}_${set}`, p = id && await store.get('progress', id); if (!p || p.miss) continue;
+    await store.set('progress', id, { ...p, miss: Object.fromEntries(list.map(([i, n]) => [key(words[i]), { n, at }])) });
+  }
+}
+export async function seed(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); }
 async function seedAll(store) {
   await seedCal(store);
   if (await store.get('meta', 'seed')) return;

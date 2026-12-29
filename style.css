@@ -598,3 +598,6 @@ body:has(.m-card){background:var(--sel)}
 .flash{gap:0;padding:0 16px 16px;align-items:stretch;justify-content:flex-start}.flipb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0;padding:44px 8px 16px;border:0;background:none;color:inherit;border-radius:14px}
 .flash .q::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px #efe4a6}.flash .a,.flash .hint{min-height:34px;display:flex;align-items:center}
 .m-card .flash{flex:0 1 auto;height:min(420px,62vh);min-height:300px;max-height:none}.flash .cardbtns .b{background:#fff}.flash .cardbtns .b.k{background:#1a1a1a}
+.mybook{flex:none;font-size:14px;color:var(--sub);white-space:nowrap}.shead .b,.shead .g{flex:none;white-space:nowrap}
+.sg4>.wide .seg{flex:1 1 auto}@media (max-width:480px){.sg4>.wide .seg{padding:0 6px}}
+@media (max-width:480px){.shead .wid{display:none}.shead{gap:6px}.shead .mybook{font-size:12px}}
