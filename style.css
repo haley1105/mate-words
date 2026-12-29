@@ -702,3 +702,5 @@ body:has(.m-card){background:var(--sel)}
 
 /* 글자를 쓰는 문제: 자판 위 자리를 고르게(--tg는 app.js의 spreadTyping) */
 @media (pointer:coarse){.typing .qcard{gap:var(--tg,24px);padding-top:var(--tg,24px)}}
+/* 학생 시험 목록 글자: 단어 화면의 세트 이름·버튼과 같은 크기와 굵기 */
+.swrap.swrap .todo h2{font-size:20px;font-weight:700;line-height:1.35}.swrap .todo{padding:16px}.swrap .todo p{margin:2px 0 14px;font-size:15px}.swrap.swrap .todo .primary{min-height:50px;font-size:16px;font-weight:500}.swrap.swrap .donerow b.num{font-weight:700}
