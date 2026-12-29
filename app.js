@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229123528';
-import { readOld, planImport } from './roster.js?v=20261229123528';
+import { createStore, teacherEmail } from './store.js?v=20261229124036';
+import { readOld, planImport } from './roster.js?v=20261229124036';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -12,7 +12,7 @@ const S = {
   editorSetId: null, editorBookId: null,
   edit: false,             // 목록 편집
   classId: null,
-  opt: { range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', sqtype: 'order', scount: '10', sshape: '2', shape: '4' },
+  opt: { range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', sqtype: 'order', scount: '10', sshape: '1', shape: '2', pv: 2 },
   study: null,
   loginTab: 'student', loginErr: '', formErr: '',
 };
@@ -181,7 +181,8 @@ function restoreSnap() {
   let o; try { o = JSON.parse(localStorage.getItem(snapKey())); } catch { return false; }
   if (!o || Date.now() - (o.at || 0) > 12 * 3600 * 1000) return false;
   SNAP_FIELDS.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; });
-  S.opt = Object.assign({ range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', sqtype: 'order', scount: '10', sshape: '2', shape: '4' }, o.opt || {});
+  S.opt = Object.assign({ range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', sqtype: 'order', scount: '10', sshape: '1', shape: '2' }, o.opt || {});
+  if (S.opt.pv !== 2) Object.assign(S.opt, { pv: 2, sshape: '1', shape: '2' }); // 시험지 모양이 바뀌어서 단 나누기를 한 번만 새 기본값으로
   if (!isTeacher() && S.view !== 'sets' && S.view !== 'tests') S.view = 'sets';
   if (S.bookId && !bookOf(S.bookId)) S.bookId = null;
   if (S.setId && !setOf(S.setId)) { S.setId = null; if (S.screen === 'detail') S.screen = 'list'; }
@@ -333,11 +334,11 @@ function makeOptions(w, set, dir) {
 }
 
 /* ───────── 화면 ───────── */
-// 시험지 글꼴(나눔스퀘어라운드)은 시험지를 처음 열 때만 불러와요. 늦게 오면 배치를 다시 계산해요.
+// 시험지 글꼴(Pretendard)이 늦게 오면 배치를 다시 계산해요.
 let nsrLoading = false;
 function loadPaperFonts() {
   if (nsrLoading) return; nsrLoading = true;
-  try { Promise.all([...[400, 700, 800].map(w => document.fonts.load(`${w} 12px NSRPaper`, '가A')), document.fonts.load(`800 12px NSRPaperEB`, '가A'), document.fonts.load(`800 12px NanumGothicWeb`, '가A')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
+  try { Promise.all([...[400, 500, 600].map(w => document.fonts.load(`${w} 12px Pretendard`, '가A')), document.fonts.load('800 12px MateLogo', 'Mate')]).then(() => { window.__nsrReady = true; if (S.paper) { S.paper._layouts = {}; if (S.screen === 'paper') render(); } }).catch(() => {}); } catch {}
 }
 function render() {
   if (S.paper && S.screen === 'paper') loadPaperFonts();
@@ -1001,57 +1002,22 @@ function makePaper(set, mix) {
   return { setId: set.id, mix: !!mix, back: mix ? 'quiz' : 'detail', sentence, title: mix ? set.title : sheetTitle(book, [set]), items, dir: S.opt.dir, cols: sentence ? (+S.opt.sshape || 1) : (+S.opt.shape || 2) };
 }
 
-// 문장 시험지: 문제마다 실제 높이를 재서
-//  - 문제가 쪽 사이에서 잘리지 않게 나누고
-//  - 2단은 왼쪽 단을 위→아래로 채운 뒤 오른쪽 단으로 넘어가며(단마다 높이를 고르게 맞춤)
-//  - 각 단 안에서는 문제 사이 간격을 똑같이 벌려 아래쪽 빈 공간이 남지 않게 해요
-function wordLayout(pp, cell, head1, headN, ans = false) {
-  const key = `w5${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}|${pp.dir}`;
-  pp._layouts = pp._layouts || {};
-  if (pp._layouts[key]) return pp._layouts[key];
-  const MM = 96 / 25.4, PAGE_H = 297 * MM, MIN_GAP = 8, MAX_GAP = 48, cols = pp.cols;
-  const box = document.createElement('div');
-  box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
-  box.innerHTML = `<section class="sheet page wpage" style="height:auto">${head1(ans)}<div class="grid c${cols}" style="row-gap:0">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></section>
-    <section class="sheet page wpage" style="height:auto">${headN(ans, 1)}</section>`;
-  document.body.appendChild(box);
-  const secs = box.querySelectorAll('section'), cs = getComputedStyle(secs[0]);
-  const padV = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-  const hh = h => h.getBoundingClientRect().height + (parseFloat(getComputedStyle(h).marginBottom) || 0) + 2;
-  const head = [hh(secs[0].querySelector('header')), hh(secs[1].querySelector('header'))];
-  const cells = [...secs[0].querySelectorAll('.cell')].map(e => e.getBoundingClientRect().height || 30);
-  box.remove();
-  // 한 쪽에 약 50단어(줄을 꽉 채워서)씩 넣어요. 그래도 넘치면 그 쪽만 줄 단위로 나눠요
-  const avail = pi => PAGE_H - padV - (pi === 0 ? head[0] : head[1]) - 4;
-  const split = PER => { const pages = [];
-  for (let s0 = 0; s0 < cells.length; s0 += PER) {
-    const end = Math.min(cells.length, s0 + PER);
-    const rows = []; for (let i = s0; i < end; i += cols) { const items = Array.from({ length: Math.min(cols, end - i) }, (_, k) => i + k); rows.push({ items, h: Math.max(...items.map(k => cells[k])) }); }
-    let cur = [], used = 0;
-    for (const r of rows) {
-      if (cur.length && used + MIN_GAP + r.h > avail(pages.length)) { pages.push(cur); cur = []; used = 0; }
-      used += (cur.length ? MIN_GAP : 0) + r.h; cur.push(r);
-    }
-    if (cur.length) pages.push(cur);
+// 단어 시험지: 한 쪽에 2단 25줄(50개), 3단 17줄(51개), 4단 13줄(52개). 왼쪽 단을 위에서 아래로 채워요
+const WORD_ROWS = { 2: [25, 10], 3: [17, 14.7], 4: [13, 19.2] }; // [줄 수, 줄 높이 mm]
+function wordPages(pp) {
+  const cols = WORD_ROWS[pp.cols] ? pp.cols : 2, [R, h] = WORD_ROWS[cols], pages = [];
+  for (let s = 0; s < pp.items.length; s += R * cols) {
+    const n = Math.min(R * cols, pp.items.length - s), rows = Math.ceil(n / cols); // 마지막 쪽은 단마다 고르게 나눠요
+    pages.push(Array.from({ length: cols }, (_, c) => Array.from({ length: Math.max(0, Math.min(rows, n - c * rows)) }, (_, k) => s + c * rows + k)));
   }
-  return pages; };
-  // 50개가 한 쪽에 안 들어가는 칸 모양(2단 등)은 예전처럼 쪽을 꽉 채워 나눠요
-  // 마지막 줄까지 꽉 채워요: 4단이면 13줄 × 4 = 52단어, 3단이면 17줄 × 3 = 51단어
-  let PER = Math.ceil(50 / cols) * cols, pages = split(PER);
-  if (pages.length > Math.ceil(cells.length / PER)) { PER = Infinity; pages = split(cells.length || 1); }
-  // 줄 간격은 모든 쪽에서 똑같이: 가장 빽빽한 쪽에 맞춘 넓은 간격을 써요
-  const gaps = pages.map((pg, pi) => { const h = pg.reduce((t, r) => t + r.h, 0); return pg.length > 1 ? (avail(pi) - h) / (pg.length - 1) : MAX_GAP; });
-  const fullRows = PER === Infinity ? Infinity : Math.ceil(PER / cols), full = gaps.filter((_, pi) => pages[pi].length >= fullRows || pi < pages.length - 1);
-  const g = Math.max(MIN_GAP, Math.min(MAX_GAP, ...(full.length ? full : gaps)));
-  const out = pages.map(pg => ({ items: pg.flatMap(r => r.items), gap: g }));
-  pp._layouts[key] = out;
-  return out;
+  return { cols, h, pages };
 }
+// 문장 시험지: 문제마다 실제 높이를 재서 쪽 사이에서 잘리지 않게 나누고, 단 안에서는 문제 사이 간격을 똑같이 벌려요
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v14${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v15${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
-  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 8 * MM, MIN_GAP = 6, MAX_GAP = 30, cols = pp.cols;
+  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = 13, MAX_GAP = 30, cols = pp.cols;
   const box = document.createElement('div');
   box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
   box.innerHTML = `<section class="sheet sen page" style="height:auto">${head1(ans)}<div class="cols c${cols}"><div class="col">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></div></section>
@@ -1092,76 +1058,59 @@ function sentenceLayout(pp, cell, head1, headN, ans = false) {
   return pages;
 }
 
-const PAPER_BRAND = '<div class="mbrand"><span class="mlogo"><i>M</i></span><span class="acad">메이트영수 학원<small>MATE ACADEMY</small></span></div>';
+const PAPER_BRAND = '<div class="plogo"><b>Mate<i>.</i></b><small>메이트영수 학원</small></div>';
+// 글자 폭(한글은 두 칸)으로 재서, 긴 단어와 뜻은 글자를 조금 줄여 칸 안에 넣어요
+const wideOf = s => [...String(s)].reduce((n, c) => n + (c.charCodeAt(0) > 0x1100 ? 1.8 : 1), 0);
+const sizeOf = (s, a, b) => { const n = wideOf(s); return n > b ? 'xs' : n > a ? 'sm' : ''; };
 function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답지만, 없으면 둘 다
-  const want = ans => !part || (part === 'a') === ans;
-  const q = w => esc(promptOf(w, pp.dir)), a = w => esc(answerOf(w, pp.dir));
-  const enCls = pp.dir === 'en' ? 'en' : '';
-  const head = ans => `<header class="top">${PAPER_BRAND}<div class="ttl"><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div>
-    <div class="who">이름 <span class="blank" style="width:120px"></span> 점수 <span class="blank" style="width:44px"></span> / ${pp.items.length}</div></header>`;
+  const want = ans => !part || (part === 'a') === ans, total = pp.items.length;
+  const title = (ans, no) => `<h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}${no ? ` <small>${no}쪽</small>` : ''}</h1>`;
+  const head = ans => `<header class="top"><div class="hrow">${PAPER_BRAND}${title(ans)}</div>
+    <div class="info"><span>반</span><span>이름</span><span>날짜</span><span>점수<em>/ ${total}</em></span></div></header>`;
+  const headN = (ans, pi) => `<header class="cont"><div class="hrow">${PAPER_BRAND}${title(ans, pi + 1)}</div></header>`;
   if (pp.sentence) {
-    const head1 = ans => `<header class="top">${PAPER_BRAND}<div class="ttl"><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div>
-      <div class="who">이름 <span class="blank" style="width:120px"></span> 점수 <span class="blank" style="width:44px"></span> / ${pp.items.length}</div></header>`;
-    const headN = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div></header>`;
-    const cell = (i, ans) => { const w = pp.items[i];
-      if (ans) { const og = segmentTokens(tokensOf(w)), ng = Array.isArray(w.scr[0]) ? w.scr.length : 1;
-        const full = ng > 1 && og.length === ng ? og.map(g => g.join(' ')).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
-        return `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> ${esc(w.ko)}</div><div class="wl full">${esc(full).replace(/ \/ /g, ' <span class="sl">/</span> ')}</div></div>`; }
-      const orig = segmentTokens(tokensOf(w)), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr], n = groups.length;
-      const lines = Array.from({ length: Math.max(1, n) }, (_, k) => `<div class="wl">${ans ? esc(n === orig.length ? orig[k].join(' ') + (k === n - 1 ? (String(w.en).match(/[.!?]+$/) || [''])[0] : '') : (k === 0 ? w.en : '')) : ''}</div>`).join('');
-      return `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> ${esc(w.ko)}</div><div class="scr">${groups.map(g => `(${g.map(esc).join(' / ')})`).join(' ')}</div><div class="wlines">${lines}</div></div>`; };
-    const pages = ans => sentenceLayout(pp, cell, head1, headN, ans).map((pg, pi) => `<section class="sheet sen page${ans ? ' answers' : ''}">${pi === 0 ? head1(ans) : headN(ans, pi)}
+    const per = pp.cols === 2 ? 6 : 13; // 답 한 줄에 손으로 쓸 수 있는 낱말 수
+    const cell = (i, ans) => { const w = pp.items[i], og = segmentTokens(tokensOf(w)), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
+      const n = Math.max(1, Math.ceil(String(w.en).trim().split(/\s+/).length / per));
+      const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.join(' ')).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map(g => `( ${g.map(esc).join(' / ')} )`).join(' ')}</div>
+        <div class="wls">${'<i></i>'.repeat(n)}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
+    const pages = ans => sentenceLayout(pp, cell, head, headN, ans).map((pg, pi) => `<section class="sheet sen page${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headN(ans, pi)}
       <div class="cols c${pp.cols}">${pg.cols.map(c => `<div class="col" style="gap:${c.gap.toFixed(1)}px">${c.items.map(i => cell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
     return `${want(false) ? pages(false) : ''}${want(true) ? pages(true) : ''}`;
   }
-  const wcell = (i, ans) => { const w = pp.items[i]; return `<div class="cell"><div class="qq"><span class="n">${i + 1}.</span> <span class="${enCls}">${q(w)}</span></div><div class="line">${ans ? a(w) : ''}</div></div>`; };
-  const headW = (ans, pi) => `<header class="cont"><div><h1>${esc(pp.title)}${ans ? ' <span class="ans-tag">정답</span>' : ''}</h1></div></header>`;
-  // 줄(행)이 쪽 사이에서 잘리지 않게 나누고, 쪽마다 남는 여백을 줄 사이에 똑같이 나눠요
-  const wpages = ans => wordLayout(pp, wcell, head, headW, ans).map((pg, pi) => `<section class="sheet page wpage${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headW(ans, pi)}
-      <div class="grid c${pp.cols}" style="row-gap:${pg.gap.toFixed(1)}px">${pg.items.map(i => wcell(i, ans)).join('')}</div></section>`).join('');
+  const { cols, h, pages } = wordPages(pp), side = cols === 2;
+  const wcell = (i, ans) => { const q = promptOf(pp.items[i], pp.dir), a = answerOf(pp.items[i], pp.dir);
+    return `<div class="wr" style="height:${h}mm"><span class="n">${i + 1}</span><span class="q ${side ? sizeOf(q, 16, 38) : sizeOf(q, cols === 3 ? 26 : 18, cols === 3 ? 34 : 24)}"><i>${esc(q)}</i></span><span class="an ${ans ? sizeOf(a, side ? 48 : cols === 3 ? 52 : 38, side ? 62 : cols === 3 ? 70 : 56) : ''}"><i>${ans ? esc(a) : ''}</i></span></div>`; };
+  const wpages = ans => pages.map((pg, pi) => `<section class="sheet page wpage${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headN(ans, pi)}
+      <div class="wt ${side ? 'side' : 'stack'}" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${pg.map(col => `<div class="${col.length ? 'wc' : ''}">${col.map(i => wcell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
   return `${want(false) ? wpages(false) : ''}${want(true) ? wpages(true) : ''}`;
 }
-const PAPER_FONT = `'NSRPaper','NanumSquareRound','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif`;
-const PAPER_CSS = `@font-face{font-family:'NSRPaperEB';font-weight:100 900;font-display:block;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2')}
-@font-face{font-family:'NSRPaper';font-weight:300;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundL.woff2') format('woff2')}
-@font-face{font-family:'NSRPaper';font-weight:400;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2')}
-@font-face{font-family:'NSRPaper';font-weight:500;font-display:block;src:url('fonts/NanumSquareRoundR.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundR.woff2') format('woff2')}
-@font-face{font-family:'NSRPaper';font-weight:700;font-display:block;src:url('fonts/NanumSquareRoundB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundB.woff2') format('woff2')}
-@font-face{font-family:'NSRPaper';font-weight:800;font-display:block;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2')}
-@font-face{font-family:'NSRPaper';font-weight:900;font-display:block;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2'),url('https://cdn.jsdelivr.net/npm/@kfonts/nanum-square-round@0.2.0/NanumSquareRoundEB.woff2') format('woff2')}
-.paper{font-family:${PAPER_FONT};color:#111;font-size:11.5pt}
-.paper .sheet{background:#fff;padding:14mm;margin:0 auto 18px;max-width:210mm;box-sizing:border-box}
-.paper header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
-.paper h1{font-size:16pt;margin:0;border:0;padding:0}.paper h1,.paper .wpage h1{font-family:'NSRPaperEB',${PAPER_FONT};font-weight:800;letter-spacing:-.2px}.paper .meta{font-size:9.5pt;color:#555;margin-top:4px}
-.paper .who{font-size:10.5pt;white-space:nowrap}.paper .blank{display:inline-block;border-bottom:1px solid #111;margin:0 4px;vertical-align:-2px}
-.paper .ans-tag{color:#c00;font-size:12pt}
-.paper .mbrand{display:flex;align-items:center;gap:8px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.paper .mbrand .mlogo{width:10mm;height:10mm;border-radius:2.6mm;background:linear-gradient(140deg,#1f9a89 0%,#0f6b61 55%,#0a4a44 100%);display:flex}.paper .mbrand .mlogo i{flex:1;display:flex;align-items:center;justify-content:center;font-style:normal;color:#fff;font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:15pt;line-height:1;letter-spacing:0}
-.paper .mbrand .acad{display:flex;flex-direction:column;align-items:center;font-family:'Pretendard','Noto Sans KR',sans-serif;font-size:13pt;font-weight:800;letter-spacing:.6px;color:#0f4f49;line-height:1.1;white-space:nowrap}
-.paper .mbrand .acad small{display:block;text-align:center;font-family:'Pretendard','Noto Sans KR',sans-serif;font-size:6.8pt;letter-spacing:2.8px;margin-right:-2.8px;color:#0f6b61;font-weight:600;line-height:1;margin-top:1mm}
-.paper header.top{position:relative;align-items:center;flex-wrap:nowrap;gap:14px;border-bottom:.6mm solid #0f6b61;padding-bottom:5mm;margin-bottom:7mm}
-.paper header.top .ttl{flex:1;min-width:0;text-align:center}.paper header.top h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.paper .grid{display:grid;column-gap:16px;row-gap:10px}.paper .c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .c3{grid-template-columns:repeat(3,minmax(0,1fr))}.paper .c4{grid-template-columns:repeat(4,minmax(0,1fr));font-size:10pt}.paper .c1{grid-template-columns:1fr;row-gap:14px}
-.paper .sheet{padding:12mm 9mm}
-.paper .sheet.sen{padding:8mm 9mm;font-size:9.5pt}
-.paper .sheet.sen.page,.paper .sheet.wpage{width:210mm;max-width:none;height:297mm;display:flex;flex-direction:column;overflow:hidden}.paper .wpage .grid{align-content:start}.paper .wpage .cell{break-inside:avoid}
-.paper .sen .cols{flex:1;display:grid;column-gap:18px;align-items:start;min-height:0}.paper .sen .cols.c1{grid-template-columns:1fr}.paper .sen .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.paper .sen .col{display:flex;flex-direction:column;min-width:0}
-.paper .prow{display:grid;column-gap:18px;align-items:start}.paper .prow.c1{grid-template-columns:1fr}.paper .prow.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.paper .sen header.cont{padding-bottom:4px;margin-bottom:7mm}.paper .sen header.cont h1{font-size:11pt}.paper .sen header.cont .who{font-size:9pt;color:#666}
-.paper .sen header{margin-bottom:8px;padding-bottom:6px;flex-shrink:0}.paper .sen header.top{padding-bottom:5mm;margin-bottom:7mm}.paper .sen h1{font-size:14pt}
-.paper .sen .grid{row-gap:8px;column-gap:22px}
-.paper .sen .qq{font-size:9.5pt;line-height:1.4}
-.paper .sen .scr{margin-top:2px;font-family:${PAPER_FONT};font-size:9.5pt;color:#222;letter-spacing:.1px}
-.paper .wlines{margin-top:-2px}.paper .wl.full .sl{color:#c0392b;font-weight:400;padding:0 1px}.paper .wl.full{height:auto;min-height:19px;white-space:normal;overflow:visible;line-height:1.5;margin-top:2px;padding-bottom:2px}
-.paper .wl{border-bottom:1px solid #999;height:19px;line-height:19px;padding-top:1px;font-family:${PAPER_FONT};font-size:9.5pt;color:#1a3bb0;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.paper .cell{break-inside:avoid}.paper .qq{word-break:keep-all}.paper .n{color:#555;font-size:9pt}.paper .en{font-family:${PAPER_FONT};font-weight:800}
-.paper .line{border-bottom:1px solid #999;min-height:22px;margin-top:4px;color:#1a3bb0;font-weight:700;word-break:keep-all}
-.paper.pdf .sheet{margin:0;max-width:none;width:210mm;min-height:296mm}.paper.pdf .sheet.sen.page,.paper.pdf .sheet.wpage{height:296mm;min-height:0}
-.paper .en,.paper .line,.paper .wl,.paper .wl.full{font-weight:400}
-.paper h1{font-size:18pt;-webkit-text-stroke-width:0;letter-spacing:0}.paper .sen h1{font-size:15pt}.paper header.cont h1,.paper .sen header.cont h1{font-size:11pt;-webkit-text-stroke-width:0}
-@media print{@page{size:A4;margin:0}.paper .sheet{margin:0;max-width:none;break-after:page}.paper .sheet:last-child{break-after:auto}}
-.paper h1,.paper .wpage h1,.paper .sen h1{font-family:'NanumGothicWeb','NanumGothic',${PAPER_FONT};font-weight:800;-webkit-text-stroke-width:0}
+// 종이 시험지 모양 (Haley가 고른 시안 1: 표. 동그라미 없이, 영어 단어는 가운데)
+const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-display:block;src:url('fonts/Pretendard-ExtraBold.subset.woff2') format('woff2')}
+.paper{font-family:'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111;font-size:11pt;line-height:1.3;word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper .sheet{background:#fff;width:210mm;height:297mm;padding:9.5mm 10mm;margin:0 auto 18px;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.paper i,.paper em{font-style:normal}.paper header{flex:none;margin-bottom:4mm}
+.paper .hrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8mm;height:9mm}
+.paper .plogo{display:flex;align-items:baseline;gap:2.2mm;flex:none;white-space:nowrap}.paper .plogo b{font-family:'MateLogo','Pretendard',sans-serif;font-weight:800;font-size:21pt;letter-spacing:-.6px;line-height:1;color:#14275a}.paper .plogo b i{color:#2f55e0}.paper .plogo small{font-size:9.5pt;font-weight:600;color:#4b5568}
+.paper h1{margin:0;font-size:15pt;font-weight:600;line-height:1.25;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.paper h1 small{font-size:10pt;font-weight:400;color:#555}.paper .ans-tag{color:#1f3fae}
+.paper .info{display:grid;grid-template-columns:1fr 1.5fr 1fr 1.1fr;margin-top:3mm;border:.35mm solid #111;border-radius:1.5mm;overflow:hidden}.paper .info span{height:9mm;display:flex;align-items:center;padding:0 3mm;font-size:9.5pt;color:#444;border-left:.25mm solid #999}.paper .info span:first-child{border-left:0}.paper .info span:last-child{background:#eef1f8}.paper .info em{margin-left:auto;font-size:11pt;color:#111}
+.paper .cont{border-bottom:.35mm solid #111;padding-bottom:2mm}
+.paper .n{font-size:9pt;color:#555;text-align:center}
+.paper .wt{display:grid;column-gap:6mm;align-items:start}.paper .wc{border-top:.45mm solid #111;border-bottom:.45mm solid #111}
+.paper .wr{box-sizing:border-box;border-top:.2mm solid #b5b9c2}.paper .wr:first-child{border-top:0}.paper .side .wr:nth-child(5n+1):not(:first-child){border-top:.45mm solid #111}
+.paper .side .wr{display:grid;grid-template-columns:7mm 38mm minmax(0,1fr);align-items:center}
+.paper .q{font-size:11.5pt;font-weight:500;line-height:1.1;text-align:center;padding:0 1.5mm}.paper .q.sm{font-size:9.5pt}.paper .q.xs{font-size:8pt}
+.paper .an{align-self:stretch;display:flex;align-items:center;border-left:.2mm solid #b5b9c2;padding:0 2mm;font-size:10pt;line-height:1.15;color:#1f3fae}.paper .an.sm{font-size:9pt}.paper .an.xs{font-size:8pt}
+.paper .stack{column-gap:5mm}.paper .stack .wr{display:grid;grid-template-columns:6mm minmax(0,1fr) 6mm;grid-template-rows:minmax(6mm,auto) minmax(0,1fr);align-items:center;border-top:.35mm solid #111}.paper .stack .wr:first-child{border-top:0}
+.paper .stack .q{padding:.4mm 0;overflow-wrap:anywhere}.paper .stack .an{grid-column:1/-1;border-left:0;border-top:.2mm solid #b5b9c2;justify-content:center;text-align:center}
+.paper .cols{flex:1;min-height:0;display:grid;column-gap:8mm;align-items:start}.paper .cols.c1{grid-template-columns:minmax(0,1fr)}.paper .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .col{display:flex;flex-direction:column;min-width:0}
+.paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
+.paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
+.paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
+.paper .wls{position:relative}.paper .wls>i{display:block;height:9.5mm;box-sizing:border-box;border-bottom:.3mm solid #555}.paper .wls>span{position:absolute;left:1mm;right:0;top:1mm;font-size:11.5pt;line-height:9.5mm;color:#1f3fae}.paper .c2 .wls>span{font-size:10.5pt}.paper .sl{color:#c0392b;font-weight:400}
+.paper.pdf .sheet{margin:0;height:296mm}
+@media print{@page{size:A4;margin:0}.paper .sheet{margin:0;break-after:page}.paper .sheet:last-child{break-after:auto}}
 `;
 function paperView() {
   const pp = S.paper;
@@ -2561,7 +2510,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229123528'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229124036'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

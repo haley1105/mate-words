@@ -21,6 +21,7 @@
   - 앞으로는 이 저장소의 `test/`, `mbest/`만 고쳐요. 예전 두 저장소는 보관용.
 - **WORDS**: 단어장(세트·시험 결과·틀린 단어). 시험 결과(`classPanel`)는 학생별(진도·최근 시험·틀린 단어 한 줄, 이름을 누르면 아래에 자세히 `resOne`)·세트 진도·시험별로 나누고, 학생 추가·세트 배정은 "반 설정"에 있어요. 틀린 단어(`wrongView`)는 선생님이 낸 시험의 답을 모아 학생마다 틀린 단어를 보여 주고, 학생마다 자기 단어로 시험(`tests`에 `wrong:true`, `studentIds:[학생]`)을 내요. 혼자 공부하다 모른 단어(암기 "몰라요", 연습에서 틀림)는 `progress`의 `miss`에 세어 두고(`missOf`), "모을 단어"(모두·틀린 단어(시험)·모른 단어(공부))로 골라 시험을 내요. 지금은 단어만 다시 내고 문장은 뺐어요(Haley). 원래 MATE WORDS 기능.
 - 단어 시험 화면(`quizView`) 아래쪽: "세트마다 시험 내기"(`createEachTests`, 고른 세트마다 시험 하나씩 고른 반에 냄)와 맨 아래 "만든 시험"(`madeTests`, 그 책으로 낸 시험 모음, 세트 순서대로. 이름을 누르면 결과).
+- 종이 시험지(`makePaper`→`paperPages`, 모양은 `PAPER_CSS`): Haley가 고른 시안 1(학원 홈페이지 "Mate." 로고, 반·이름·날짜·점수 칸, 표). 동그라미 없음, 영어 단어 가운데. 기본은 단어 2단(한 쪽 50개, `WORD_ROWS`)·문장 1단. 3·4단은 단어 아래에 답 칸. 시안 화면: https://claude.ai/artifact/DC1RYaHySzjRUs44do8J6D
 - **관리**: 학생(학년·반·등원 시간·쓰는 메뉴 스위치), 반(선생님·요일·기본 등원 시간), 방학·일정(월 달력, `peopleHolidays`. 날짜 칸을 누르면 열리는 "일정 추가" 창 `calForm`에 모아 둠).
 - **예전 진도표에서 가져오기**(관리 → 학생): mate-test-records의 TEST·MBEST 학생을 이름으로 합쳐 명단에 넣어요. 예전 Firebase는 **읽기만** 해요(`store.old`). 맞춰 보는 계산은 `roster.js`, 화면·저장은 `app.js`의 `importView`/`importSave`.
   - 가져온 학생은 `links: {test:[id], mbest:[id]}`로 예전 문서와 이어져서 다시 눌러도 두 번 들어가지 않아요.
@@ -36,7 +37,7 @@
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
 - 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.
 - 사이트 제목: MATE + 노란 점(Haley가 고른 시안 1번). `app.js`의 `LOGO`(SVG) 하나를 로그인·선생님·학생 화면이 같이 써요. 브라우저 탭 그림은 `index.html`의 `rel="icon"`.
-- 글꼴: Pretendard(본문), Fredoka(영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 Pretendard: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
+- 글꼴: Pretendard(본문), Fredoka(영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 Pretendard: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 종이 시험지도 Pretendard(로고 "Mate."만 ExtraBold `MateLogo`). 모두 `fonts/`에 직접 넣어 둠.
 - Firebase(WORDS·관리): 프로젝트 **mate-words-web**. `config.js`에 실제 설정(공개해도 되는 값). **데모용 config로 덮어쓰지 말 것.**
 - 선생님 Google 계정: `haleycharm464@gmail.com` (config.js `TEACHER_GOOGLE_EMAILS`, firestore.rules `isGoogleTeacher`).
 - `firestore.rules`는 Haley가 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
