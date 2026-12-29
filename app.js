@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229113829';
-import { readOld, planImport } from './roster.js?v=20261229113829';
+import { createStore, teacherEmail } from './store.js?v=20261229114217';
+import { readOld, planImport } from './roster.js?v=20261229114217';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -424,7 +424,7 @@ function studentShell() {
   const todo = D.tests.filter(t => !subOf(t.id, store.user.uid)).length;
   const nav = [['sets', '단어 공부하기', ''], ['tests', '시험 보기', todo ? `<span class="count-dot" aria-label="볼 시험 ${todo}개">${todo}</span>` : '']]
     .map(([v, n, x]) => `<button class="nv nv-${v}" data-a="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span>${n}</span>${x}</button>`).join('');
-  return `<div class="swrap"><header class="shead">${LOGO}<b class="push">${esc(store.user.name)}</b><button class="g" data-a="logout">로그아웃</button></header>
+  return `<div class="swrap"><header class="shead">${LOGO}<b class="push">${esc(store.user.name)}</b>${demo ? '<button class="b s" data-a="demo-as" data-v="teacher">선생님 화면</button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
     <nav class="snav" aria-label="메뉴">${nav}</nav><main class="panel" aria-live="polite">${panel()}</main></div>`;
 }
 const pgBar = (n, of, left, right, cls = '') => `<span class="pg ${cls}" style="--p:${pct(n, of)}%"><span class="grow">${left}</span><span class="num">${right}</span></span>`;
@@ -1417,8 +1417,7 @@ function wrongView() {
     return r.shown.slice(0, lim).map(x => { const inn = !v.off[r.s.id + '|' + x.k];
       return `<button class="wrw" data-a="wr-word" data-id="${r.s.id}" data-v="${esc(x.k)}" aria-pressed="${inn}"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}</span>${x.n > 1 ? `<i>${x.n}번</i>` : ''}${x.ok ? '<em>이제 맞힘</em>' : ''}</button>`; }).join('')
       + (r.shown.length > 12 ? `<button class="linkbtn" data-a="wr-more" data-id="${r.s.id}">${v.more[r.s.id] ? '접기' : `${r.shown.length - 12}개 더 보기`}</button>` : ''); };
-  return `<div class="ph"><h1 class="hl-title">${esc(clsName(c))}</h1></div>
-  <section class="box settings sg4 wrset" aria-label="틀린 ${what} 시험 설정">
+  return `<h1 class="sr">${esc(clsName(c))}</h1><section class="box settings sg4 wrset" aria-label="틀린 ${what} 시험 설정">
     <div><div class="lb">종류</div>${seg('wr-kind', [['word', '단어'], ['sentence', '문장']], v.kind)}</div>
     <div><div class="lb">보기</div>${seg('wr-all', [['0', `아직 틀리는 ${what}`], ['1', '틀린 적 있는 것 모두']], v.all ? '1' : '0')}</div>
     <div><div class="lb">문제 방향</div>${seg('opt-dir', sen ? [['en', '문장 → 해석'], ['ko', '해석 → 문장']] : [['en', '단어 → 뜻'], ['ko', '뜻 → 단어']], o.dir)}</div>
@@ -1455,8 +1454,7 @@ function classPanel() {
   if (!c) return '<div class="empty">왼쪽에서 반을 골라 주세요.</div>';
   const students = D.students.filter(s => s.classId === c.id), sets = D.sets.filter(s => s.classIds.includes(c.id)), v = S.resView || 'stu';
   const pick = (k, n) => `<button class="pickb" data-a="res-view" data-v="${k}" aria-pressed="${v === k}">${n}</button>`;
-  return `<div class="ph"><div class="row"><h1 class="hl-title">${esc(clsName(c))}</h1></div><div class="row"><button class="small-btn primary-sm" data-a="ct-open">시험 내기</button></div></div>
-  <div class="resbar"><div class="optset" role="group" aria-label="보기">${RES.map(([k, n]) => pick(k, n)).join('')}</div>${pick('setup', '반 설정')}</div>
+  return `<div class="resbar"><h1 class="sr">${esc(clsName(c))}</h1><div class="optset" role="group" aria-label="보기">${RES.map(([k, n]) => pick(k, n)).join('')}</div><div class="optset">${pick('setup', '반 설정')}<button class="small-btn primary-sm" data-a="ct-open">시험 내기</button></div></div>
   ${v === 'setup' ? classSetup(c) : !students.length ? '<div class="empty">이 반에 학생이 없어요. "반 설정"에서 학생을 넣어 주세요.</div>'
     : v === 'sets' ? resSets(students, sets) : v === 'tests' ? resTests(c, students) : resStudents(c, students, sets)}`;
 }
@@ -1700,6 +1698,8 @@ async function act(a, ds) {
       if (!email || pw.length < 6) { S.loginErr = '이름과 6자 이상의 비밀번호를 입력한 뒤 눌러 주세요.'; return render(); }
       return guarded(async () => { try { await store.signupTeacher(email, pw); } catch (e) { S.loginErr = e.message; render(); } });
     }
+    case 'demo-as': { if (!demo) return; const go = D.students.find(s => s.name === '노은결' && s.pin) || D.students.find(s => s.pin); if (ds.v === 'student' && !go) return toast('PIN이 있는 학생이 없어요');
+      pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; window.scrollTo({ top: 0 }); return ds.v === 'student' ? store.loginStudent(go.name, go.pin) : store.loginTeacherGoogle(); }
     case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await store.logout(); } return;
     case 'view': pauseTest(); S.view = ds.v; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = '';
       if (((ds.v === 'classes' || ds.v === 'students') && isTeacher()) || ds.v === 'tests') await guarded(loadAll);
@@ -1943,11 +1943,11 @@ function teacherShell() {
   } else if (tab === 'words') {
     if (!['sets', 'classes', 'wrong'].includes(S.view)) S.view = 'sets';
     body = band({ sets: '단어장', classes: '시험 결과', wrong: '틀린 단어' }[S.view], { sets: `세트 ${D.sets.length}개`, classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['classes', '시험 결과'], ['wrong', '틀린 단어']], 'wsub', S.view)
-      + `<div class="layout">${middle()}<main class="panel" aria-live="polite">${importBanner()}${panel()}</main></div>`;
+      + `<div class="layout ${S.view === 'sets' ? '' : 'bycls'}">${middle()}<main class="panel" aria-live="polite">${S.view === 'sets' ? importBanner() : ''}${panel()}</main></div>`;
   } else if (demo) body = demo.board(tab, D);
   else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
   return `<div class="mwrap"><header class="mhead">${LOGO}
-    <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button><button class="g" data-a="logout">로그아웃</button></header>
+    <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button>${demo ? '<button class="b s" data-a="demo-as" data-v="student">학생 화면</button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
     <nav class="tabs" aria-label="메뉴">${tabs}</nav>
     <div class="folder tab-${tab}" style="--c:${t[2]}">${body}</div></div>`;
 }
@@ -2455,7 +2455,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229113829'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229114217'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

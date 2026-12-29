@@ -574,3 +574,10 @@ body:has(.m-card){background:var(--sel)}
 .nmb{white-space:normal;text-align:left}
 @container (max-width:640px){.rescols{grid-template-columns:minmax(0,1fr)}}
 .folder :is(.rest,.sturec) td b.num{font-size:15px;font-weight:600}.folder .hl-title{font-size:22px}
+/* 반 목록과 오른쪽 내용의 윗줄 맞추기: 첫 반과 첫 버튼 줄이 같은 높이, 같은 줄 */
+.bycls .cats{gap:4px}.bycls .cat.pick,.bycls .cat-head{min-height:40px}.bycls .cat-head{height:40px;padding-block:0}.bycls .cat-head .name{font-size:15px}.bycls .addbtn{min-height:40px;height:40px;margin-top:2px}
+.bycls .resbar{align-items:center;min-height:40px}.bycls .resbar :is(.pickb,.small-btn){height:40px;min-height:40px}
+.bycls .wrset{border-top:0;padding-top:0}.bycls .wrset .seg{min-height:40px}
+/* 날짜 표: 날마다 세로선 */
+@media (min-width:761px){.t.dts :is(th,td)+:is(th,td){border-left:1px solid #d6d6cf}}
+@media (max-width:760px){.mhead .b.s,.shead .b.s{min-height:36px;padding:0 9px;font-size:13px}.mhead .mname{padding:0 4px;font-size:14px}.mhead .g,.shead .g{padding-inline:4px;font-size:14px}.mhead,.shead{flex-wrap:nowrap;white-space:nowrap}.mhead .mname{min-width:0;overflow:hidden;text-overflow:ellipsis}}
