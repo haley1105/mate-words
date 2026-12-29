@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229120931';
-import { readOld, planImport } from './roster.js?v=20261229120931';
+import { createStore, teacherEmail } from './store.js?v=20261229121038';
+import { readOld, planImport } from './roster.js?v=20261229121038';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -649,7 +649,6 @@ function detailView(set) {
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
       <div class="field-label">단 나누기</div>
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['1', '1단', 'opt-sshape', o.sshape], ['2', '2단', 'opt-sshape', o.sshape]] : [['2', '2단', 'opt-shape', o.shape], ['3', '3단', 'opt-shape', o.shape], ['4', '4단', 'opt-shape', o.shape]]).map(([v, l, act, cur]) => `<button class="chip sq ${cur === v ? 'on' : ''}" data-a="${act}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${cur === v}">${l}</button>`).join('')}</div>
-      <p class="help" style="margin:0">문항 수·문제 방향·학습 범위는 위 설정대로 나와요. 정답지가 뒤에 붙어 있어요.${sen ? ' 해석과 /로 나눈 섞인 단어를 보고 바른 순서로 문장을 써요.' : ''}</p>
       <button class="outline" data-a="paper" style="margin-top:auto">시험지 만들기</button>
     </section>
   </div>
@@ -702,7 +701,6 @@ function quizView() {
     <section class="box ${isTeacher() ? '' : 'hidden'}"><h2>종이 시험지</h2>
       <div class="field-label">단 나누기</div>
       <div class="chips" style="flex-wrap:nowrap">${(sen ? [['1', '1단'], ['2', '2단']].map(([v, l]) => chip('opt-sshape', v, l, o.sshape === v)) : [['2', '2단'], ['3', '3단'], ['4', '4단']].map(([v, l]) => chip('opt-shape', v, l, o.shape === v))).join('')}</div>
-      <p class="help" style="margin:0">고른 세트에서 문항 수만큼 섞어서 나와요. 정답지가 뒤에 붙어 있어요.${sen ? ' 해석과 /로 나눈 섞인 단어를 보고 바른 순서로 문장을 써요.' : ''}</p>
       <button class="outline" data-a="quiz-paper" style="margin-top:auto">시험지 만들기</button>
     </section>
   </div>`;
@@ -2513,7 +2511,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120931'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229121038'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
