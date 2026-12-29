@@ -221,9 +221,13 @@ function mbestBoard() {
   const isNow = q => !wk && q === wd, th = week[3], name = `${th.getMonth() + 1}월 ${Math.ceil(th.getDate() / 7)}주차`; // 목요일이 든 달로 몇 주차인지 세요
   const go = (v, t, c) => `<button class="wkb" data-a="bd-week" data-v="${v}" aria-label="${t}">${c}</button>`;
   return `<div class="band"><div class="wknav">${go(-1, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, wk)}</h1>${go(1, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
-      <p role="status">${home(`${dl(week[0])} ~ ${dl(week[4])}`, wk, 1)}${wk ? '' : left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
+      <p role="status">${home(`${dl(week[0])} ~ ${dl(week[4])}`, wk, 1)}${wk ? '' : left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}${pickMb()}
     <div class="tscroll"><table class="t" style="min-width:1000px"><thead><tr><th scope="col" style="width:11%">학생</th>${week.map((d, q) => `<th scope="col" style="width:${wk ? 17.8 : q === wd ? 30 : 14.7}%">${isNow(q) ? `<b class="now">${d.getDate()}일 (${DOW[d.getDay()]}) 오늘</b>` : `${d.getDate()}일 (${DOW[d.getDay()]})`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+
+// 엠베스트 기록 칸 색 고르기(시안). 하나로 정해지면 지우고 style.css의 --mark에 적어요
+const MBC = [['살구', '#ffcb94'], ['귤', '#ffc266'], ['꿀', '#ffd45e'], ['복숭아', '#ffc7ae']];
+const pickMb = () => `<div class="tbar"><span class="mut sm">기록 칸 색 고르기</span><div class="optset" role="group" aria-label="기록 칸 색">${MBC.map(([n, c], i) => `<button class="chip ${(B.mbc || 0) === i ? 'on' : ''}" style="background:${c}" data-a="bd-mbc" data-v="${i}" aria-pressed="${(B.mbc || 0) === i}">${n}</button>`).join('')}</div></div>`;
 
 function dialog(tab) {
   if (B.at === null) return '';
@@ -256,6 +260,7 @@ export function act(a, ds, tab, { render, toast }) {
   if (a === 'bd-sub') B.sub[ds.v] = +ds.i;
   if (a === 'bd-week') B.week += +ds.v;
   if (a === 'bd-home') { B.week = 0; B.day = wd; }
+  if (a === 'bd-mbc') { B.mbc = +ds.v; document.documentElement.style.setProperty('--mb', MBC[B.mbc][1]); }
   if (a === 'bd-by') B.by = +ds.v;
   if (a === 'bd-cls') B.cls = ds.v;
   if (a === 'bd-day') B.day = +ds.v;
