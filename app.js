@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229120539';
-import { readOld, planImport } from './roster.js?v=20261229120539';
+import { createStore, teacherEmail } from './store.js?v=20261229120611';
+import { readOld, planImport } from './roster.js?v=20261229120611';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1453,7 +1453,7 @@ function gatherOf(uid, kind, src) {
   return [...m.values()].sort((a, b) => a.ok - b.ok || b.n - a.n || (b.at || 0) - (a.at || 0));
 }
 const wrState = () => { const v = S.wr = S.wr || { kind: 'word', all: false, off: {}, stu: {}, more: {} }; v.src = v.src || 'both'; v.kind = 'word'; return v; }; // 지금은 단어만 다시 시험 내요(Haley). 문장도 내려면 종류 고르기를 되살리면 돼요
-const WR_NAME = { test: '틀린', self: '모르는', both: '틀리거나 모르는' };
+const WR_NAME = { test: '틀린', self: '모른', both: '틀리거나 모르는' };
 // 틀린 단어로 낸 시험을 아직 안 본 학생은 처음에 골라 두지 않아요
 const wrWaiting = (uid, kind) => D.tests.some(t => t.wrong && t.kind === kind && (t.studentIds || []).includes(uid) && !subOf(t.id, uid));
 function wrRows() {
@@ -1472,10 +1472,10 @@ function wrongView() {
   const seg = (act, list, cur) => `<div class="segs">${list.map(([k, n]) => `<button type="button" class="seg ${k === cur ? 'on' : ''}" data-a="${act}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
   const words = r => { const lim = v.more[r.s.id] ? r.shown.length : 12;
     return r.shown.slice(0, lim).map(x => { const inn = !v.off[r.s.id + '|' + x.k];
-      return `<button class="wrw" data-a="wr-word" data-id="${r.s.id}" data-v="${esc(x.k)}" aria-pressed="${inn}"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}</span>${x.n > 1 ? `<i>${x.n}번</i>` : ''}${v.src === 'both' && x.self ? '<em>공부</em>' : ''}</button>`; }).join('')
+      return `<button class="wrw" data-a="wr-word" data-id="${r.s.id}" data-v="${esc(x.k)}" aria-pressed="${inn}"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}</span>${x.n > 1 ? `<i>${x.n}번</i>` : ''}${v.src === 'both' && x.self ? '<em>모름</em>' : ''}</button>`; }).join('')
       + (r.shown.length > 12 ? `<button class="linkbtn" data-a="wr-more" data-id="${r.s.id}">${v.more[r.s.id] ? '접기' : `${r.shown.length - 12}개 더 보기`}</button>` : ''); };
   return `<h1 class="sr">${esc(clsName(c))}</h1><section class="box settings sg4 wrset" aria-label="${WR_NAME[v.src]} ${what} 시험 설정">
-    <div><div class="lb">모을 ${what}</div>${seg('wr-src', [['both', '모두'], ['test', '시험에서 틀림'], ['self', '공부하다 모름']], v.src)}</div>
+    <div><div class="lb">모을 ${what}</div>${seg('wr-src', [['both', '모두'], ['test', `틀린 ${what}`], ['self', `모른 ${what}`]], v.src)}</div>
     <div><div class="lb">보기</div>${seg('wr-all', [['0', `아직 모르는 ${what}`], ['1', `몰랐던 ${what} 모두`]], v.all ? '1' : '0')}</div>
     <div><div class="lb">문제 방향</div>${seg('opt-dir', sen ? [['en', '문장 → 해석'], ['ko', '해석 → 문장']] : [['en', '단어 → 뜻'], ['ko', '뜻 → 단어']], o.dir)}</div>
     <div><div class="lb">유형</div>${sen ? seg('opt-sqtype', [['order', '순서 배열'], ['mc', '객관식'], ['sub', '주관식']], qt) : seg('opt-qtype', [['mc', '객관식'], ['sub', '주관식'], ['mix', '섞어서']], qt)}</div>
@@ -1487,7 +1487,7 @@ function wrongView() {
 async function createWrongTests() {
   const v = wrState(), sen = v.kind === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype, rows = wrRows().filter(r => r.on), now = new Date();
   if (!rows.length) return toast('시험을 낼 학생을 골라 주세요');
-  const title = `${v.src === 'self' ? '모르는' : '틀린'} ${sen ? '문장' : '단어'} ${now.getMonth() + 1}월 ${now.getDate()}일`;
+  const title = `${v.src === 'self' ? '모른' : '틀린'} ${sen ? '문장' : '단어'} ${now.getMonth() + 1}월 ${now.getDate()}일`;
   await guarded(async () => {
     for (const r of rows) {
       const ws = shuffle(r.pick.map(x => x.w)), types = qt === 'mix' ? shuffle(ws.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : ws.map(() => qt);
@@ -2513,7 +2513,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120539'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120611'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
