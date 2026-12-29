@@ -588,3 +588,6 @@ body:has(.m-card){background:var(--sel)}
 @media (min-width:700px){.swrap .snav{margin-bottom:12px}.swrap .backrow{margin:-6px 0 -14px -10px}.swrap .backrow .g{min-height:32px;height:32px}.swrap .modes{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.swrap .modes .mode:last-child:nth-child(odd){grid-column:auto}.swrap .mode span{font-size:13px;word-break:keep-all}}
 @container (max-width:520px){.type-row{gap:6px}.type-row .chip{padding:4px 3px;letter-spacing:-.02em}}
 @media (min-width:700px){.swrap .modes:has(.mode:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* 학생 메뉴: 늘 위쪽에, 두 버튼을 같은 크기로 (골라도 자리가 안 바뀌어요) */
+.swrap .snav{position:static;gap:8px;margin:0 0 14px;padding:0;border:0}.swrap .nv{flex:1 1 0;max-width:none;min-height:44px;padding:0;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line2)}.swrap .nv>span:first-child{padding:0}.swrap .nv[aria-current]>span:first-child{background:none}.swrap .nv-sets[aria-current]{background:var(--green);box-shadow:none}.swrap .nv-tests[aria-current]{background:var(--blue);box-shadow:none}
+@media (max-width:699px){.swrap{padding-bottom:32px}.shead{margin-bottom:4px}}

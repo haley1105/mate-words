@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229114759';
-import { readOld, planImport } from './roster.js?v=20261229114759';
+import { createStore, teacherEmail } from './store.js?v=20261229114938';
+import { readOld, planImport } from './roster.js?v=20261229114938';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -599,10 +599,10 @@ function detailView(set) {
   const seg = (a, v, label, on) => `<button class="seg ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   const cnt = sc => scopeFilter(set, rw, sc).length;
   return `
-  <div class="backrow"><button class="g" data-a="back-units">← ${isTeacher() ? '세트 목록' : '내 단어장'}</button></div>
+  ${isTeacher() ? '<div class="backrow"><button class="g" data-a="back-units">← 세트 목록</button></div>' : ''}
   <div class="ph"><div><h1 class="num">${esc(set.title)}</h1><div class="mut">${esc(cat ? cat.name + ' ' : '')}${esc(book ? bkFull(book) : '')}</div></div>
     ${isTeacher() ? `<button class="b" data-a="set-edit" data-id="${set.id}">세트 수정</button>` : ''}</div>
-  ${isTeacher() ? '' : pgBar(k, n, '외운 만큼 칠해져요', `${k} / ${n}${sen ? '문장' : '단어'}`, 'green')}
+  ${isTeacher() ? '' : pgBar(k, n, '<span class="sr">외운 정도</span>', `${k} / ${n}${sen ? '문장' : '단어'}`, 'green')}
 
   <section class="box settings sg4" aria-label="학습 설정">
     <div class="${isTeacher() ? '' : 'wide'}"><div class="lb">구간<small>10개씩</small></div>
@@ -2456,7 +2456,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229114759'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229114938'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
