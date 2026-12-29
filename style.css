@@ -721,3 +721,5 @@ body:has(.m-card){background:var(--sel)}
 /* "뜻 → 단어": 크게 나오는 한글을 영어 단어(Fredoka)와 닮은 둥근 글꼴로 */
 @font-face{font-family:'NanumSquareRound';font-weight:600 800;font-display:swap;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2')}
 .swrap.swrap .q.ko,.study .q.ko{font-family:'NanumSquareRound','Pretendard',sans-serif}.flash .q.ko~.a{font-family:var(--num);font-weight:500}
+/* 학생 세트 화면: 세트 이름과 교재 이름을 한 줄에(길면 아래로) */
+.swrap .ph>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
