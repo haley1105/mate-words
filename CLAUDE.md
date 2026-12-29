@@ -29,7 +29,7 @@
 - 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작) → `store.js`(데모 localStorage / Firebase) → `config.js`.
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
 - 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.
-- 글꼴: Pretendard(본문), Fredoka(로고·탭·영어 단어에만. 제목 띠와 칸 안 숫자·"Day 6"은 Pretendard: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
+- 글꼴: Pretendard(본문), Fredoka(로고·영어 단어에만. 탭·제목 띠와 칸 안 숫자·"Day 6"은 Pretendard: Haley가 반듯한 글꼴을 원함, `fonts/Fredoka-Variable.woff2`), 나눔고딕(단어 목록), 나눔스퀘어라운드(종이 시험지). 모두 `fonts/`에 직접 넣어 둠.
 - Firebase(WORDS·관리): 프로젝트 **mate-words-web**. `config.js`에 실제 설정(공개해도 되는 값). **데모용 config로 덮어쓰지 말 것.**
 - 선생님 Google 계정: `haleycharm464@gmail.com` (config.js `TEACHER_GOOGLE_EMAILS`, firestore.rules `isGoogleTeacher`).
 - `firestore.rules`는 Haley가 Firebase 콘솔에 직접 붙여 넣어야 적용돼요. 규칙을 바꾸면 붙여 넣을 내용을 따로 알려 주기.
