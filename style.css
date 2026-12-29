@@ -694,3 +694,5 @@ body:has(.m-card){background:var(--sel)}
 @media (max-width:760px){.t.fit.mwk .adde{display:none}}
 /* Mbest 수업 시간표: 요일 칸 폭을 똑같이 */
 .mtm .tb1{gap:4px 6px;margin-left:0}@media (min-width:761px){.t.mtm{table-layout:fixed}.t.mtm tbody tr>*{border-top-color:var(--line)}}
+/* Mbest 기록 창: 암기·문제를 한 줄에 */
+.dr2{display:flex;flex-wrap:wrap;gap:0 28px}@media (max-width:760px){.dr2{gap:0 14px}.dr2 .mk.mini{min-width:46px}}
