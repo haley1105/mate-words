@@ -1,6 +1,6 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229120055';
-import { readOld, planImport } from './roster.js?v=20261229120055';
+import { createStore, teacherEmail } from './store.js?v=20261229120510';
+import { readOld, planImport } from './roster.js?v=20261229120510';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1472,12 +1472,12 @@ function wrongView() {
   const seg = (act, list, cur) => `<div class="segs">${list.map(([k, n]) => `<button type="button" class="seg ${k === cur ? 'on' : ''}" data-a="${act}" data-v="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}</div>`;
   const words = r => { const lim = v.more[r.s.id] ? r.shown.length : 12;
     return r.shown.slice(0, lim).map(x => { const inn = !v.off[r.s.id + '|' + x.k];
-      return `<button class="wrw" data-a="wr-word" data-id="${r.s.id}" data-v="${esc(x.k)}" aria-pressed="${inn}"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}</span>${x.n > 1 ? `<i>${x.n}번</i>` : ''}${v.src === 'both' && x.self ? '<em>공부</em>' : ''}${x.ok ? '<em>이제 앎</em>' : ''}</button>`; }).join('')
+      return `<button class="wrw" data-a="wr-word" data-id="${r.s.id}" data-v="${esc(x.k)}" aria-pressed="${inn}"><b>${esc(x.w.en)}</b><span>${esc(x.w.ko)}</span>${x.n > 1 ? `<i>${x.n}번</i>` : ''}${v.src === 'both' && x.self ? '<em>공부</em>' : ''}</button>`; }).join('')
       + (r.shown.length > 12 ? `<button class="linkbtn" data-a="wr-more" data-id="${r.s.id}">${v.more[r.s.id] ? '접기' : `${r.shown.length - 12}개 더 보기`}</button>` : ''); };
   return `<h1 class="sr">${esc(clsName(c))}</h1><section class="box settings sg4 wrset" aria-label="${WR_NAME[v.src]} ${what} 시험 설정">
     <div class="wide"><div class="lb">모을 ${what}</div>${seg('wr-src', [['both', '모두'], ['test', '시험에서 틀림'], ['self', '공부하다 모름']], v.src)}</div>
     <div><div class="lb">종류</div>${seg('wr-kind', [['word', '단어'], ['sentence', '문장']], v.kind)}</div>
-    <div><div class="lb">보기</div>${seg('wr-all', [['0', `아직 모르는 ${what}`], ['1', '이제 아는 것까지']], v.all ? '1' : '0')}</div>
+    <div><div class="lb">보기</div>${seg('wr-all', [['0', `아직 모르는 ${what}`], ['1', `몰랐던 ${what} 모두`]], v.all ? '1' : '0')}</div>
     <div><div class="lb">문제 방향</div>${seg('opt-dir', sen ? [['en', '문장 → 해석'], ['ko', '해석 → 문장']] : [['en', '단어 → 뜻'], ['ko', '뜻 → 단어']], o.dir)}</div>
     <div><div class="lb">유형</div>${sen ? seg('opt-sqtype', [['order', '순서 배열'], ['mc', '객관식'], ['sub', '주관식']], qt) : seg('opt-qtype', [['mc', '객관식'], ['sub', '주관식'], ['mix', '섞어서']], qt)}</div>
   </section>
@@ -2515,7 +2515,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120055'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229120510'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
