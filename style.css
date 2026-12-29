@@ -659,3 +659,9 @@ body:has(.m-card){background:var(--sel)}
 @media (pointer:coarse){.two .chips .chip.sq,.two .dd summary{height:42px;min-height:42px}}
 /* 고른 교재: 이름에만 색 */
 .books .book.on,.books .book.on:hover{background:none}.bkn{padding:4px 9px;margin:0 -9px;border-radius:7px;min-width:0}.book.on .bkn{background:var(--c,var(--sel))}
+
+/* 배정할 반 (여러 개 고르기) */
+.sg4 .dd{max-width:none;min-width:0}.dd summary span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ddl{max-height:300px;overflow-y:auto}.ddl label{display:flex;align-items:center;gap:9px;min-height:36px;padding:0 8px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer}
+.ddl label:has(:checked){background:var(--sel)}.ddl input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--edge)}
+@media (hover:hover){.ddl label:not(:has(:checked)):hover{background:var(--quiet)}}@media (pointer:coarse){.ddl label{min-height:42px}}

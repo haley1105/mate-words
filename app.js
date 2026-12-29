@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229130331';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130331';
-import { readOld, planImport } from './roster.js?v=20261229130331';
+import { createStore, teacherEmail } from './store.js?v=20261229130529';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229130529';
+import { readOld, planImport } from './roster.js?v=20261229130529';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -544,6 +544,7 @@ function studentSetsView() {
     return `<button class="setrow" data-a="open-set" data-id="${s.id}" aria-label="${esc(s.title)}, ${n}${u} 중 ${k}개 외움">${pgBar(k, n, `<b class="num">${esc(s.title)}</b>`, `${k} / ${n}${u}`, 'green')}</button>`; }).join('')}</section>`).join('')}`;
 }
 
+const assignedNames = set => D.classes.filter(c => set.classIds.includes(c.id)).map(c => esc(clsName(c))).join(', ') || '반 고르기';
 function detailView(set) {
   const book = bookOf(set.bookId), cat = book && catOf(book.categoryId);
   const p = D.prog[set.id] || { known: {}, star: {}, review: {} };
@@ -565,8 +566,7 @@ function detailView(set) {
     <div class="segs">${seg('opt-dir', 'en', sen ? '문장 → 해석' : '단어 → 뜻', o.dir === 'en')}${seg('opt-dir', 'ko', sen ? '해석 → 문장' : '뜻 → 단어', o.dir === 'ko')}</div>
     </div><div><div class="lb">학습 범위</div>
     <div class="segs">${seg('opt-scope', 'all', `전체 ${cnt('all')}`, o.scope === 'all')}${seg('opt-scope', 'unknown', `덜 외움 ${cnt('unknown')}`, o.scope === 'unknown')}${seg('opt-scope', 'star', `★ ${cnt('star')}`, o.scope === 'star')}${seg('opt-scope', 'review', `복습 ${cnt('review')}`, o.scope === 'review')}</div>
-    </div>${isTeacher() ? `<div><div class="lb">배정할 반</div>${D.classes.length ? `<div class="chips cls3">${D.classes.map(c => { const on = set.classIds.includes(c.id);
-      return `<label class="chip ${on ? 'on' : ''}"><input type="checkbox" data-ch="assign" data-id="${c.id}" ${on ? 'checked' : ''}>${esc(clsName(c))}</label>`; }).join('')}</div>` : '<div class="help">관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}</div>` : ''}
+    </div>${isTeacher() ? `<div><div class="lb">배정할 반</div>${D.classes.length ? `<details class="dd" id="cls-dd"><summary aria-label="배정할 반"><span>${assignedNames(set)}</span></summary><div class="ddl" role="group" aria-label="배정할 반">${D.classes.map(c => `<label><input type="checkbox" data-ch="assign" data-id="${c.id}" ${set.classIds.includes(c.id) ? 'checked' : ''}>${esc(clsName(c))}</label>`).join('')}</div></details>` : '<div class="help">관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}</div>` : ''}
   </section>
 
   <section><h2 style="margin-bottom:12px">학습하기</h2><div class="modes">
@@ -2479,7 +2479,10 @@ async function onChange(name, el) {
   if (name === 'assign') {
     const set = setOf(S.setId), cid = el.dataset.id;
     const ids = el.checked ? [...new Set([...set.classIds, cid])] : set.classIds.filter(x => x !== cid);
-    return guarded(async () => { await store.update('sets', set.id, { classIds: ids }); set.classIds = ids; render(); });
+    // 목록이 열린 채로 여러 반을 이어서 고를 수 있게, 다시 그리지 않고 고른 반 이름만 바꿔요
+    const before = set.classIds; set.classIds = ids;
+    const show = () => { const t = document.querySelector('#cls-dd summary span'); if (t && S.setId === set.id) t.innerHTML = assignedNames(set); }; show();
+    return store.update('sets', set.id, { classIds: ids }).catch(e => { console.error(e); set.classIds = before; toast('반을 저장하지 못했어요. 다시 눌러 주세요'); render(); });
   }
 }
 
@@ -2525,7 +2528,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130331'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229130529'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
