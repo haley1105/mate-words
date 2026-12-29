@@ -311,7 +311,7 @@ function todayBoard() {
       return tcell('k-hw', '', !!sub, false, nm(k), esc(t.title), v, `${s.name} 숙제 ${k} ${esc(t.title)}, ${v}`); }).join('');
     return `<tr class="${first ? 'grp' : ''}"><td class="ti num">${first ? s.time : `<span class="again">${s.time}</span>`}</td><th scope="row"><b>${s.name}</b><span>${s.grade}</span></th>${[test, mbs, hw].map(x => `<td class="lane"><div class="cs">${x}</div></td>`).join('')}</tr>`;
   }).join('');
-  const left = c.t[1] - c.t[0] + c.m[1] - c.m[0], head = (k, t, [a, b]) => `<th scope="col" class="lane ${k}"><span class="hd"><i></i>${t}<b class="num">${a} / ${b}</b></span></th>`;
+  const left = c.t[1] - c.t[0] + c.m[1] - c.m[0], head = (k, t, [a, b]) => `<th scope="col" class="lane ${k}"><span class="hd">${t}<b class="num">${a} / ${b}</b></span></th>`;
   return top(title, `오늘 ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`)
     + (now.length ? `<div><table class="tdy"><thead><tr><th scope="col">시간</th><th scope="col">학생</th>${head('k-test', 'Test', c.t)}${head('k-mbest', 'Mbest', c.m)}${head('k-hw', '숙제', c.h)}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
 }
