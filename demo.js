@@ -133,7 +133,7 @@ const T = (() => { const d = new Date(); d.setHours(12, 0, 0, 0); while (d.getDa
 const wd = T.getDay() - 1, dl = d => `${d.getMonth() + 1}월 ${d.getDate()}일`, title = `${dl(T)} ${DOW[T.getDay()]}요일`;
 const here = ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd)).sort(([a], [b]) => a.time.localeCompare(b.time));
 const blank = s => ({ abs: false, tot: '30', wr: '', t: false, m: s.mb.map(() => ({ lec: [], k: {} })) });
-const B = { sub: { wtest: 0, mbest: 0 }, r: {}, at: null, d: null, by: 0, cls: here[0][0].cls, day: wd, who: 4, fresh: false };
+const B = { sub: { wtest: 0, mbest: 0 }, r: {}, at: null, d: null, by: 0, cls: here[0][0].cls, day: wd, who: 4, week: 0, fresh: false };
 here.slice(0, 2).forEach(([s, i], q) => { const r = blank(s); r.t = !!s.test; r.wr = q ? '0' : '2'; if (!q && s.mb.length && s.mb[0][4].includes(wd)) r.m[0].lec = [s.mb[0][2] + 1]; B.r[i] = r; });
 const rec = i => B.r[i] || blank(ST[i]);
 const meta = s => `${s.grade}, ${s.cls}`;
@@ -141,7 +141,9 @@ const hl = (on, abs) => `class="mk" data-s="${abs ? 'abs' : on ? 'on' : ''}"`;
 const pg = (p, l, r = '') => `<div class="pg" style="--p:${p}"><span class="grow">${l}</span><span class="num">${r}</span></div>`;
 const seg = (tab, names) => `<div class="tseg" role="group" aria-label="하위 메뉴">${names.map((n, i) => `<button data-a="bd-sub" data-v="${tab}" data-i="${i}" aria-pressed="${B.sub[tab] === i}">${n}</button>`).join('')}</div>`;
 const later = (label, cls = 'b') => `<button class="${cls}" data-a="bd-later">${label}</button>`;
-const top = (h, p, extra = '') => `<div class="band"><h1>${h}</h1><p role="status">${p}</p>${extra}</div><p class="exnote">예시 화면이에요. 눌러 볼 수 있지만 지어낸 학생이고, 새로고침하면 기록이 처음으로 돌아가요.</p>`;
+const EX = '<p class="exnote">예시 화면이에요. 눌러 볼 수 있지만 지어낸 학생이고, 새로고침하면 기록이 처음으로 돌아가요.</p>';
+const CHEV = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const top = (h, p, extra = '') => `<div class="band"><h1>${h}</h1><p role="status">${p}</p>${extra}</div>${EX}`;
 
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0] };
@@ -194,16 +196,20 @@ function mbestBoard() {
     return top('진도 기록', '학생을 고르면 과목별 기록이 나와요.', tabs) + `<div class="pane"><div class="plist" role="group" aria-label="학생 고르기">${own.map(([s, i]) => `<button data-a="bd-who" data-v="${i}" aria-pressed="${B.who === i}">${s.name} <span class="sm">${s.grade}</span></button>`).join('')}</div>
       <div class="pbody"><div class="tbar"><h2 class="ph2">${w.name}</h2><span class="push"></span>${later('PDF 다운로드')}</div>${w.mb.map(m => { const ds = []; for (let d = addDays(T, -1); ds.length < 4; d = addDays(d, -1)) if (m[4].includes(d.getDay() - 1)) ds.push(d);
         return `<section class="hist"><div class="lrow"><b>${m[0]}</b><b>${m[1]}</b>${pg(pct(m[2], m[3]), `<span class="num">${m[2]} / ${m[3]}강</span>`, pct(m[2], m[3]))}</div><table class="t"><thead><tr><th scope="col">날짜</th><th scope="col">진도</th><th scope="col">암기</th><th scope="col">문제</th></tr></thead><tbody>${ds.map((d, q) => `<tr><th scope="row">${dl(d)} (${DOW[d.getDay()]})</th><td><b class="num">${m[2] - q}강</b></td><td>${m[5].includes('암기') ? (q === 2 ? 'X' : 'O') : '없음'}</td><td>${m[5].includes('문제') ? (q === 1 ? 'X' : 'O') : '없음'}</td></tr>`).join('')}</tbody></table></section>`; }).join('')}</div></div>`; }
-  let left = 0; const week = [0, 1, 2, 3, 4].map(d => addDays(T, d - wd));
+  let left = 0; const wk = B.week, week = [0, 1, 2, 3, 4].map(d => addDays(T, d - wd + wk * 7));
+  const past = (m, d) => m[2] + wk * m[4].length - m[4].filter(k => k > d).length + m[4].filter(k => k >= wd).length; // 그날까지 들은 강의
   const rows = own.map(([s, i]) => { const x = rec(i);
     return `<tr><th scope="row"><b class="sname">${s.name}</b><div class="mut sm">${s.grade}</div></th>${week.map((_, d) => `<td><div class="stack">${s.mb.map((m, j) => {
       if (!m[4].includes(d)) return ''; const l = x.m[j].lec;
-      if (d < wd) return `<div ${hl(true)}><b>${m[0]}</b><span class="num">${m[2] - m[4].filter(k => k > d && k < wd).length}강</span></div>`;
-      if (d > wd) return `<div class="plan"><b>${m[0]}</b> <span class="mut sm">${m[1]}</span></div>`;
+      if (wk < 0 || (!wk && d < wd)) return past(m, d) > 0 ? `<div ${hl(true)}><b>${m[0]}</b><span class="num">${past(m, d)}강</span></div>` : '';
+      if (wk > 0 || d > wd) return `<div class="plan"><b>${m[0]}</b> <span class="mut sm">${m[1]}</span></div>`;
       const v = x.abs ? '결석' : l.length ? l.join(', ') + '강' : '기록하기'; if (!x.abs && !l.length) left++;
       return `<button ${hl(l.length, x.abs)} data-a="bd-open" data-id="${i}" data-v="m${j}" aria-label="${s.name} ${m[0]}, ${v}"><b>${m[0]}</b><span class="grow">${m[1]}</span><span class="num">${v}</span></button>`; }).join('')}</div></td>`).join('')}</tr>`; }).join('');
-  return top(`${dl(week[0])} ~ ${dl(week[4])}`, left ? `오늘 기록할 진도가 <b>${left}개</b> 남았어요.` : '오늘 진도를 모두 기록했어요.', tabs)
-    + `<div class="tscroll"><table class="t" style="min-width:1000px"><thead><tr><th scope="col" style="width:11%">학생</th>${week.map((d, q) => `<th scope="col" style="width:${q === wd ? 30 : 14.7}%">${q === wd ? `<b class="now">${d.getDate()}일 (${DOW[d.getDay()]}) 오늘</b>` : `${d.getDate()}일 (${DOW[d.getDay()]})`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  const isNow = q => !wk && q === wd, th = week[3], name = `${th.getMonth() + 1}월 ${Math.ceil(th.getDate() / 7)}주차`; // 목요일이 든 달로 몇 주차인지 세요
+  const go = (v, t, c) => `<button class="wkb" data-a="bd-week" data-v="${v}" aria-label="${t}">${c}</button>`;
+  return `<div class="band"><div class="wknav">${go(-1, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1 aria-live="polite">${name}</h1>${go(1, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
+      <p role="status">${dl(week[0])} ~ ${dl(week[4])}${wk ? '' : left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${wk ? '<button class="b wknow" data-a="bd-week" data-v="0">이번 주로</button>' : ''}${tabs}</div>${EX}
+    <div class="tscroll"><table class="t" style="min-width:1000px"><thead><tr><th scope="col" style="width:11%">학생</th>${week.map((d, q) => `<th scope="col" style="width:${wk ? 17.8 : q === wd ? 30 : 14.7}%">${isNow(q) ? `<b class="now">${d.getDate()}일 (${DOW[d.getDay()]}) 오늘</b>` : `${d.getDate()}일 (${DOW[d.getDay()]})`}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 function dialog(tab) {
@@ -235,6 +241,7 @@ export function act(a, ds, tab, { render, toast }) {
   const bad = x => +(x.wr || 0) > +(x.tot || 0);
   if (a === 'bd-later') return toast('예시 화면이라 이 버튼은 아직 움직이지 않아요');
   if (a === 'bd-sub') B.sub[ds.v] = +ds.i;
+  if (a === 'bd-week') B.week = +ds.v ? B.week + +ds.v : 0;
   if (a === 'bd-by') B.by = +ds.v;
   if (a === 'bd-cls') B.cls = ds.v;
   if (a === 'bd-day') B.day = +ds.v;
