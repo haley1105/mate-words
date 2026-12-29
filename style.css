@@ -607,7 +607,7 @@ body:has(.m-card){background:var(--sel)}
 .swrap.swrap :is(.push,.lb,.field-label,.count-dot,.chip,.seg,.pickb,.b,.opt,.tile,.tok,.small-btn,.linkbtn,.sgroup h2,.setrow b,.donerow b,.nv[aria-current]){font-weight:500}
 .swrap.swrap :is(.pg .num,.word .ko){font-weight:400}.swrap.swrap .donerow b.num{font-weight:500}.swrap.swrap .setrow b.num{font-weight:700}
 /* 복습 노랑: 화면에서 또렷하게 */
-.swrap .review{background:#fde48a}body:has(.m-card){background:#fdeeb0}.m-card .flash::before{background:#f6dc7c}.m-card .pg.step{--f:#f0cf52}
+.swrap .review{background:#fdf3c6}body:has(.m-card){background:#fdeeb0}.m-card .flash::before{background:#f6dc7c}.m-card .pg.step{--f:#f0cf52}
 /* 세트 목록: 버튼을 낮고 좁게. 휴대폰은 누르기 쉽게 조금 더 높게 */
 .tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:34px;height:34px;padding:0 11px;font-size:14px;border-radius:8px}
 @media (max-width:760px){.tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:38px;height:38px;padding:0 10px}}
@@ -699,3 +699,6 @@ body:has(.m-card){background:var(--sel)}
 /* 기록 창 버튼: 모서리는 똑같이 둥글게, 적는 칸과 같은 높이. 고르면 색 + 진한 테두리 */
 .dlg .mk.mini{min-height:36px;padding:0 10px;font-size:14px}.dlg .mk.mini[data-s=on]{border-color:var(--edge)}.dlg .mk.mini[data-s=abs]{border-color:var(--bad);background:#ffe4e0}.dlg .lin,.dlg .memo{height:36px;min-height:36px;border-radius:8px}
 @media (max-width:760px){.dlg .mk.mini,.dlg .lin,.dlg .memo{height:40px;min-height:40px}.dlg .lin{flex-basis:80px}}
+
+/* 글자를 쓰는 문제: 자판 위 자리를 고르게(--tg는 app.js의 spreadTyping) */
+@media (pointer:coarse){.typing .qcard{gap:var(--tg,24px);padding-top:var(--tg,24px)}}

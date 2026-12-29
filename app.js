@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229132923';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229132923';
-import { readOld, planImport } from './roster.js?v=20261229132923';
+import { createStore, teacherEmail } from './store.js?v=20261229133040';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229133040';
+import { readOld, planImport } from './roster.js?v=20261229133040';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -305,6 +305,23 @@ function fitPaperPreview() {
   pv.style.setProperty('--pz', z.toFixed(4));
 }
 window.addEventListener('resize', fitPaperPreview);
+// 글자를 쓰는 문제: 자판 위에 남는 자리를 셋으로 고르게 나눠요(막대와 단어, 단어와 답 칸, 답 칸과 자판 사이)
+// 자판 높이를 알 수 없는 곳(다른 화면 안에 열린 데모)에서는 보통 자판 높이로 어림해요. 정답이 나와도 자리는 그대로예요.
+let keyTop = null, fullH = 0, fullW = 0;
+function spreadTyping() {
+  const box = $app().querySelector('.typing .qcard'), inp = box && box.querySelector('#ans'); if (!box || !inp || !matchMedia('(pointer:coarse)').matches) return;
+  const h = window.visualViewport ? window.visualViewport.height * window.visualViewport.scale : innerHeight;
+  if (fullW !== innerWidth) { fullW = innerWidth; fullH = 0; keyTop = null; }
+  fullH = Math.max(fullH, h, innerHeight);
+  if (fullH - h > 120) keyTop = h;
+  const tall = Math.max(screen.height, screen.width), up = innerHeight > innerWidth;
+  const low = keyTop || (up ? (fullH > tall * .7 ? fullH - tall * .39 : fullH) : 0);
+  const word = box.firstElementChild, form = inp.closest('form');
+  const used = word.offsetHeight + inp.getBoundingClientRect().bottom - form.getBoundingClientRect().top;
+  const gap = Math.max(8, Math.min(76, (low - (box.getBoundingClientRect().top + scrollY) - used) / 3));
+  $app().style.setProperty('--tg', Math.round(gap) + 'px');
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', spreadTyping);
 // 휴대폰 자판이 올라와도 문제 단어가 늘 자판 위에 보이게: 단어가 가려지면 그만큼만 옮겨요
 function keepWord() {
   const inp = document.activeElement, box = inp && inp.id === 'ans' && inp.closest('.qcard'), vv = window.visualViewport; if (!box || !vv) return;
@@ -316,6 +333,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', keep
 document.addEventListener('focusin', () => setTimeout(keepWord, 350));
 function afterRender() {
   fitPaperPreview();
+  spreadTyping();
   const f = $app().querySelector('[data-autofocus]');
   if (f) f.focus({ preventScroll: true });
   const st = S.study;
@@ -2536,7 +2554,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229132923'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229133040'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
