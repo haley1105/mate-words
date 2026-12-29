@@ -315,7 +315,7 @@ table.t{width:100%;border-collapse:collapse}
 /* 굵은 글자의 폭을 미리 잡아 두어, 골라도 옆 탭이 움직이지 않아요 */
 .tw{display:inline-grid;justify-items:center}.tw::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:700}
 /* 기록한 칸·막대·일정은 탭 색에 맞춰요 */
-.tab-wtest,.k-test{--mark:#cddafb}.tab-words{--mark:#dcf0bd}.tab-mbest,.k-mbest{--mark:#ffdc94}.tab-people{--mark:#ddd1f8}
+.tab-wtest,.k-test{--mark:#cddafb}.tab-words{--mark:#dcf0bd}.tab-mbest,.k-mbest{--mark:#ffe2b8}.tab-people{--mark:#ddd1f8}
 .tab[aria-current]::before,.tab[aria-current]::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
 .tab[aria-current]::before{left:-14px;background:radial-gradient(circle at 0 0,transparent 13.5px,var(--c) 14px)}
 .tab[aria-current]::after{right:-14px;background:radial-gradient(circle at 100% 0,transparent 13.5px,var(--c) 14px)}
