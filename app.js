@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229151956';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229151956';
-import { readOld, planImport } from './roster.js?v=20261229151956';
+import { createStore, teacherEmail } from './store.js?v=20261229152120';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261229152120';
+import { readOld, planImport } from './roster.js?v=20261229152120';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -786,7 +786,6 @@ function editorView() {
     </div>
     <label><span id="words-label">${sen ? '문장 (한 줄에 하나: 영어 문장 다음에 해석)' : '단어 (한 줄에 하나: 영어 단어 다음에 뜻)'}</span>
       <textarea class="textarea" name="words" id="words-text" placeholder="${sen ? 'I go to school every day.\t나는 매일 학교에 간다.&#10;She is taller than me. 그녀는 나보다 키가 크다.' : 'accident\t사고&#10;revolve 회전하다, 공전하다&#10;sold out - 품절의'}" data-autofocus>${esc(text)}</textarea>
-      <span class="help" id="words-help">엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요.${set ? '' : ' 칸이 하나뿐인 줄(예: 24년 고1 6월 모의고사 01)을 사이사이에 넣으면 그 이름으로 세트를 여러 개 한 번에 만들어요.'} 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 묶음은 자동으로 나뉘고, 아래에서 바꿀 수 있어요.' : ''}</span>
     </label>
     <div id="words-preview" class="help">${previewText(text)}</div>
     <div id="group-edit">${groupEdit(text, sen)}</div>
@@ -2484,7 +2483,6 @@ async function onChange(name, el) {
     if (!editing) document.getElementById('editor-title').textContent = sen ? '새 문장 세트 추가' : '새 단어 세트 추가';
     document.getElementById('words-label').textContent = sen ? '문장 (한 줄에 하나: 영어 문장 다음에 해석)' : '단어 (한 줄에 하나: 영어 단어 다음에 뜻)';
     document.getElementById('words-text').placeholder = sen ? 'I go to school every day.\t나는 매일 학교에 간다.\nShe is taller than me. 그녀는 나보다 키가 크다.' : 'accident\t사고\nrevolve 회전하다, 공전하다\nsold out - 품절의';
-    document.getElementById('words-help').textContent = `엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요. 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 묶음은 자동으로 나뉘고, 아래에서 바꿀 수 있어요.' : ''}`;
     drawPreview(document.getElementById('words-text').value);
     return;
   }
@@ -2555,7 +2553,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229151956'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229152120'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
