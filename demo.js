@@ -392,15 +392,15 @@ function mChip(s, i, u, d) {
 }
 const stName = (s, i) => `<button class="g nmb" data-a="bd-st" data-v="${i}" title="누르면 진도 수정 창이 열려요">${s.name}</button>`;
 function mbestBoard() { const tabs = seg('mbest', ['진도', '과목 설정', '수업', '기록']); return [mProg, mPlan, mTimes, mHist][B.sub.mbest](tabs); }
-// 1. 진도: 일주일을 학년별로. 빈 칸을 누르면 그날 안 오는 학생도 기록할 수 있어요
+// 1. 진도: 일주일을 학년 순서로. 빈 칸을 누르면 그날 안 오는 학생도 기록할 수 있어요
 function mProg(tabs) {
   const days = mDays(), wk = days.includes(NOW), th = pd(days[3]), name = `${th.getMonth() + 1}월 ${Math.ceil(th.getDate() / 7)}주차`; // 목요일이 든 달로 몇 주차인지 세요
   const left = ST.reduce((n, s) => n + mOn(s, NOW).filter(u => !wrote(mAt(u, NOW)) && !(mAt(u, NOW) || {}).abs).length, 0);
   const go = (v, t, c) => `<button class="wkb" data-a="bd-week" data-v="${v}" aria-label="${t}">${c}</button>`;
-  const own = ST.map((s, i) => [s, i]).filter(([s]) => (!B.grade || s.grade === B.grade) && (s.sb.some(u => !u.done) || days.some(q => mOn(s, q).length))).sort(([a], [b]) => a.name.localeCompare(b.name, 'ko'));
+  const own = ST.map((s, i) => [s, i]).filter(([s]) => (!B.grade || s.grade === B.grade) && (s.sb.some(u => !u.done) || days.some(q => mOn(s, q).length))).sort(([a], [b]) => gRank(a.grade) - gRank(b.grade) || a.name.localeCompare(b.name, 'ko'));
   const cell = (s, i, q) => { const L = mOn(s, q); return L.length ? `<td data-l="${pd(q).getDate()}일 (${DOW[dow(q) + 1]})" ${q === NOW ? 'data-now' : ''}><div class="stack">${L.map(u => mChip(s, i, u, q)).join('')}</div></td>` : offName(q) ? '<td></td>' : `<td class="adde"><button data-a="bd-open" data-id="${i}" data-v="m" data-d="${q}" aria-label="${s.name} ${short(q)} 기록 넣기">+</button></td>`; };
-  const body = own.length ? `<div class="tscroll"><table class="t fit dts mwk"><thead><tr><th scope="col" style="width:11%">학생</th>${days.map(q => `<th scope="col" style="width:17.8%">${pd(q).getDate()}일 (${DOW[dow(q) + 1]})${q === NOW ? ' <b class="now">오늘</b>' : ''}${offName(q) ? `<div class="sm badt">${esc(offName(q))}</div>` : ''}</th>`).join('')}</tr></thead>
-      ${grades().map(g => [g, own.filter(([s]) => s.grade === g)]).filter(x => x[1].length).map(([g, L]) => `<tbody><tr class="gr"><th colspan="6" scope="rowgroup">${esc(g)} <span class="mut sm">${L.length}명</span></th></tr>${L.map(([s, i]) => `<tr><th scope="row">${stName(s, i)}</th>${days.map(q => cell(s, i, q)).join('')}</tr>`).join('')}</tbody>`).join('')}</table></div>` : '<div class="empty">Mbest를 하는 학생이 없어요.</div>';
+  const body = own.length ? `<div class="tscroll"><table class="t fit dts mwk"><thead><tr><th scope="col" style="width:11%">학생</th>${days.map(q => `<th scope="col" style="width:17.8%">${pd(q).getDate()}일 (${DOW[dow(q) + 1]})${q === NOW ? ' <b class="now">오늘</b>' : ''}${offName(q) ? `<div class="sm badt">${esc(offName(q))}</div>` : ''}</th>`).join('')}</tr></thead><tbody>
+      ${own.map(([s, i]) => `<tr><th scope="row">${stName(s, i)}${B.grade ? '' : `<div class="mut sm">${s.grade}</div>`}</th>${days.map(q => cell(s, i, q)).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="empty">Mbest를 하는 학생이 없어요.</div>';
   return `<div class="band"><div class="wknav">${go(-7, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, !wk)}</h1>${go(7, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
       <p role="status">${home(`${dl(pd(days[0]))} ~ ${dl(pd(days[4]))}`, !wk, 1)}${left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
     <div class="tbar"><div class="optset" role="group" aria-label="학년">${['', ...grades()].map(g => `<button class="pickb" data-a="bd-grade" data-v="${g}" aria-pressed="${B.grade === g}">${g || '전체'}</button>`).join('')}</div></div>${body}`;
