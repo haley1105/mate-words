@@ -628,3 +628,7 @@ body:has(.m-card){background:var(--sel)}
 .geg{display:inline-flex;flex-wrap:wrap;padding:0 4px;border:1px solid var(--edge);border-radius:8px;background:var(--sel)}
 .geg button{min-height:30px;padding:0 3px;border:0;border-radius:5px;background:none;font:inherit;font-size:15px;font-weight:400;color:inherit;cursor:pointer}.geg button:disabled{cursor:default;opacity:1;color:inherit}
 @media (hover:hover){.geg button:not(:disabled):hover{box-shadow:inset 2px 0 0 #4d7a1c}}@media (pointer:coarse){.geg button{min-height:40px}}
+
+/* 세트 목록 두 단 */
+.units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}
+@media (max-width:1023px){.units2{grid-template-columns:minmax(0,1fr)}.units2 table+table thead{visibility:collapse}}
