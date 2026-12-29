@@ -22,6 +22,7 @@
 - **WORDS**: 단어장(세트·시험 결과·틀린 단어). 시험 결과(`classPanel`)는 학생별(진도·최근 시험·틀린 단어 한 줄, 이름을 누르면 아래에 자세히 `resOne`)·세트 진도·시험별로 나누고, 학생 추가·세트 배정은 "반 설정"에 있어요. 틀린 단어(`wrongView`)는 선생님이 낸 시험의 답을 모아 학생마다 틀린 단어를 보여 주고, 학생마다 자기 단어로 시험(`tests`에 `wrong:true`, `studentIds:[학생]`)을 내요. 혼자 공부하다 모른 단어(암기 "몰라요", 연습에서 틀림)는 `progress`의 `miss`에 세어 두고(`missOf`), "모을 단어"(모두·틀린 단어(시험)·모른 단어(공부))로 골라 시험을 내요. 지금은 단어만 다시 내고 문장은 뺐어요(Haley). 원래 MATE WORDS 기능.
 - 단어 시험 화면(`quizView`) 아래쪽: "세트마다 시험 내기"(`createEachTests`, 고른 세트마다 시험 하나씩 고른 반에 냄)와 맨 아래 "만든 시험"(`madeTests`, 그 책으로 낸 시험 모음, 세트 순서대로. 이름을 누르면 결과).
 - 종이 시험지(`makePaper`→`paperPages`, 모양은 `PAPER_CSS`): Haley가 고른 시안 1(학원 홈페이지 "Mate." 로고, 반·이름·날짜·점수 칸, 표). 동그라미 없음, 영어 단어 가운데. 기본은 단어 2단(한 쪽 50개, `WORD_ROWS`)·문장 1단. 3·4단은 단어 아래에 답 칸. 시안 화면: https://claude.ai/artifact/DC1RYaHySzjRUs44do8J6D
+- 문장 순서 배열(`order.js`): 문장을 문법 단위 묶음(보통 3~7낱말)으로 나누고 묶음 안에서만 섞어요. 묶음 끝 쉼표는 괄호 밖에. 문법 이름(`grammarOf`, 또렷한 규칙만, 최대 3개)은 답을 확인한 뒤와 답지에만 보여요. 문제지에는 자리만 두고 숨겨서 답지와 쪽이 같게 해요. 선생님은 세트 수정 아래 "배열 묶음"(`groupEdit`)에서 낱말을 눌러 고치고, 고친 것만 `gs`(묶음마다 낱말 수)로 저장돼요(글 상자에는 괄호로). 시험에는 `orderPart`로 함께 넣어요.
 - **관리**: 학생(학년·반·등원 시간·쓰는 메뉴 스위치), 반(선생님·요일·기본 등원 시간), 방학·일정(월 달력, `peopleHolidays`. 날짜 칸을 누르면 열리는 "일정 추가" 창 `calForm`에 모아 둠).
 - **예전 진도표에서 가져오기**(관리 → 학생): mate-test-records의 TEST·MBEST 학생을 이름으로 합쳐 명단에 넣어요. 예전 Firebase는 **읽기만** 해요(`store.old`). 맞춰 보는 계산은 `roster.js`, 화면·저장은 `app.js`의 `importView`/`importSave`.
   - 가져온 학생은 `links: {test:[id], mbest:[id]}`로 예전 문서와 이어져서 다시 눌러도 두 번 들어가지 않아요.
@@ -33,7 +34,7 @@
 - Haley가 만든 디자인 시안(캔버스): https://claude.ai/artifact/RPUfrYgdJAzA5uVQb4Nmnm (선생님 화면 6개 + 학생 휴대폰 화면 5개)
 
 ## 코드
-- 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작) → `store.js`(데모 localStorage / Firebase) → `config.js`.
+- 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작, 문장 묶음은 `order.js`) → `store.js`(데모 localStorage / Firebase) → `config.js`.
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
 - 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.
 - 사이트 제목: MATE + 노란 점(Haley가 고른 시안 1번). `app.js`의 `LOGO`(SVG) 하나를 로그인·선생님·학생 화면이 같이 써요. 브라우저 탭 그림은 `index.html`의 `rel="icon"`.

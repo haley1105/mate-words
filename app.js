@@ -1,6 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261229124036';
-import { readOld, planImport } from './roster.js?v=20261229124036';
+import { createStore, teacherEmail } from './store.js?v=20261229124814';
+import { groupsOf, readGroups, writeGroups, grammarOf } from './order.js?v=20261229124814';
+import { readOld, planImport } from './roster.js?v=20261229124814';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -236,85 +237,19 @@ const pool = set => scopeFilter(set, rangeWords(set), S.opt.scope);
 
 function normKo(s) { return String(s).replace(/\(.*?\)|\[.*?\]/g, '').replace(/[\s~.·…]/g, '').toLowerCase(); }
 function normEn(s) { return String(s).toLowerCase().replace(/[’‘]/g, "'").replace(/[“”"]/g, '').replace(/[.,!?;:]/g, '').replace(/\s+/g, ' ').trim(); }
-// 순서 배열용 덩어리 (마지막 마침표·물음표는 떼서 힌트가 되지 않게)
-function tokensOf(w) {
-  const t = (w.chunks && w.chunks.length ? [...w.chunks] : String(w.en).trim().split(/\s+/));
-  if (t.length) t[t.length - 1] = t[t.length - 1].replace(/[.!?]+$/, '');
-  return t.filter(Boolean);
-}
-// 문장을 의미 단위 묶음(보통 3~8개)으로 나눠요.
-// 접속사·의문사·관계사는 뒤 절과 한 묶음이 되도록 그 앞에서 끊고, 관사·전치사·조동사 바로 뒤에서는 끊지 않아요.
-const CLAUSE_WORDS = new Set(['because', 'when', 'whenever', 'if', 'while', 'although', 'though', 'since', 'after', 'before', 'until', 'unless', 'once', 'whether', 'that', 'which', 'who', 'whom', 'whose', 'where', 'wherever', 'what', 'whatever', 'how', 'why', 'and', 'but', 'so', 'or', 'yet', 'than', 'as', 'however', 'therefore']);
-const PREP_WORDS = new Set(['to', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'about', 'into', 'onto', 'during', 'without', 'through', 'under', 'over', 'between', 'among', 'around', 'across', 'behind', 'near', 'like', 'of', 'against', 'toward', 'towards', 'within', 'despite', 'instead']);
-const NO_BREAK_AFTER = new Set(['a', 'an', 'the', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'this', 'that', 'these', 'those', 'some', 'any', 'no', 'every', 'each', 'very', 'so', 'too', 'more', 'most', 'not', 'never', 'will', 'would', 'can', 'could', 'shall', 'should', 'may', 'might', 'must', 'do', 'does', 'did', 'have', 'has', 'had', 'be', 'is', 'am', 'are', 'was', 'were', 'been', 'being', "don't", "doesn't", "didn't", "can't", "won't", "isn't", "aren't", "wasn't", "weren't", 'there', 'one', 'two', 'three', 'many', 'much', 'few', 'little', 'such', 'and', 'or', 'but', 'than', 'as', 'if', 'because', 'when', 'which', 'who', 'whom', 'whose', 'where', 'what', 'how', 'why', 'whether', 'while', 'although', 'though', 'since', 'until', 'unless', ...PREP_WORDS]);
-const FIXED_PAIRS = new Set(['next to', 'as soon', 'soon as', 'as well', 'well as', 'in front', 'front of', 'because of', 'according to', 'instead of', 'such as', 'so that', 'even though', 'even if', 'as if', 'as though', 'rather than', 'out of', 'in order', 'order to', 'each other', 'at least', 'a lot', 'lot of', 'kind of', 'sort of', 'thanks to', 'due to', 'up to', 'used to', 'able to', 'going to', 'have to', 'has to', 'had to', 'want to', 'wants to', 'wanted to', 'need to', 'needs to', 'needed to', 'try to', 'tried to', 'decided to', 'hope to', 'plan to', 'like to', 'likes to', 'would like', 'ought to', 'look forward', 'forward to', 'more than', 'less than', 'as many', 'as much', 'no longer', 'any longer', 'not only', 'only but', 'but also', 'both and', 'either or', 'neither nor', 'how many', 'how much', 'how long', 'how often', 'how far', 'how quickly', 'how fast', 'how old', 'what kind', 'which one']);
-const BE_AUX = new Set(['is', 'am', 'are', 'was', 'were', 'will', 'would', 'can', 'could', 'should', 'must', 'may', 'might', 'has', 'have', 'had', 'does', 'did', 'makes', 'made', 'seems', 'seemed', 'became', 'becomes']);
-function segmentTokens(t) {
-  const n = t.length;
-  if (n <= 7) return [t];
-  const low = i => String(t[i]).toLowerCase().replace(/[^a-z']/g, '');
-  // 단순 나열(A, B, C and D)은 한 묶음으로 두고 그 안에서는 끊지 않아요
-  const inList = new Array(n + 1).fill(false);
-  const plain = i => i < n && !/[,;:.!?]$/.test(String(t[i])) && !['and', 'or', 'i', 'you', 'he', 'she', 'it', 'we', 'they'].includes(low(i)) && !CLAUSE_WORDS.has(low(i));
-  for (let i = 0; i < n; i++) {
-    if (i > 0 && !/[,;:]$/.test(String(t[i - 1])) && inList[i]) continue;
-    let k = i, items = 0, commas = 0;
-    // 쉼표로 끝나는 항목들 (각 1~3단어)
-    while (k < n) {
-      let m = k; while (m < n && m - k < 3 && plain(m)) m++;
-      if (m < n && m - k < 3 && /,$/.test(String(t[m])) && !['and', 'or', 'i', 'you', 'he', 'she', 'it', 'we', 'they'].includes(low(m)) && !CLAUSE_WORDS.has(low(m).replace(/,$/, ''))) { items++; commas++; k = m + 1; } else break;
-    }
-    if (!commas) continue;
-    // 마지막 쉼표 없는 항목 (sour, salty and savory) 또는 바로 and/or (salty, and savory)
-    let m = k; while (m < n && m - k < 3 && plain(m)) m++;
-    if (m > k) items++;
-    if (m < n && ['and', 'or'].includes(low(m)) && m + 1 < n) {
-      let e = m + 1; while (e < n && e - m - 1 < 2 && plain(e) && !(e > m + 1 && (CLAUSE_WORDS.has(low(e)) || PREP_WORDS.has(low(e))))) e++;
-      if (e < n && e - m - 1 < 2 && /[,.;:!?]$/.test(String(t[e])) && !(e > m + 1 && (CLAUSE_WORDS.has(low(e)) || PREP_WORDS.has(low(e))))) e++;
-      if (e === m + 1) continue;
-      items++;
-      if (items >= 3) { for (let j = i + 1; j < e; j++) inList[j] = true; i = e - 1; }
-    }
-  }
-  // j 앞에서 끊을 때의 점수 (높을수록 자연스러운 끊김, -Infinity는 금지)
-  const score = j => {
-    const prev = low(j - 1), cur = low(j), next = j + 1 < n ? low(j + 1) : '';
-    if (inList[j]) return -Infinity;
-    if (/[,;:]$/.test(String(t[j - 1]))) return 7;
-    if (FIXED_PAIRS.has(prev + ' ' + cur)) return -Infinity;
-    if (['i', 'you', 'he', 'she', 'it', 'we', 'they'].includes(prev) && !CLAUSE_WORDS.has(cur) && !PREP_WORDS.has(cur)) return -Infinity; // 주어 대명사 + 동사는 함께
-    if (BE_AUX.has(cur) && ['most', 'more', 'much', 'too', 'very'].includes(prev)) return 2;
-    if (NO_BREAK_AFTER.has(prev) && !/[,;:]$/.test(String(t[j - 1]))) return -Infinity;
-    if (CLAUSE_WORDS.has(cur)) {
-      if ((cur === 'and' || cur === 'or') && !CLAUSE_WORDS.has(next) && !['i', 'you', 'he', 'she', 'it', 'we', 'they', 'there', 'the', 'a', 'an', 'my', 'his', 'her', 'their', 'our', 'your'].includes(next)) return 1.5;
-      if (cur === 'that' && ['so', 'such'].includes(low(j - 2))) return 2;
-      return 6;
-    }
-    if (PREP_WORDS.has(cur)) return CLAUSE_WORDS.has(next) ? 6 : cur === 'to' ? 1 : 2.5; // in which, to whom 처럼 전치사+관계사는 함께
-    if (BE_AUX.has(cur)) return 2; // 긴 주어 뒤 동사 앞
-    return 0;
-  };
-  const lenCost = L => (L < 2 ? 1e6 : L > 16 ? 1e6 : 0.35 * (L - 5.5) ** 2 + (L > 9 ? 8 : 0));
-  const best = Array(n + 1).fill(Infinity), from = Array(n + 1).fill(-1);
-  best[0] = 0;
-  for (let e = 1; e <= n; e++) for (let st = Math.max(0, e - 16); st <= e - 2; st++) {
-    if (best[st] === Infinity) continue;
-    const sc = st === 0 ? 0 : score(st);
-    if (sc === -Infinity) continue;
-    const c = best[st] + lenCost(e - st) - sc;
-    if (c < best[e]) { best[e] = c; from[e] = st; }
-  }
-  if (best[n] === Infinity) { const out = []; for (let i = 0; i < n; i += 6) out.push(t.slice(i, i + 6)); return out; }
-  const cuts = []; for (let e = n; e > 0; e = from[e]) cuts.unshift(from[e]);
-  return cuts.map((st, k) => t.slice(st, k + 1 < cuts.length ? cuts[k + 1] : n));
-}
-// 묶음은 순서대로 두고, 묶음 안에서만 섞어요
+// 묶음은 순서대로 두고, 묶음 안에서만 섞어요 (나누는 방법은 order.js)
 function scrambleGroups(w) {
-  const groups = segmentTokens(tokensOf(w));
   const mix = g => { if (g.length < 2) return [...g]; for (let k = 0; k < 12; k++) { const r = shuffle(g); if (r.join('\u0001') !== g.join('\u0001')) return r; } return [...g].reverse(); };
-  return groups.map(mix);
+  return groupsOf(w).map(g => mix(g.t));
 }
-const scrambleItem = w => { const g = scrambleGroups(w); return { tokens: g.flat(), groups: g.map(x => x.length) }; };
+const scrambleItem = w => { const gs = groupsOf(w), g = scrambleGroups(w); return { tokens: g.flat(), groups: g.map(x => x.length), puncts: gs.map(x => x.p) }; };
+const orderPart = w => ({ ...(w.chunks ? { chunks: w.chunks } : {}), ...(w.gs ? { gs: w.gs } : {}) }); // 시험에 같이 넣는 묶음 정보
+// 문장 세트에 적은 한 줄: 괄호(묶음)나 /(덩어리)를 읽어요
+function sentenceOf(w) {
+  const g = readGroups(w.en); if (g) return { ...g, ko: w.ko };
+  if (!w.en.includes('/')) return w;
+  const chunks = w.en.split('/').map(x => x.trim()).filter(Boolean); return { en: chunks.join(' '), ko: w.ko, chunks };
+}
 function meaningOk(input, ko) {
   const a = normKo(input); if (!a) return false;
   return normKo(ko) === a || String(ko).split(/[,;/]/).some(p => normKo(p) === a);
@@ -741,7 +676,7 @@ async function createEachTests() {
       for (const set of sets) {
         const src = { ...set, words: set.words.map(w => ({ ...w, sid: set.id })) }, picked = shuffle(src.words).slice(0, assignCount(src));
         const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
-        const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...(w.chunks ? { chunks: w.chunks } : {}), type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
+        const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
         // 앞 세트가 목록에서 위에 오도록 시간을 조금씩 다르게 적어요
         const doc = { title: `${sheetTitle(book, [set]) || set.title} 테스트`, classIds: [...classIds], setIds: [set.id], kind: sen ? 'sentence' : 'word', dir: S.opt.dir, qtype: qt, items, createdAt: at - made, by: store.user.name };
         const id = await store.add('tests', doc); D.tests.push({ id, ...doc }); made++;
@@ -782,7 +717,7 @@ function editorView() {
   const set = S.editorSetId ? setOf(S.editorSetId) : null;
   const bookId = set ? set.bookId : (S.editorBookId || S.bookId);
   const draftKey = S.editorSetId || 'new';
-  const text = S.draft && S.draft.key === draftKey ? S.draft.text : set ? set.words.map(w => `${w.chunks ? w.chunks.join(' / ') : w.en}\t${w.ko}`).join('\n') : '';
+  const text = S.draft && S.draft.key === draftKey ? S.draft.text : set ? set.words.map(w => `${w.gs ? writeGroups(w) : w.chunks ? w.chunks.join(' / ') : w.en}\t${w.ko}`).join('\n') : '';
   const kind = set ? (set.type || 'word') : (S.editorType || 'word');
   const sen = kind === 'sentence';
   return `<div><button class="linkbtn" data-a="editor-cancel" style="font-size:14px">← 돌아가기</button></div>
@@ -804,12 +739,37 @@ function editorView() {
     </div>
     <label><span id="words-label">${sen ? '문장 (한 줄에 하나: 영어 문장 다음에 해석)' : '단어 (한 줄에 하나: 영어 단어 다음에 뜻)'}</span>
       <textarea class="textarea" name="words" id="words-text" placeholder="${sen ? 'I go to school every day.\t나는 매일 학교에 간다.&#10;She is taller than me. 그녀는 나보다 키가 크다.' : 'accident\t사고&#10;revolve 회전하다, 공전하다&#10;sold out - 품절의'}" data-autofocus>${esc(text)}</textarea>
-      <span class="help" id="words-help">엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요.${set ? '' : ' 칸이 하나뿐인 줄(예: 24년 고1 6월 모의고사 01)을 사이사이에 넣으면 그 이름으로 세트를 여러 개 한 번에 만들어요.'} 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 문제의 덩어리를 정하려면 I / go to / school 처럼 /로 나눠 주세요(안 나누면 띄어쓰기마다 나눠요).' : ''}</span>
+      <span class="help" id="words-help">엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요.${set ? '' : ' 칸이 하나뿐인 줄(예: 24년 고1 6월 모의고사 01)을 사이사이에 넣으면 그 이름으로 세트를 여러 개 한 번에 만들어요.'} 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 묶음은 자동으로 나뉘고, 아래에서 바꿀 수 있어요.' : ''}</span>
     </label>
     <div id="words-preview" class="help">${previewText(text)}</div>
+    <div id="group-edit">${groupEdit(text, sen)}</div>
     <div class="err">${esc(S.formErr)}</div>
     ${set ? `<div class="row"><button class="small-btn danger" type="button" data-a="set-del" data-id="${set.id}" style="height:50px;margin-left:auto">세트 삭제</button></div>` : ''}
   </form>`;
+}
+// 배열 묶음 고치기: 낱말을 누르면 그 앞에서 묶음이 나뉘거나 합쳐져요 (글 상자에는 괄호로 적혀요)
+function groupEdit(text, sen) {
+  if (!sen) return '';
+  const rows = String(text).split(/\r?\n/).map((l, i) => ({ i, w: l.trim() && parseWords(l)[0] })).filter(r => r.w && r.w.ko);
+  if (!rows.length) return '';
+  return `<div class="gedit"><div class="gehead"><b>배열 묶음</b><span class="help">낱말을 누르면 그 앞에서 묶음이 나뉘거나 합쳐져요.</span></div>${rows.map(r => {
+    const w = sentenceOf(r.w), gs = groupsOf(w); let k = 0;
+    return `<div class="gerow"><div class="gewords">${gs.map(g => `<span class="geg">${g.t.map((t, x) => { const at = k++; return `<button type="button" data-a="ge-cut" data-i="${r.i}" data-k="${at}" ${at ? `aria-label="${esc(t)} 앞에서 ${x ? '나누기' : '합치기'}"` : 'disabled'}>${esc(t)}</button>`; }).join('')}</span>${g.p ? `<i>${esc(g.p)}</i>` : ''}`).join('')}</div>
+      <div class="gemeta">${gramLine(w)}${w.gs ? `<button type="button" class="linkbtn" data-a="ge-auto" data-i="${r.i}">자동으로</button>` : ''}</div></div>`; }).join('')}</div>`;
+}
+function groupSave(i, k) { // k가 없으면 자동 묶음으로 되돌려요
+  const ta = document.getElementById('words-text'), lines = ta.value.split(/\r?\n/), r = parseWords(lines[i])[0], w = sentenceOf(r); let en;
+  if (k == null) en = w.chunks ? w.chunks.join(' / ') : w.en;
+  else { const cuts = new Set(); let n = 0; groupsOf(w).forEach(g => { cuts.add(n); n += g.t.length; });
+    if (cuts.has(k)) cuts.delete(k); else cuts.add(k);
+    const c = [...cuts].sort((a, b) => a - b); en = writeGroups({ ...w, gs: c.map((x, j) => (j + 1 < c.length ? c[j + 1] : n) - x) }); }
+  lines[i] = `${en}\t${r.ko}`; ta.value = lines.join('\n');
+  S.draft = { key: S.editorSetId || 'new', text: ta.value }; saveSnap(); drawPreview(ta.value);
+}
+function drawPreview(text) {
+  document.getElementById('words-preview').innerHTML = previewText(text);
+  const k = document.querySelector('#set-form [name=type]:checked, [name=type][form="set-form"]:checked');
+  document.getElementById('group-edit').innerHTML = groupEdit(text, k && k.value === 'sentence');
 }
 function previewText(text) {
   const lines = String(text).split(/\r?\n/).filter(l => l.trim()), heads = lines.filter(l => !l.includes('\t'));
@@ -912,9 +872,9 @@ function studyView() {
       <div class="q ${it.w.ko.length > 28 ? 'long' : ''}">${esc(it.w.ko)}</div>
       <div class="order-answer" aria-label="내가 만든 문장">${it.built.length ? it.built.map((ti, pos) => `<button class="tok on" data-a="tok-del" data-i="${pos}" ${chk ? 'disabled' : ''}>${esc(it.tokens[ti])}</button>`).join('') : '<span class="muted">아래 단어를 순서대로 눌러 문장을 만드세요</span>'}</div>
       <div class="order-pool">${(() => { const sizes = it.groups || [it.tokens.length]; let k = 0;
-        return sizes.map(sz => { const part = []; for (let x = 0; x < sz; x++, k++) { const ti = k; part.push(`<button class="tok" data-a="tok-add" data-i="${ti}" ${used.has(ti) || chk ? 'disabled' : ''}>${esc(it.tokens[ti])}</button>`); }
-          return `<span class="tok-group"><span class="paren">(</span>${part.join('<span class="slash">/</span>')}<span class="paren">)</span></span>`; }).join(''); })()}</div>
-      ${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(it.w.en)}`}</div><button class="primary" data-a="next" data-autofocus style="min-width:160px">다음</button>`
+        return sizes.map((sz, gi) => { const part = []; for (let x = 0; x < sz; x++, k++) { const ti = k; part.push(`<button class="tok" data-a="tok-add" data-i="${ti}" ${used.has(ti) || chk ? 'disabled' : ''}>${esc(it.tokens[ti])}</button>`); }
+          return `<span class="tok-group"><span class="paren">(</span>${part.join('<span class="slash">/</span>')}<span class="paren">)${it.puncts && it.puncts[gi] ? esc(it.puncts[gi]) : ''}</span></span>`; }).join(''); })()}</div>
+      ${chk ? `<div class="feedback ${chk.ok ? 'ok' : 'no'}">${chk.ok ? '정답!' : `정답: ${esc(it.w.en)}`}</div>${gramLine(it.w)}<button class="primary" data-a="next" data-autofocus style="min-width:160px">다음</button>`
         : `<div class="row" style="justify-content:center"><button class="small-btn" data-a="tok-reset" style="height:50px">다시</button>
           <button class="primary" data-a="order-check" style="min-width:160px" ${it.built.length === it.tokens.length ? '' : 'disabled'}>${st.mode === 'test' ? '다음' : '확인'}</button></div>`}
     </div></div>`;
@@ -951,11 +911,12 @@ function studyView() {
       : `<button class="primary" type="submit" style="min-width:160px">${isSub ? '다음' : '확인'}</button>`}
     </form></div></div>`;
 }
+const gramLine = w => { const g = grammarOf(w); return g.length ? `<div class="gram">${g.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''; };
 function resultView(st) {
   if (st.mode === 'test') {
     const ok = st.items.filter(x => x.ok).length, wrong = st.items.map((x, j) => ({ ...x, j })).filter(x => !x.ok);
     return `<div class="qcard"><div class="sub">맞은 문제</div><div class="result-score">${ok} / ${st.items.length}</div>
-      ${wrong.length ? `<div class="result-list">${wrong.map(x => `<div><span class="en">${esc(x.w.en)}</span><span style="flex:1">${esc(x.w.ko)}<br><span class="muted">내 답: ${esc(x.given || '(빈칸)')}</span></span>
+      ${wrong.length ? `<div class="result-list">${wrong.map(x => `<div><span class="en">${esc(x.w.en)}</span><span style="flex:1">${esc(x.w.ko)}${x.type === 'order' ? gramLine(x.w) : '<br>'}<span class="muted">내 답: ${esc(x.given || '(빈칸)')}</span></span>
         ${x.type === 'sub' && !st.testId ? `<button class="small-btn" data-a="override" data-i="${x.j}">맞게 처리</button>` : ''}</div>`).join('')}</div>` : '<div class="feedback ok">모두 맞혔어요!</div>'}
       <div class="help">${st.testId ? '결과가 선생님께 전송됐어요. ' : ''}틀린 단어는 내일 복습 목록에 들어가요.</div>
       <div class="row" style="justify-content:center">${st.testId ? `<button class="small-btn" data-a="take-test" data-id="${st.testId}" style="height:50px">다시 보기</button>` : '<button class="small-btn" data-a="study" data-v="test" style="height:50px">다시 풀기</button>'}<button class="primary" data-a="study-quit" data-autofocus>${st.testId ? '시험 목록으로' : '세트로 돌아가기'}</button></div></div>`;
@@ -1070,10 +1031,10 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
   const headN = (ans, pi) => `<header class="cont"><div class="hrow">${PAPER_BRAND}${title(ans, pi + 1)}</div></header>`;
   if (pp.sentence) {
     const per = pp.cols === 2 ? 6 : 13; // 답 한 줄에 손으로 쓸 수 있는 낱말 수
-    const cell = (i, ans) => { const w = pp.items[i], og = segmentTokens(tokensOf(w)), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
+    const cell = (i, ans) => { const w = pp.items[i], og = groupsOf(w), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
       const n = Math.max(1, Math.ceil(String(w.en).trim().split(/\s+/).length / per));
-      const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.join(' ')).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
-      return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map(g => `( ${g.map(esc).join(' / ')} )`).join(' ')}</div>
+      const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.t.join(' ') + g.p).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map((g, k) => `(&nbsp;${g.map(esc).join(' / ')}&nbsp;)${og.length === groups.length ? og[k].p : ''}`).join(' ')}${grammarOf(w).map(x => `<em${ans ? '' : ' class="off" aria-hidden="true"'}>${esc(x)}</em>`).join('')}</div>
         <div class="wls">${'<i></i>'.repeat(n)}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
     const pages = ans => sentenceLayout(pp, cell, head, headN, ans).map((pg, pi) => `<section class="sheet sen page${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headN(ans, pi)}
       <div class="cols c${pp.cols}">${pg.cols.map(c => `<div class="col" style="gap:${c.gap.toFixed(1)}px">${c.items.map(i => cell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
@@ -1107,7 +1068,7 @@ const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-displa
 .paper .cols{flex:1;min-height:0;display:grid;column-gap:8mm;align-items:start}.paper .cols.c1{grid-template-columns:minmax(0,1fr)}.paper .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .col{display:flex;flex-direction:column;min-width:0}
 .paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
 .paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
-.paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
+.paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .scr em{font-style:normal;font-size:8.5pt;font-weight:500;color:#1f3fae;margin-left:2mm;white-space:nowrap;line-height:1}.paper .scr em.off{visibility:hidden}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
 .paper .wls{position:relative}.paper .wls>i{display:block;height:9.5mm;box-sizing:border-box;border-bottom:.3mm solid #555}.paper .wls>span{position:absolute;left:1mm;right:0;top:1mm;font-size:11.5pt;line-height:9.5mm;color:#1f3fae}.paper .c2 .wls>span{font-size:10.5pt}.paper .sl{color:#c0392b;font-weight:400}
 .paper.pdf .sheet{margin:0;height:296mm}
 @media print{@page{size:A4;margin:0}.paper .sheet{margin:0;break-after:page}.paper .sheet:last-child{break-after:auto}}
@@ -1233,7 +1194,7 @@ async function createAssigned(fd) {
   const picked = shuffle(src.words).slice(0, assignCount(src));
   if (!picked.length) { S.formErr = '문제로 낼 단어가 없어요.'; return render(); }
   const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
-  const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...(w.chunks ? { chunks: w.chunks } : {}), type: types[i],
+  const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i],
     ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
   const doc = { title: String(fd.get('title')).trim(), classIds, setIds: [...new Set(picked.map(w => w.sid))], kind: sen ? 'sentence' : 'word',
     dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name };
@@ -1288,7 +1249,7 @@ function startAssigned(id) {
   const saved = loadPaused()[id];
   if (saved) { dropPaused(id); S.study = saved; S.screen = 'study'; window.scrollTo({ top: 0 }); toast('보던 곳부터 이어서 봐요'); return render(); }
   const st = { mode: 'test', setId: '__test', testId: t.id, title: t.title, sentence: t.kind === 'sentence', back: 'tests', i: 0, done: false, good: 0, bad: 0, dir: t.dir,
-    items: t.items.map(x => { const w = { en: x.en, ko: x.ko, sid: x.sid, ...(x.chunks ? { chunks: x.chunks } : {}) };
+    items: t.items.map(x => { const w = { en: x.en, ko: x.ko, sid: x.sid, ...orderPart(x) };
       return { w, type: x.type, options: x.options || null, ...(x.type === 'order' ? scrambleItem(w) : { tokens: null }), built: [] }; }) };
   S.study = st; S.screen = 'study'; window.scrollTo({ top: 0 }); render();
 }
@@ -1406,7 +1367,7 @@ async function createClassTest(fd) {
   const sen = src.type === 'sentence', qt = sen ? S.opt.sqtype : S.opt.qtype;
   const picked = shuffle(src.words).slice(0, assignCount(src));
   const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
-  const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...(w.chunks ? { chunks: w.chunks } : {}), type: types[i],
+  const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i],
     ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
   if (S.ct.target === 'pick' && !(S.ct.stu || []).length) { S.formErr = '테스트를 낼 학생을 한 명 이상 골라 주세요.'; return render(); }
   const doc = { title: String(fd.get('title')).trim() || src.title + ' 테스트', classIds: [S.ct.classId], ...(S.ct.target === 'pick' ? { studentIds: [...S.ct.stu] } : {}), setIds: [...S.ct.sel], kind: sen ? 'sentence' : 'word',
@@ -1431,7 +1392,7 @@ function wrongOf(uid, kind) {
     const t = byId.get(x.testId); if (!t || (t.kind === 'sentence') !== (kind === 'sentence')) return;
     (x.answers || []).forEach((an, i) => { const it = t.items[i]; if (!it || !an) return;
       const k = wkeyOf(it), o = m.get(k) || { k, n: 0 };
-      o.w = { en: it.en, ko: it.ko, sid: it.sid || '', ...(it.chunks ? { chunks: it.chunks } : {}) }; o.ok = !!an.ok; if (!an.ok) { o.n++; o.at = x.at; } m.set(k, o); });
+      o.w = { en: it.en, ko: it.ko, sid: it.sid || '', ...orderPart(it) }; o.ok = !!an.ok; if (!an.ok) { o.n++; o.at = x.at; } m.set(k, o); });
   });
   return [...m.values()].filter(o => o.n).sort((a, b) => a.ok - b.ok || b.n - a.n || (b.at || 0) - (a.at || 0));
 }
@@ -1440,7 +1401,7 @@ function missOf(uid, kind, wrong) {
   const inTest = new Set(wrong.map(o => o.k)), out = [];
   D.allProg.filter(p => p.uid === uid).forEach(p => { const set = setOf(p.setId); if (!set || isSen(set) !== (kind === 'sentence')) return;
     set.words.forEach(w => { const k = wkey(w), id = `${set.id}|${k}`, m = (p.miss || {})[k] || (!inTest.has(id) && (p.review || {})[k] ? { n: 1, at: p.updatedAt } : null);
-      if (m) out.push({ k: id, n: m.n, at: m.at, ok: !!(p.known || {})[k], self: true, w: { en: w.en, ko: w.ko, sid: set.id, ...(w.chunks ? { chunks: w.chunks } : {}) } }); }); });
+      if (m) out.push({ k: id, n: m.n, at: m.at, ok: !!(p.known || {})[k], self: true, w: { en: w.en, ko: w.ko, sid: set.id, ...orderPart(w) } }); }); });
   return out;
 }
 // 모을 단어: 시험에서 틀린 것(test), 혼자 공부하다 모른 것(self), 둘 다(both)
@@ -1850,6 +1811,8 @@ async function act(a, ds) {
     case 'report-close': S.reportTestId = null; return render();
     case 'test-del': { const t = D.tests.find(x => x.id === ds.id); if (!t || !await sure(`"${t.title}" 시험을 삭제할까요? 학생 제출 결과도 함께 안 보이게 돼요.`)) return;
       return guarded(async () => { await store.remove('tests', t.id); D.tests = D.tests.filter(x => x.id !== t.id); S.reportTestId = null; toast('시험을 삭제했어요'); render(); }); }
+    case 'ge-cut': return groupSave(+ds.i, +ds.k);
+    case 'ge-auto': return groupSave(+ds.i);
     case 'tok-add': { const it = S.study.items[S.study.i]; if (!it.built.includes(+ds.i)) it.built.push(+ds.i); return render(); }
     case 'tok-del': { const it = S.study.items[S.study.i]; it.built.splice(+ds.i, 1); return render(); }
     case 'tok-reset': { S.study.items[S.study.i].built = []; return render(); }
@@ -2351,8 +2314,8 @@ async function onForm(name, fd, form) {
       if (heads.length && tabbed >= heads.length && lines[0] && !lines[0].includes('\t')) {
         const blocks = []; let cur = null;
         for (const l of lines) { if (!l.includes('\t')) blocks.push(cur = { title: l.trim(), text: [] }); else cur.text.push(l); }
-        const bookId = fd.get('bookId'), mk = b => parseWords(b.text.join('\n')).map(w => !w.en.includes('/') ? w
-          : type0 === 'sentence' ? { en: w.en.split('/').map(x => x.trim()).filter(Boolean).join(' '), ko: w.ko, chunks: w.en.split('/').map(x => x.trim()).filter(Boolean) } : { en: w.en.split('/').map(x => x.trim()).filter(Boolean).join(' / '), ko: w.ko });
+        const bookId = fd.get('bookId'), mk = b => parseWords(b.text.join('\n')).map(w => type0 === 'sentence' ? sentenceOf(w) : !w.en.includes('/') ? w
+          : { en: w.en.split('/').map(x => x.trim()).filter(Boolean).join(' / '), ko: w.ko });
         const empty = blocks.filter(b => !mk(b).length); if (empty.length) { S.formErr = '단어가 없는 세트가 있어요: ' + empty.map(b => b.title).join(', '); keepText(form); return render(); }
         S.formErr = '';
         return guarded(async () => {
@@ -2367,9 +2330,10 @@ async function onForm(name, fd, form) {
     }
     const type = type0, title = String(fd.get('title')).trim(), bookId = fd.get('bookId');
     const words = parseWords(fd.get('words')).map(w => {
+      if (type === 'sentence') return sentenceOf(w);
       if (!w.en.includes('/')) return w;
       const chunks = w.en.split('/').map(x => x.trim()).filter(Boolean);
-      return type === 'sentence' ? { en: chunks.join(' '), ko: w.ko, chunks } : { en: chunks.join(' / '), ko: w.ko };
+      return { en: chunks.join(' / '), ko: w.ko };
     });
     if (!words.length) { S.formErr = '단어를 한 개 이상 입력해 주세요.'; return render(); }
     if (words.some(w => !w.ko)) { S.formErr = '뜻이 없는 줄이 있어요: ' + words.filter(w => !w.ko).map(w => w.en).slice(0, 5).join(', '); keepText(form); return render(); }
@@ -2412,7 +2376,7 @@ async function onForm(name, fd, form) {
 function keepText(form) {
   const set = S.editorSetId ? setOf(S.editorSetId) : null;
   const text = form.words.value;
-  setTimeout(() => { const ta = document.getElementById('words-text'); if (ta) { ta.value = text; document.getElementById('words-preview').innerHTML = previewText(text); } }, 0);
+  setTimeout(() => { const ta = document.getElementById('words-text'); if (ta) { ta.value = text; drawPreview(text); } }, 0);
   return set;
 }
 
@@ -2444,7 +2408,8 @@ async function onChange(name, el) {
     if (!editing) document.getElementById('editor-title').textContent = sen ? '새 문장 세트 추가' : '새 단어 세트 추가';
     document.getElementById('words-label').textContent = sen ? '문장 (한 줄에 하나: 영어 문장 다음에 해석)' : '단어 (한 줄에 하나: 영어 단어 다음에 뜻)';
     document.getElementById('words-text').placeholder = sen ? 'I go to school every day.\t나는 매일 학교에 간다.\nShe is taller than me. 그녀는 나보다 키가 크다.' : 'accident\t사고\nrevolve 회전하다, 공전하다\nsold out - 품절의';
-    document.getElementById('words-help').textContent = `엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요. 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 문제의 덩어리를 정하려면 I / go to / school 처럼 /로 나눠 주세요(안 나누면 띄어쓰기마다 나눠요).' : ''}`;
+    document.getElementById('words-help').textContent = `엑셀에서 두 칸(${sen ? '문장·해석' : '단어·뜻'})을 복사해 그대로 붙여넣어도 돼요. 탭이 없으면 첫 한글이 나오는 곳부터 ${sen ? '해석' : '뜻'}으로 읽어요.${sen ? ' 순서 배열 묶음은 자동으로 나뉘고, 아래에서 바꿀 수 있어요.' : ''}`;
+    drawPreview(document.getElementById('words-text').value);
     return;
   }
   if (name === 'assign-set') {
@@ -2499,7 +2464,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el) onChange(el.dataset.ch, el); });
 document.addEventListener('input', e => {
   if (e.target.id === 'words-text') {
-    document.getElementById('words-preview').innerHTML = previewText(e.target.value);
+    drawPreview(e.target.value);
     S.draft = { key: S.editorSetId || 'new', text: e.target.value }; saveSnap();
   }
 });
@@ -2510,7 +2475,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229124036'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261229124814'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

@@ -89,6 +89,23 @@ If it rains tomorrow, we will stay at home.|내일 비가 오면 우리는 집�
 My brother is taller than any other student in his class.|내 남동생은 반에서 어떤 학생보다도 키가 크다.
 I do not know where she went last night.|나는 그녀가 어젯밤에 어디에 갔는지 모른다.`);
 
+// 문법 배열 예시 (묶음은 order.js가 자동으로 나눠요)
+const SG = W(`Strange as it seems, it's okay to feel bad sometimes, because we're supposed to experience a variety of moods.|이상하게 들릴지 모르지만, 가끔 기분이 나빠도 괜찮은데, 우리는 다양한 기분을 경험하게 되어 있기 때문이다.
+It is important for students to get enough sleep before an exam.|학생들이 시험 전에 충분히 자는 것은 중요하다.
+The boy who is playing the guitar on the stage is my younger brother.|무대에서 기타를 치고 있는 소년은 내 남동생이다.
+The weather was so cold that we stayed at home all day.|날씨가 너무 추워서 우리는 하루 종일 집에 있었다.
+If I had known the answer, I would have told you immediately.|내가 답을 알았더라면 너에게 바로 말해 주었을 것이다.
+Walking along the street, I ran into an old friend of mine.|길을 걷다가 나는 오랜 친구를 우연히 만났다.
+My mother asked me to turn off the lights before going out.|어머니는 나에게 나가기 전에 불을 꺼 달라고 하셨다.
+The more you practice, the better you will play the piano.|더 많이 연습할수록 피아노를 더 잘 치게 될 것이다.
+What he said at the meeting made everyone in the room angry.|그가 회의에서 한 말은 방 안의 모든 사람을 화나게 했다.
+He gave me some useful advice, which helped me solve the problem.|그는 나에게 유용한 조언을 해 주었고, 그것은 내가 문제를 푸는 데 도움이 되었다.`);
+async function seedGrammar(store) {
+  if (await store.get('meta', 'seed-grammar')) return;
+  const old = (await store.list('sets')).find(x => x.id === 'ex-s1'); await store.set('meta', 'seed-grammar', { at: Date.now() });
+  if (old) await store.set('sets', 'ex-s2', { bookId: old.bookId, title: '문법 배열 예시', words: SG, type: 'sentence', classIds: old.classIds || [], order: (old.order || 0) + .5, createdAt: Date.now() });
+}
+
 const key = w => w.en.trim().toLowerCase();
 // 달력 예시: 일정이 하나도 없을 때 한 번만 넣어요
 async function seedCal(store) {
@@ -119,7 +136,8 @@ async function seedMiss(store) {
     await store.set('progress', id, { ...p, miss: Object.fromEntries(list.map(([i, n]) => [key(words[i]), { n, at }])) });
   }
 }
-export async function seed(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); }
+export const seed = async store => { await seedMain(store); await seedGrammar(store); };
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); }
 async function seedAll(store) {
   await seedCal(store);
   if (await store.get('meta', 'seed')) return;
