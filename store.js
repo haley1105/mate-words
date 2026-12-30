@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230051608';
+import * as CFG from './config.js?v=20261230052320';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -17,7 +17,8 @@ const STUDENT_DOMAIN = '@student.mate-words.com';
 
 // 학생 이름 → 로그인용 내부 이메일 (이름을 16진수로 바꿔서 사용)
 // 비밀번호는 본인만 바꿀 수 있어서, 새 PIN을 줄 때는 .2 .3 을 붙인 새 계정을 만들어요
-const LOGINS = 8, SAME_PIN = '지금 쓰는 PIN과 같아요. 다른 번호를 적어 주세요.';
+const LOGINS = 8;
+export const SAME_PIN = '지금 쓰는 PIN과 같아요. 다른 번호를 적어 주세요.';
 function studentEmail(name, n = 1) {
   const bytes = new TextEncoder().encode(name.trim());
   return 's' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + (n > 1 ? '.' + n : '') + STUDENT_DOMAIN;
@@ -128,6 +129,7 @@ function demoBackend() {
       return id;
     },
     async dropOld() {},
+    async pins() { return {}; }, async keepPin() {}, // 데모는 학생 자료에 PIN이 들어 있어요
     // 데모용 예전 진도표: 모두 지어낸 학생이에요
     old: { async ready() { return 'demo'; }, async login() { return 'demo'; }, async read() { return demoOld(Object.values(col('students'))[0]); } },
     async resetDemo() { ls(() => localStorage.removeItem(KEY)); ls(() => localStorage.removeItem(AUTH)); db = {}; user = null; listener(null); },
@@ -325,6 +327,9 @@ async function firebaseBackend() {
       for (const c of ['progress', 'submissions', 'results']) for (const d of await this.list(c, [['uid', '==', id]])) await F.deleteDoc(F.doc(fs, c, d.id)).catch(() => {});
     },
     async deleteStudent(uid) { await F.deleteDoc(F.doc(fs, 'students', uid)); },
+    // 선생님이 볼 PIN 모음 (mate/pins 문서 하나, 학생 번호 → PIN). /mate 규칙 덕분에 등록된 선생님 구글 계정만 읽고 써요
+    async pins() { const s = await F.getDoc(F.doc(fs, 'mate', 'pins')); return s.exists() ? s.data() : {}; },
+    async keepPin(id, pin, old) { const d = {}; if (old && old !== id) d[old] = F.deleteField(); d[id] = pin ? String(pin) : F.deleteField(); await F.setDoc(F.doc(fs, 'mate', 'pins'), d, { merge: true }); },
     // Test·Mbest 기록이 저장된 곳. 예전 Firebase(mate-test-records)에 있던 기록을 이 사이트의 mate/main 아래로 한 번 옮겨 와요(move).
     // 옮긴 뒤에는 이 사이트 로그인만으로 읽고 써요. 예전 기록은 지우지 않고 그대로 둬요
     old: (() => {
