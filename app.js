@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230101331';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230101331';
-import { toBoard, snap, changes } from './records.js?v=20261230101331';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230101830';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230101830';
+import { toBoard, snap, changes } from './records.js?v=20261230101830';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -1123,10 +1123,10 @@ function wordPages(pp) {
 }
 // 문장 시험지: 문제마다 실제 높이를 재서 쪽 사이에서 잘리지 않게 나누고, 단 안에서는 문제 사이 간격을 똑같이 벌려요
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v15${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v16${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
-  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = 13, MAX_GAP = 30, cols = pp.cols;
+  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = 9, MAX_GAP = 30, cols = pp.cols;
   const box = document.createElement('div');
   box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
   box.innerHTML = `<section class="sheet sen page" style="height:auto">${head1(ans)}<div class="cols c${cols}"><div class="col">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></div></section>
@@ -1179,9 +1179,9 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
     <div class="info"><span>반</span><span>이름</span><span>날짜</span><span>점수<em>/ ${total}</em></span></div></header>`;
   const headN = (ans, pi) => `<header class="cont"><div class="hrow">${PAPER_BRAND}${title(ans, pi + 1)}</div></header>`;
   if (pp.sentence) {
-    const per = pp.cols === 2 ? 6 : 13; // 답 한 줄에 손으로 쓸 수 있는 낱말 수
+    const per = pp.cols === 2 ? 32 : 70; // 답 한 줄에 손으로 쓸 수 있는 글자 수(띄어쓰기까지, 한 글자 3mm쯤)
     const cell = (i, ans) => { const w = pp.items[i], og = groupsOf(w), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
-      const n = Math.max(1, Math.ceil(String(w.en).trim().split(/\s+/).length / per));
+      const n = Math.max(1, Math.ceil(String(w.en).trim().length / per));
       const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.t.join(' ') + g.p).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
       return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map((g, k) => `(&nbsp;${g.map(esc).join(' / ')}&nbsp;)${og.length === groups.length ? og[k].p : ''}`).join(' ')}</div>
         <div class="wls">${'<i></i>'.repeat(n)}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
@@ -1215,8 +1215,8 @@ const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-displa
 .paper .stack{column-gap:5mm}.paper .stack .wr{display:grid;grid-template-columns:6mm minmax(0,1fr) 6mm;grid-template-rows:minmax(6mm,auto) minmax(0,1fr);align-items:center;border-top:.35mm solid #111}.paper .stack .wr:first-child{border-top:0}
 .paper .stack .q{padding:.4mm 0;overflow-wrap:anywhere}.paper .stack .an{grid-column:1/-1;border-left:0;border-top:.2mm solid #b5b9c2;justify-content:center;text-align:center}
 .paper .cols{flex:1;min-height:0;display:grid;column-gap:8mm;align-items:start}.paper .cols.c1{grid-template-columns:minmax(0,1fr)}.paper .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .col{display:flex;flex-direction:column;min-width:0}
-.paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
-.paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
+.paper .sen.sheet{padding-inline:8mm}.paper .sen .cols{column-gap:6mm}.paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
+.paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell>.wls{grid-column:1/-1}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
 .paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
 .paper .wls{position:relative}.paper .wls>i{display:block;height:9.5mm;box-sizing:border-box;border-bottom:.3mm solid #555}.paper .wls>span{position:absolute;left:1mm;right:0;top:1mm;font-size:11.5pt;line-height:9.5mm;color:#1f3fae}.paper .c2 .wls>span{font-size:10.5pt}.paper .sl{color:#c0392b;font-weight:400}
 .paper.pdf .sheet{margin:0;height:296mm}
@@ -2997,7 +2997,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230101331'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230101830'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3005,7 +3005,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230101331').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230101830').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
