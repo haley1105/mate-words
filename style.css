@@ -841,3 +841,7 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 @media (max-width:760px){.ctset{grid-template-columns:1fr 1fr}.ctset>div:first-child:nth-last-child(3){grid-column:1/-1}}
 .cteach{display:flex;align-items:center;gap:14px}.cteach .segs{flex-wrap:nowrap}.cteach .seg{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
 .ctnames ul{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}.ctnames li{padding:7px 12px;border:1px solid var(--line2);border-radius:8px;font-size:14px}.ctnames .help{margin-left:6px;font-weight:400}
+/* 시험 내기의 세트 칸: 폭을 줄이고, "단어 세트" 버튼과 왼쪽을 맞춤 */
+.ctsets .ctk .field-label{width:38px;flex:none}.ctsets .ctk .seg{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
+@media (min-width:761px){.ctsets .classgrid{grid-template-columns:repeat(auto-fill,132px)}.ctsets.both .classgrid{margin-left:38px}}
+@media (min-width:761px){.ctsets.both~.help{margin-left:38px}}
