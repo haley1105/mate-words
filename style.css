@@ -932,3 +932,5 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 /* 시험지 보기의 버튼: 모두 같은 크기로 오른쪽에 (Haley) */
 .paptop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.papbtns{display:flex;gap:6px;margin-left:auto}.folder .papbtns :is(.b,.pickb){box-sizing:border-box;width:84px;height:36px;min-height:0;padding:0;font-size:14px;font-weight:600;text-align:center;justify-content:center}
 @media (max-width:480px){.folder .papbtns :is(.b,.pickb){width:66px}}
+/* 기록 창(Today·Mbest)의 적는 칸도 Test 숫자 칸과 같은 글꼴 (Haley) */
+.folder .dlg .nin input,.folder .dlg .dr input.i{font-family:'Pretendard',sans-serif;font-size:15px;font-weight:400;font-variant-numeric:tabular-nums;color:#4d4d48}.folder .dlg .nin input::placeholder,.folder .dlg .dr input.i::placeholder{color:#84847d;font:inherit;opacity:1}
