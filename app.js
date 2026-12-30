@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230080346';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230080346';
-import { toBoard, snap, changes } from './records.js?v=20261230080346';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230091127';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230091127';
+import { toBoard, snap, changes } from './records.js?v=20261230091127';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -709,7 +709,7 @@ const ddShut = d => { d.open = false; if (d.id === 'wr-cfg') wrState().cfg = fal
 document.addEventListener('click', e => { document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { if (!d.contains(e.target)) ddShut(d); }); const s = e.target.closest('#wr-cfg>summary'); if (s) wrState().cfg = !s.parentElement.open; });
 // Today 숙제 창: 아래 자리가 모자라면 위로 펼쳐요
 document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.hwm')) { d.classList.remove('up'); const r = d.querySelector('.hwp').getBoundingClientRect(); if (r.bottom > innerHeight - 8 && d.getBoundingClientRect().top > r.height + 8) d.classList.add('up'); } }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); e.stopImmediatePropagation(); }); }); // 펼친 목록만 닫고 창은 그대로 둬요
 function quizView() {
   const q = S.quiz, book = bookOf(q.bookId), cat = catOf(book.categoryId), o = S.opt, sen = q.kind === 'sentence';
   const sets = setsOfBook(q.bookId).filter(x => (x.type === 'sentence') === sen);
@@ -2972,7 +2972,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230080346'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230091127'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2980,7 +2980,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230080346').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230091127').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
