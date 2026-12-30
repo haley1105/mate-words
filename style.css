@@ -673,8 +673,8 @@ body:has(.m-card){background:var(--sel)}
 .t .nmb[aria-pressed]{min-height:32px!important;padding:0 10px!important;border-radius:8px}
 .t tr.sel .nmb[aria-pressed]{background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);text-decoration:none}
 /* Words 결과 색 나누기: 외운 정도 초록, 시험 점수 #acd29a, 틀린 단어 노랑 */
-.wrw{background:#fdeeb0}.tab-words .score-chip:not(.none){background:var(--deep);color:#1a1a1a}
-.ltest{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:74px;min-height:30px;padding:0 9px;border-radius:8px;background:var(--deep);color:#1a1a1a}.ltest{font-weight:600}
+.wrw{background:#fdeeb0}.tab-words .score-chip:not(.none){background:#e2f1d8;color:#1a1a1a}
+.ltest{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:74px;min-height:30px;padding:0 9px;border-radius:8px;background:#e2f1d8;color:#1a1a1a}.ltest{font-weight:600}
 /* 학생별 표: 막대·점수·틀린 단어의 첫 줄을 같은 높이(30px)로 나란히 */
 .rstu .wrw{min-height:30px;align-items:center;box-sizing:border-box}.lt>div{display:flex;align-items:center;gap:8px;min-height:30px;min-width:0}.lt>div+div{margin-top:4px}
 @media (min-width:761px){.rstu tbody :is(th,td){vertical-align:top}.rstu .nmb[aria-pressed]{min-height:30px!important}}
@@ -815,3 +815,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .wrtop .ddl{max-height:none;padding:12px 14px;display:grid;gap:10px}.wrtop .ddl>div{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center}.wrtop .ddl .lb{font-size:14px;font-weight:600}.wrtop .ddl .segs{display:flex;gap:6px}.wrtop .ddl .seg{display:block;flex:1 1 0;width:auto;min-height:36px;height:36px;padding:0 8px;border:1px solid var(--line2);text-align:center;font-size:14px}.wrtop .ddl .seg.on{border-color:var(--edge);background:var(--c)}.wrhelp{margin:0}
 @media (max-width:760px){.wrtop{flex-wrap:wrap}.wrtop .dd{flex:1 1 100%;margin:0}.wrtop>.primary{width:100%}.mng tr{position:relative}.mng.t.fit .pe{position:absolute;top:10px;right:0;padding:0}.mng.t.fit tr.sel>td[colspan]{padding:0}}
 .folder.tab-mbest .pg:not(.step,.thin)>.grow{min-width:80px}
+/* 켜고 끄는 단추: 켜면 탭 색 */
+.folder .switch i{border-color:var(--edge)}.folder .switch i::after{background:var(--edge)}.folder .switch input:checked+i{background:var(--mark)}.folder .switch input:checked+i::after{background:var(--edge)}
+.spk{display:inline-flex;align-items:center;justify-content:center;gap:8px}.pf-grid{align-items:start}.b .badt{font-weight:600}
+/* Test 기록: 칸은 희게, 종류 이름에만 색 */
+.rc1{display:flex;align-items:center;gap:8px;min-height:26px}.rc1 b{font-weight:600}.rc1 .kd{box-shadow:none;background:#cddafb}.rc1 .kd[data-k=sentence]{background:#ddd1f8}.rc1 .kd[data-k=book]{background:#ffd9b0}.rc1 .kd[data-k=dt]{background:#dcf0bd}
+.rc1{gap:6px}.rc1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.rc1>.num:last-child{flex:none;font-size:14px}.rc1 .kd{font-size:12.5px}@media (min-width:761px){.t.dts td{padding-inline:8px}}
