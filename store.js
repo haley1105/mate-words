@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230054711';
+import * as CFG from './config.js?v=20261230055355';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -119,7 +119,7 @@ function demoBackend() {
     async deleteStudent(uid) { delete col('students')[uid]; save(); },
     // 로그인 없이 넣어 둔 학생에게 PIN을 만들어 줘요. 새 학생 id를 돌려줘요
     async giveLogin(id, data, pin) {
-      if (Object.entries(col('students')).some(([k, s]) => k !== id && s.name === data.name && s.pin)) throw new Error('같은 이름으로 로그인하는 학생이 이미 있어요. 이름 뒤에 숫자를 붙여 주세요.');
+      if (Object.entries(col('students')).some(([k, s]) => k !== id && s.name === data.name && s.pin)) throw Object.assign(new Error('같은 이름으로 로그인하는 학생이 이미 있어요. 이름 뒤에 숫자를 붙여 주세요.'), { same: true });
       col('students')[id] = JSON.parse(JSON.stringify({ ...data, pin: String(pin) })); save();
       return id;
     },
@@ -271,19 +271,27 @@ async function firebaseBackend() {
       return this.makeAccount(name, pin, { name: name.trim(), classId, grade, gradeYear, createdAt: Date.now() });
     },
     // 로그인 없이 넣어 둔 학생에게 계정을 만들어 줘요. 학생 id가 계정 번호로 바뀌어요 (예전 문서는 app.js가 마지막에 지워요)
-    async giveLogin(id, data, pin) { return this.makeAccount(data.name, pin, clean(data)); },
-    async makeAccount(name, pin, doc) {
+    async giveLogin(id, data, pin) { return this.makeAccount(data.name, pin, clean({ ...data, was: id }), id); }, // was: 중간에 끊겼을 때 같은 학생인지 알아보는 예전 번호
+    async makeAccount(name, pin, doc, was) {
       const helper = initializeApp(firebaseConfig, 'student-maker-' + Date.now());
       const hAuth = A.getAuth(helper);
       try {
-        const cred = await A.createUserWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin));
+        let cred;
+        try { cred = await A.createUserWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin)); }
+        catch (e) { // PIN 없는 학생의 계정만 만들어지고 저장이 끊겼던 경우에는 그 계정을 이어서 써요. 다른 학생이 쓰는 계정은 건드리지 않아요
+          if (!was || !(e.code || '').includes('email-already-in-use')) throw e;
+          const old = await A.signInWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin)).catch(() => null); if (!old) throw e;
+          const at = await F.getDoc(F.doc(fs, 'students', old.user.uid)); if (at.exists() && at.data().was !== was) throw e;
+          if (at.exists()) return old.user.uid;
+          cred = old;
+        }
         await F.setDoc(F.doc(fs, 'students', cred.user.uid), doc);
         await A.signOut(hAuth);
         return cred.user.uid;
       } catch (e) {
         if ((e.code || '').includes('email-already-in-use'))
-          throw new Error('같은 이름의 학생 계정이 이미 있어요. 이름 뒤에 숫자를 붙이거나, Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.');
-        throw new Error(friendlyError(e));
+          throw Object.assign(new Error('같은 이름의 학생 계정이 이미 있어요. 이름 뒤에 숫자를 붙이거나, Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.'), { same: true });
+        throw Object.assign(new Error(friendlyError(e)), { code: e.code });
       } finally { await deleteApp(helper).catch(() => {}); }
     },
     // 새 PIN: 새 계정을 만들고, 그 계정으로 진도·시험·연습 기록을 옮겨 적은 뒤 학생 문서를 만들어요. 새 학생 id를 돌려줘요

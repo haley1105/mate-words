@@ -913,3 +913,4 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .dpop button:disabled{color:#c4c4c4;cursor:default}.dpop button:not(:disabled):not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--mark) 45%,#fff)}
 .dpf{display:flex;justify-content:space-between;margin-top:6px}.dpf button{height:34px;padding:0 12px;font-size:14px;font-weight:500}
 .newb .tw{display:inline-grid;justify-items:center}.newb .tw::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden}
+.pinnote{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 10px;padding:10px 14px;border:1px solid var(--edge);border-radius:10px;font-size:14px;line-height:1.6}.pinnote p{margin:0}.pinnote .b{flex:none}
