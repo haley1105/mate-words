@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230122711';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230122711';
-import { toBoard, snap, changes } from './records.js?v=20261230122711';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230124042';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230124042';
+import { toBoard, snap, changes } from './records.js?v=20261230124042';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2108,7 +2108,7 @@ async function act(a, ds) {
     }
     case 'demo-as': { if (!demo) return; const go = D.students.find(s => s.name === '노은결' && s.pin) || D.students.find(s => s.pin); if (ds.v === 'student' && !go) return toast('PIN이 있는 학생이 없어요');
       pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; window.scrollTo({ top: 0 }); return ds.v === 'student' ? store.loginStudent(go.name, go.pin) : store.loginTeacherGoogle(); }
-    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await lvEnd(); await store.logout(); } return;
+    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; if (!demo) hwApp.off(); await lvEnd(); await store.logout(); } return;
     case 'view': pauseTest(); S.view = ds.v; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = '';
       if (((ds.v === 'classes' || ds.v === 'students') && isTeacher()) || ds.v === 'tests') await guarded(loadAll);
       S.reportTestId = null; // 학생들의 최신 진도 불러오기
@@ -2416,8 +2416,33 @@ async function lvStart(login) {
   lvDraw();
 }
 async function lvEnd() { LV.seq = (LV.seq || 0) + 1; if (LV.stop) LV.stop(); Object.assign(LV, { st: '', err: '', raw: null, used: null, stop: null, key: '', snap: null, busy: 0, chain: null }); if (brd && !demo) brd.live(null); if (!demo && store.old) await store.old.logout(); }
+/* 학원앱(Apps Script)에서 낸 숙제를 읽어 와 Today에 보여 줘요(Haley). 읽기만 하고 학원앱은 바꾸지 않아요.
+   비밀번호는 이 컴퓨터에만 저장하고(로그아웃하면 지움) 학원앱 말고는 어디에도 보내지 않아요. 숙제 자료는 메모리에만 둬요 */
+const HWA = { url: 'https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec', at: 0, busy: false, seq: 0, uid: '' };
+const hwKey = () => `mate-words-hw:${(store.user || {}).uid}`, hwPw = () => { try { return localStorage.getItem(hwKey()) || ''; } catch { return ''; } };
+function hwDraw(n = 0) { if (!lvShown() || S.tab !== 'today') return; const open = document.querySelector('.hwm[open]'), typing = document.querySelector('#bd-hwp');
+  if (lvPress || LV.busy || open || (brd.isOpen() && !typing && !document.querySelector('[data-a=bd-hwre]'))) { if (n < 240) setTimeout(() => hwDraw(n + 1), lvPress ? 80 : 500); return; } render(); }
+const hwApp = {
+  async load(say, pw = hwPw()) {
+    if (!brd || !pw || HWA.busy) return; HWA.busy = true; const seq = ++HWA.seq, first = pw !== hwPw(); brd.setHw({ busy: true, ...(first ? {} : { on: true }) }); if (say) render();
+    let bad = '', data = null;
+    try { const c = new AbortController(), t = setTimeout(() => c.abort(), 40000);
+      const j = await fetch(HWA.url, { method: 'POST', credentials: 'omit', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn: 'teacherGroups', args: [pw] }) }).then(r => r.json()).finally(() => clearTimeout(t));
+      if (j && j.ok && j.r && Array.isArray(j.r.hw)) data = { hw: j.r.hw }; else bad = String((j && j.err) || '').replace(/^Error:\s*/, '') || '학원앱에서 숙제를 받지 못했어요. 잠시 뒤 다시 해 주세요'; }
+    catch { bad = '학원앱에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요'; }
+    if (seq !== HWA.seq) return; HWA.busy = false; HWA.at = Date.now();
+    if (data) { if (first) try { localStorage.setItem(hwKey(), pw); } catch {} brd.setHw({ busy: false, on: true, err: '', data, close: say }); if (say) toast('학원앱 숙제를 불러왔어요'); }
+    else { const wrong = /비밀번호/.test(bad); if (wrong && !first) try { localStorage.removeItem(hwKey()); } catch {} brd.setHw({ busy: false, on: !first && !wrong, ...(say || wrong ? { err: bad } : {}), ...(wrong ? { data: null } : {}) }); } // 잠깐 끊긴 것이면 앞에 받은 숙제를 그대로 둬요
+    say ? render() : hwDraw();
+  },
+  on(pw) { return this.load(true, pw); },
+  off() { HWA.seq++; HWA.busy = false; HWA.at = 0; try { localStorage.removeItem(hwKey()); } catch {} if (brd && !demo) brd.setHw({ on: false, busy: false, err: '', data: null }); },
+};
+// Today를 보고 있을 때만, 5분에 한 번 새로 읽어요
+const hwTick = () => { if (lvShown() && S.tab === 'today' && LV.st === 'ok' && document.visibilityState === 'visible' && hwPw() && Date.now() - HWA.at > 3e5) hwApp.load(false); };
+setInterval(hwTick, 30000);
 function liveView(tab) {
-  if (brd && LV.st === 'ok') { lvFill(); return brd.board(tab, D); }
+  if (brd && LV.st === 'ok') { lvFill(); if (tab === 'today') setTimeout(hwTick); return brd.board(tab, D); }
   if (!LV.st) setTimeout(() => lvStart(false));
   const head = `<div class="band"><h1>${TABS.find(x => x[0] === tab)[1]}</h1>${brd ? brd.tabs(tab) : ''}</div>`;
   if (LV.st === 'move') return head + '<div class="empty lvc" role="status"><b>예전 기록을 가져오는 중이에요</b><p>처음 한 번만 해요. 끝날 때까지 이 창을 닫지 말아 주세요.</p></div>';
@@ -2608,7 +2633,7 @@ function pClose(keep) {
 async function mateAction(a, ds) {
   if (a === 'lv-hol') { await guarded(() => lvHolMove(ds.v === 'add')); return true; }
   if (a === 'lv-login') { lvStart(true); render(); return true; }
-  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc, addStu: mbNew }); return true; }
+  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc, addStu: mbNew, hw: demo ? null : hwApp }); return true; }
   if (a.startsWith('gv-')) { await givenAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (brd) brd.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; window.scrollTo(0, 0); render(); return true;
@@ -2945,7 +2970,7 @@ document.addEventListener('click', e => {
 // 펼친 목록에서 고르는 중이거나 취소·삭제 같은 버튼에 있을 때는 그 일을 그대로 해요
 addEventListener('keydown', e => {
   const el = e.target, box = $app().querySelector('.dlg'); if (e.key !== 'Enter' || !box || !box.contains(el) || !el.matches('input,select,[aria-pressed],.dlg')) return;
-  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-mnew"],[data-a="bd-save"]:not([data-v])'); };
+  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-mnew"],[data-a="bd-hwon"],[data-a="bd-save"]:not([data-v])'); };
   if (!find()) return; const typing = el.tagName === 'INPUT' && el.type !== 'date';
   if (document.querySelector('.dpop') || document.querySelector(typing ? '.npop .at' : '.npop')) return;
   e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
@@ -3103,15 +3128,15 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230122711'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230124042'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq;
-    if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
+    if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) { HWA.seq++; HWA.busy = false; HWA.at = 0; lvEnd(); } render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230122711').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230124042').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
