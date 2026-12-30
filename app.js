@@ -1,8 +1,10 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230040416';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230040416';
-import { readOld, planImport } from './roster.js?v=20261230040416';
+import { createStore, teacherEmail } from './store.js?v=20261230042125';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230042125';
+import { readOld, planImport } from './roster.js?v=20261230042125';
+import { toBoard } from './records.js?v=20261230042125';
 
+let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
 const S = {
@@ -284,9 +286,9 @@ const NAV = ['tab', 'psub', 'view', 'screen', 'bookId', 'setId', 'unitKind', 'cl
 let navCur = null, navWait = 0, navY = 0;
 function navNow() {
   const uid = store.user.uid, t = isTeacher(), w = !t || S.tab === 'words', deep = w && S.screen !== 'list';
-  const base = [uid, t ? S.tab : '', t && S.tab === 'people' ? S.psub : '', demo && t ? demo.subOf(S.tab) : '', w ? S.view : '', deep && !['study', 'editor', 'assign', 'paper'].includes(S.screen) ? S.screen + (S.screen === 'detail' ? S.setId : '') : '', w && S.reportTestId ? 'r' + S.reportTestId : ''].join('|');
+  const base = [uid, t ? S.tab : '', t && S.tab === 'people' ? S.psub : '', brd && t ? brd.subOf(S.tab) : '', w ? S.view : '', deep && !['study', 'editor', 'assign', 'paper'].includes(S.screen) ? S.screen + (S.screen === 'detail' ? S.setId : '') : '', w && S.reportTestId ? 'r' + S.reportTestId : ''].join('|');
   const temp = [deep && ['study', 'editor', 'assign', 'paper'].includes(S.screen) ? S.screen : '', w && S.ct ? 'ct' : '', S.tab === 'people' && S.imp ? 'im' : '', $app().querySelector('.dlg') ? 'dlg' : ''].filter(Boolean).join('+');
-  return { mw: 1, uid, base, temp, key: base + '#' + temp, sub: demo && t ? demo.subOf(S.tab) : 0, s: Object.fromEntries(NAV.map(k => [k, S[k] ?? null])) };
+  return { mw: 1, uid, base, temp, key: base + '#' + temp, sub: brd && t ? brd.subOf(S.tab) : 0, s: Object.fromEntries(NAV.map(k => [k, S[k] ?? null])) };
 }
 function navSync() {
   if (!store || !store.user || navWait) return;
@@ -312,9 +314,9 @@ addEventListener('popstate', e => {
   if (st.uid !== store.user.uid) { navCur = null; navSync(); return; }
   if (st.temp) { history.back(); return; }
   navCur = st;
-  if (c.temp && c.base === st.base && c.temp === 'dlg') { act(demo && demo.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : 'h-close', {}); return; }
+  if (c.temp && c.base === st.base && c.temp === 'dlg') { act(brd && brd.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : 'h-close', {}); return; }
   if (pauseTest() && S.study && S.study.testId && !S.study.done) toast('나중에 이어서 볼 수 있어요');
-  if (demo && isTeacher()) { if (S.tab !== st.s.tab) demo.reset(); demo.setSub(st.s.tab, st.sub); }
+  if (brd && isTeacher()) { if (S.tab !== st.s.tab) brd.reset(); brd.setSub(st.s.tab, st.sub); }
   Object.assign(S, st.s, { study: null, ct: null, imp: null, assign: null, edit: false, formErr: '', pStu: null, pCls: null });
   if (S.gv) S.gv.ed = null; if (S.hol) S.hol.open = false;
   if (S.bookId && !bookOf(S.bookId)) S.bookId = null;
@@ -1982,7 +1984,7 @@ async function act(a, ds) {
     }
     case 'demo-as': { if (!demo) return; const go = D.students.find(s => s.name === '노은결' && s.pin) || D.students.find(s => s.pin); if (ds.v === 'student' && !go) return toast('PIN이 있는 학생이 없어요');
       pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; window.scrollTo({ top: 0 }); return ds.v === 'student' ? store.loginStudent(go.name, go.pin) : store.loginTeacherGoogle(); }
-    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await store.logout(); } return;
+    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await lvEnd(); await store.logout(); } return;
     case 'view': pauseTest(); S.view = ds.v; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = '';
       if (((ds.v === 'classes' || ds.v === 'students') && isTeacher()) || ds.v === 'tests') await guarded(loadAll);
       S.reportTestId = null; // 학생들의 최신 진도 불러오기
@@ -2193,7 +2195,7 @@ async function act(a, ds) {
 // 사이트 제목(시안 1번): MATE 글자 뒤에 노란 점. 크기는 CSS의 .logo svg 높이로 정해요
 const LOGO = `<span class="logo"><svg role="img" aria-label="MATE" viewBox="98 0 6060 1448"><g transform="translate(0 1448) scale(1 -1)"><g fill="currentColor"><path d="M572 1448 916 606H934L1278 1448H1752V0H1380V852H1368L1038 10H810L482 858H470V0H98V1448Z"/><path transform="translate(1765 0)" d="M44 0 526 1448H1044L1524 0H1114L1027 284H542L456 0ZM939 572 790 1058H778L630 572Z"/><path transform="translate(3225 0)" d="M56 1448H1304V1140H868V0H492V1140H56Z"/><path transform="translate(4555 0)" d="M98 1448H1132V1140H478V878H1078V570H478V308H1130V0H98Z"/></g><rect x="5830" width="328" height="328" rx="70" fill="#f8d93f"/></g></svg></span>`;
 const TABS = [['today', 'Today', '#f0eafc', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#ffecc2', '#fbb52e'], ['people', '관리', '#fff8cf', '']];
-const tabsNow = () => (demo ? TABS : TABS.slice(1)); // "오늘"은 아직 데모에만 있어요
+const tabsNow = () => TABS;
 const TOOL = { test: 'Test', mbest: 'Mbest', words: 'Words' };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 const toolsOf = s => ({ test: true, mbest: false, words: true, ...((s && s.tools) || {}) });
@@ -2217,11 +2219,44 @@ function teacherShell() {
     body = band({ sets: '단어장', given: '시험', classes: '결과', wrong: '복습' }[S.view], { sets: `세트 ${D.sets.length}개`, given: '시험을 내고 고쳐요. 마감 날짜가 지나면 저절로 마감돼요.', classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['given', '시험'], ['classes', '결과'], ['wrong', '복습']], 'wsub', S.view)
       + (S.view === 'given' ? `<main class="panel given" aria-live="polite">${panel()}</main>` : `<div class="layout ${S.view === 'sets' ? '' : 'bycls'}">${middle()}<main class="panel" aria-live="polite">${S.view === 'sets' ? importBanner() : ''}${panel()}</main></div>`);
   } else if (demo) body = demo.board(tab, D);
-  else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
+  else if (tab === 'today' || (brd && brd.subOf(tab) >= 0)) body = liveView(tab);
+  else body = (brd ? `<div class="band"><h1>${t[1]}</h1>${brd.tabs(tab)}</div>` : band(t[1], '')) + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
   return `<div class="mwrap"><header class="mhead">${LOGO}
     <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button>${demo ? '<button class="b s" data-a="demo-as" data-v="student">학생 화면</button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
     <nav class="tabs" aria-label="메뉴">${tabs}</nav>
     <div class="folder tab-${tab}" style="--c:${t[2]}">${body}</div></div>`;
+}
+
+/* 예전 진도표 기록 보기 (실제 사이트, 선생님만). 읽기만 하고 어디에도 저장하지 않아요. 학생 화면과 학생이 읽는 문서에는 넣지 않아요 */
+const LV = { st: '', err: '', raw: null, stop: null, key: '' };
+const lvShown = () => isTeacher() && !demo && brd && (S.tab === 'today' || (['wtest', 'mbest'].includes(S.tab) && brd.subOf(S.tab) >= 0));
+const lvDraw = () => { if (lvShown()) render(); };
+// 반 이름이 같은 반이 둘이면 선생님 이름을 붙여요
+const lvCls = c => (!c ? '' : D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name);
+function lvFill() {
+  if (!brd || !LV.raw) return;
+  const now = { students: D.students.map(s => { const c = clsOf(s.classId); return { id: s.id, name: s.name, grade: gradeNow(s), cls: lvCls(c), teacher: teacherOf(s), time: s.time || (c && c.time) || '', days: daysOf(c).filter(d => d > 0 && d < 6).map(d => d - 1), links: s.links }; }), classes: D.classes.map(c => ({ name: lvCls(c), teacher: c.teacher })) };
+  const key = JSON.stringify(now); if (LV.key === key && LV.used === LV.raw) return;
+  brd.live(toBoard(LV.raw, now, { schoolYear, nextGrade, cleanGrade, iso: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })); LV.key = key; LV.used = LV.raw;
+}
+function lvWatch() {
+  LV.st = 'wait'; LV.err = '';
+  LV.stop = store.old.watch(raw => { LV.raw = raw; LV.st = 'ok'; lvDraw(); }, m => { LV.st = 'out'; LV.err = m; LV.stop = null; LV.raw = null; lvDraw(); });
+}
+async function lvStart(login) {
+  if (LV.st === 'wait' || LV.st === 'ok') return;
+  LV.st = 'wait'; LV.err = ''; const me = LV.seq = (LV.seq || 0) + 1;
+  try { const who = login ? await store.old.login() : await store.old.ready(); if (me !== LV.seq) return; if (who) lvWatch(); else LV.st = 'out'; }
+  catch (e) { if (me !== LV.seq) return; LV.st = 'out'; LV.err = e.message; }
+  lvDraw();
+}
+async function lvEnd() { LV.seq = (LV.seq || 0) + 1; if (LV.stop) LV.stop(); Object.assign(LV, { st: '', err: '', raw: null, used: null, stop: null, key: '' }); if (brd && !demo) brd.live(null); if (!demo && store.old) await store.old.logout(); }
+function liveView(tab) {
+  if (brd && LV.st === 'ok') { lvFill(); return brd.board(tab, D); }
+  if (!LV.st) setTimeout(() => lvStart(false));
+  const head = `<div class="band"><h1>${TABS.find(x => x[0] === tab)[1]}</h1>${brd ? brd.tabs(tab) : ''}</div>`;
+  if (!brd || LV.st !== 'out') return head + '<div class="empty" role="status">예전 진도표에서 기록을 불러오는 중이에요…</div>';
+  return head + `<div class="empty lvc"><b>예전 진도표의 기록을 불러올게요</b><p>진도표에 쓰는 Google 계정으로 한 번만 연결하면 Today, Test, Mbest에 실제 기록이 나와요.</p>${LV.err ? `<p class="err" role="alert">${esc(LV.err)}</p>` : ''}<button class="b k" data-a="lv-login">Google 계정으로 연결</button></div>`;
 }
 
 /* 학생·반 */
@@ -2333,11 +2368,12 @@ const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg"
     <label class="w">수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
     <div class="pf-btns w"><button class="b" type="button" data-a="h-close">취소</button><button class="b k" type="submit">추가</button></div></form></div>`;
 async function mateAction(a, ds) {
-  if (a.startsWith('bd-')) { demo.act(a, ds, S.tab, { render, toast, sure, pdf: pdfDoc }); return true; }
+  if (a === 'lv-login') { lvStart(true); render(); return true; }
+  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render, toast, sure, pdf: pdfDoc }); return true; }
   if (a.startsWith('gv-')) { await givenAction(a, ds); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
-    case 'tab': pauseTest(); if (demo) demo.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
+    case 'tab': pauseTest(); if (brd) brd.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; S.imp = null; window.scrollTo(0, 0); render(); return true;
     case 'wsub': pauseTest(); S.reportTestId = null; S.gv = null; if (S.ct && S.ct.gv) S.ct = null; S.view = ds.v; if (ds.v !== 'sets' && !S.classId && D.classes[0]) S.classId = D.classes[0].id; S.screen = 'list'; S.study = null; S.edit = false; render(); return true;
     case 'psub': S.psub = ds.v; S.imp = null; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
     case 'p-pick': case 'p-new': { S.pStu = a === 'p-new' ? 'new' : ds.id; S.formErr = ''; render();
@@ -2670,7 +2706,7 @@ function keepText(form) {
 async function onChange(name, el) {
   if (name === 'p-cls') { S.pcls = el.value; return pFilter(); }
   if (name.startsWith('im-')) return importChange(name, el);
-  if (name.startsWith('bd-')) return demo.change(name, el, render);
+  if (name.startsWith('bd-')) return brd.change(name, el, render);
   if (name === 'wr-stu') { wrState().stu[el.dataset.id] = el.checked; return render(); }
   if (name === 'ct-stu') {
     const id = el.dataset.id, cur = S.ct.stu || []; S.ct.stu = el.checked ? [...new Set([...cur, id])] : cur.filter(x => x !== id);
@@ -2747,7 +2783,7 @@ document.addEventListener('click', e => {
 // 데모의 기록 창과 일정 추가 창: Esc로 닫고, Tab은 창 안에서만 돌아요
 document.addEventListener('keydown', e => {
   const box = $app().querySelector('.dlg'); if (!box) return;
-  if (e.key === 'Escape') { e.preventDefault(); act(demo && demo.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : 'h-close', {}); }
+  if (e.key === 'Escape') { e.preventDefault(); act(brd && brd.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : 'h-close', {}); }
   if (e.key === 'Tab') { const L = [...box.querySelectorAll('button,input,select')], i = L.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? L[L.length - 1] : null) : i === L.length - 1 ? L[0] : null; if (to) { e.preventDefault(); to.focus(); } }
 });
 // 이름·PIN 칸에서 엔터를 누르면 바로 추가돼요 (버튼 없이)
@@ -2811,13 +2847,15 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230040416'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230042125'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq;
-    if (!u) { D.sets = []; render(); return; }
+    if (!u) { D.sets = []; if (!demo) lvEnd(); render(); return; }
+    // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230042125').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     const setup = () => {
       S.tab = demo ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
