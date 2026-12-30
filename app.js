@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230061854';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230061854';
-import { toBoard, snap, changes } from './records.js?v=20261230061854';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230075645';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230075645';
+import { toBoard, snap, changes } from './records.js?v=20261230075645';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2857,17 +2857,25 @@ document.addEventListener('input', e => {
 
 // 고르기 칸(select): 컴퓨터에서는 우리 디자인의 목록을 칸 바로 아래에 펼쳐요. 값과 change는 원래 select 그대로라 다른 코드는 몰라도 돼요.
 // 휴대폰·태블릿은 손가락으로 고르기 편한 기기의 목록을 그대로 써요.
+// 선생님 화면 크기: 창 너비에 맞춰 전체를 키워요(style.css의 --zz). 브라우저 확대(Ctrl +)를 하면 outerWidth는 그대로라 더 커지고, 칸이 좁아지기 전까지만 키워요
+let ZZ = 1;
+const fitZoom = () => { ZZ = Math.max(1, Math.floor(Math.min(1.4, (outerWidth || innerWidth) / 1345, innerWidth / 1300) * 100) / 100); document.documentElement.style.setProperty('--zz', ZZ); };
+fitZoom(); addEventListener('resize', fitZoom);
+// 펼치는 목록·달력은 .mwrap처럼 키우니까 자리도 키우기 전 크기로 재요. 예전 브라우저는 getBoundingClientRect가 이미 키우기 전 크기예요
+const zNow = () => (document.querySelector('.mwrap') ? ZZ : 1);
+const zNew = (() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;visibility:hidden;width:100px;height:1px;zoom:2'; document.body.appendChild(d); const w = d.getBoundingClientRect().width; d.remove(); return w > 150; })();
+const zRect = e => { const r = e.getBoundingClientRect(), k = zNew ? zNow() : 1; return { left: r.left / k, top: r.top / k, bottom: r.bottom / k, width: r.width / k }; };
 (function niceSelect() {
   let el = null, pop = null, at = 0, touch = false;
   const close = () => { if (!pop) return; pop.remove(); pop = null; el.removeAttribute('aria-expanded'); el.removeAttribute('aria-activedescendant'); el = null; };
   const go = (i, scroll = true) => { const L = pop.children; if (!L[i]) return; L[at].classList.remove('at'); at = i; L[i].classList.add('at'); el.setAttribute('aria-activedescendant', L[i].id); if (scroll) L[i].scrollIntoView({ block: 'nearest' }); };
   const choose = i => { const s = el, o = s.options[i]; close(); s.focus({ preventScroll: true }); if (!o || o.disabled || s.selectedIndex === i) return; s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); };
-  const open = s => { close(); el = s; s.focus({ preventScroll: true }); let r = s.getBoundingClientRect();
-    if (innerHeight - r.bottom < 150) { s.scrollIntoView({ block: 'center' }); r = s.getBoundingClientRect(); }
-    const cs = getComputedStyle(s), room = innerHeight - r.bottom - 12, up = room < 110 && r.top > room; pop = document.createElement('div'); pop.className = 'npop'; pop.setAttribute('role', 'listbox'); pop.id = 'npop';
+  const open = s => { close(); el = s; s.focus({ preventScroll: true }); let r = zRect(s);
+    if ((innerHeight / zNow()) - r.bottom < 150) { s.scrollIntoView({ block: 'center' }); r = zRect(s); }
+    const cs = getComputedStyle(s), room = (innerHeight / zNow()) - r.bottom - 12, up = room < 110 && r.top > room; pop = document.createElement('div'); pop.className = 'npop'; pop.setAttribute('role', 'listbox'); pop.id = 'npop';
     for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v));
     pop.innerHTML = [...s.options].map((o, i) => `<div role="option" id="npop-${i}" data-i="${i}" aria-selected="${i === s.selectedIndex}" ${o.disabled ? 'aria-disabled="true"' : ''}>${esc(o.text)}</div>`).join('');
-    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
+    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${(innerHeight / zNow()) - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
     document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true'); at = 0; go(Math.max(0, s.selectedIndex)); };
   document.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
   document.addEventListener('mousedown', e => { const o = pop && e.target.closest('.npop');
@@ -2896,10 +2904,10 @@ document.addEventListener('input', e => {
   let skip = false;
   const open = (s, q) => { close(); const src = document.getElementById(s.dataset.list), n = t => t.replace(/\s/g, '').toLowerCase();
     const L = [...(src ? src.options : [])].map(o => o.value).filter(v => !q || n(v).includes(n(q))); if (!L.length || (q && L.length === 1 && L[0] === s.value)) return;
-    const r = s.getBoundingClientRect(), cs = getComputedStyle(s), room = innerHeight - r.bottom - 12, up = room < 150 && r.top > room; el = s; at = -1; pop = document.createElement('div'); pop.className = 'npop'; pop.id = 'nlist'; pop.setAttribute('role', 'listbox');
+    const r = zRect(s), cs = getComputedStyle(s), room = (innerHeight / zNow()) - r.bottom - 12, up = room < 150 && r.top > room; el = s; at = -1; pop = document.createElement('div'); pop.className = 'npop'; pop.id = 'nlist'; pop.setAttribute('role', 'listbox');
     for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v));
     pop.innerHTML = L.map((v, i) => `<div role="option" id="nlist-${i}" data-i="${i}" aria-selected="${v === s.value.trim()}">${esc(v)}</div>`).join('');
-    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
+    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${(innerHeight / zNow()) - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
     document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true'); s.setAttribute('aria-controls', 'nlist'); const on = pop.querySelector('[aria-selected=true]'); if (on) on.scrollIntoView({ block: 'nearest' }); };
   // 기기 기본 목록 대신 쓰려고 list 속성을 옮겨 둬요. 손가락으로 누르는 기기는 기본 목록 그대로
   const take = s => { if (!s.hasAttribute('list')) return; s.dataset.list = s.getAttribute('list'); s.removeAttribute('list'); s.setAttribute('role', 'combobox'); s.setAttribute('aria-autocomplete', 'list'); s.setAttribute('aria-expanded', 'false'); s.autocomplete = 'off'; };
@@ -2937,9 +2945,9 @@ document.addEventListener('input', e => {
     const cs = getComputedStyle(s); pop = document.createElement('div'); pop.className = 'dpop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '날짜 고르기');
     for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v)); pop.style.fontFamily = cs.fontFamily;
     draw(); document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true');
-    const r = s.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, below = innerHeight - r.bottom - 12 >= h;
-    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
-    pop.style.top = (below ? r.bottom + 4 : r.top - 12 >= h ? r.top - h - 4 : Math.max(8, innerHeight - h - 8)) + 'px'; };
+    const r = zRect(s), w = pop.offsetWidth, h = pop.offsetHeight, below = (innerHeight / zNow()) - r.bottom - 12 >= h;
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth / zNow() - w - 8)) + 'px';
+    pop.style.top = (below ? r.bottom + 4 : r.top - 12 >= h ? r.top - h - 4 : Math.max(8, (innerHeight / zNow()) - h - 8)) + 'px'; };
   document.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
   document.addEventListener('mousedown', e => { if (pop && e.target.closest('.dpop')) { e.preventDefault(); return; }
     const s = e.target, was = el; if (!mine(s) || touch || e.button) return close(); delete s.dataset.typing; if (was === s) { e.preventDefault(); return close(); } open(s); }, true);
@@ -2964,7 +2972,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230061854'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230075645'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2972,7 +2980,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230061854').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230075645').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
