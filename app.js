@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230035722';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230035722';
-import { readOld, planImport } from './roster.js?v=20261230035722';
+import { createStore, teacherEmail } from './store.js?v=20261230035929';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230035929';
+import { readOld, planImport } from './roster.js?v=20261230035929';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -685,8 +685,10 @@ const pickRow = (sen, count = true, max = 0, all = '') => `${count ? `<div><div 
 const pickType = () => dropPick('유형', 'opt-qtype', [['mc', '객관식'], ['sub', '주관식 (뜻)'], ['mix', '객관식 + 주관식']], S.opt.qtype);
 // 복습의 "시험 설정"은 안에서 여러 개를 고르니 다시 그려도 열려 있게 기억해요 (S.wr.cfg)
 const ddShut = d => { d.open = false; if (d.id === 'wr-cfg') wrState().cfg = false; };
-document.addEventListener('click', e => { document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) ddShut(d); }); const s = e.target.closest('#wr-cfg>summary'); if (s) wrState().cfg = !s.parentElement.open; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details.dd[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); }); });
+document.addEventListener('click', e => { document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { if (!d.contains(e.target)) ddShut(d); }); const s = e.target.closest('#wr-cfg>summary'); if (s) wrState().cfg = !s.parentElement.open; });
+// Today 숙제 창: 아래 자리가 모자라면 위로 펼쳐요
+document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.hwm')) { d.classList.remove('up'); const r = d.querySelector('.hwp').getBoundingClientRect(); if (r.bottom > innerHeight - 8 && d.getBoundingClientRect().top > r.height + 8) d.classList.add('up'); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); }); });
 function quizView() {
   const q = S.quiz, book = bookOf(q.bookId), cat = catOf(book.categoryId), o = S.opt, sen = q.kind === 'sentence';
   const sets = setsOfBook(q.bookId).filter(x => (x.type === 'sentence') === sen);
@@ -2809,7 +2811,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230035722'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230035929'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

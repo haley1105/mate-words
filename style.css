@@ -864,3 +864,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
   .t.fit:is(.mng,.plt) :is(td,th){text-align:center}.t.fit:is(.mng,.plt) :is(.tags,.rb){justify-content:center}.t.fit.mng .rowname{justify-content:center;text-align:center;margin-inline:auto}.t.fit.mng tr.sel>td[colspan]{text-align:left}
 }
 @media (max-width:760px){.tbar .pfil.pfil{flex:1 1 0;width:auto;min-width:0;height:34px;min-height:34px;font-size:16px}.bycls .resbar :is(.pickb,.small-btn){min-height:34px;height:34px}}
+
+/* Today 숙제가 셋 이상: 두 줄만 보이고 +n을 누르면 표 위에 작은 창 */
+.k-hw .cs{position:relative}.hwm{position:absolute;right:6px;bottom:8px}.hwm summary{display:grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border:1px solid var(--line2);border-radius:7px;background:#fff;font-size:13px;font-weight:600;list-style:none;cursor:pointer}.hwm summary::-webkit-details-marker{display:none}.hwm summary:hover{background:#f6f2fd}.hwm[open] summary{border-color:var(--edge);background:#ddd1f8}
+.hwp{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 32px);max-height:min(360px,70vh);overflow:auto;padding:8px 14px;border:1px solid var(--line2);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.14);--u:104px;--lf:186px}.hwm.up .hwp{top:auto;bottom:calc(100% + 6px)}
+.hwh{display:flex;justify-content:space-between;align-items:center;padding:4px 0 6px;border-bottom:1px solid var(--line);font-size:15px}.hwh b{font-weight:600}.hwh span,.hwd{color:var(--sub);font-size:13px}.hwp .tc{min-height:36px;width:100%;max-width:100%}.hwp .lf{display:flex}
+@media (max-width:760px){.hwm summary{min-width:40px;height:34px}.hwm{bottom:5px;right:0}}

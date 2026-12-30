@@ -170,7 +170,13 @@ async function seedMore(store) {
     const tid = s.cls === '화목반' ? 'ex-t4' : 'ex-t2', t = await store.get('tests', tid), at = now - day, miss = [1, 0, 3, 2][q % 4]; if (!t || !Array.isArray(t.items) || q === 1 || q === 4) continue;
     await store.set('submissions', `${tid}_${id}_${at}`, { testId: tid, uid: id, name: s.name, classId: cid[s.cls], score: t.items.length - miss, total: t.items.length, at, answers: t.items.map((x, i) => (i >= t.items.length - miss ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); }
 }
-async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); await seedWhen(store); }
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); await seedWhen(store); await seedMany(store); }
+// 숙제가 많은 학생 예시: 문가온에게만 낸 시험 3개(2개는 봤어요)
+async function seedMany(store) { if (await store.get('meta', 'seedmn')) return; await store.set('meta', 'seedmn', { at: Date.now() });
+  const s = (await store.list('students')).find(x => x.name === '문가온'), day = 864e5, now = Date.now(); if (!s) return;
+  for (const [id, title, from, ago, seen] of [['ex-m1', 'UNIT 01 복습', 'ex-t1', 4, 2], ['ex-m2', 'UNIT 02 복습', 'ex-t2', 2, 1], ['ex-m3', 'UNIT 03 복습', 'ex-t3', 1, null]]) { const t = await store.get('tests', from); if (!t) continue; const items = t.items.slice(0, 10), at = now - (ago - 1) * day - 3600e3;
+    await store.set('tests', id, { title, classIds: [s.classId], studentIds: [s.id], setIds: t.setIds, kind: 'word', dir: 'en', qtype: 'mc', items, createdAt: now - ago * day, by: '김민지 선생님', from: iso(addDays(new Date(), -ago)), until: iso(addDays(new Date(), 7 - ago)) });
+    if (seen !== null) await store.set('submissions', `${id}_${s.id}_${at}`, { testId: id, uid: s.id, name: s.name, classId: s.classId, score: 10 - seen, total: 10, at, answers: items.map((x, i) => (i < seen ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); } }
 // 낸 시험 관리 예시: 지난주 UNIT 01 시험은 마감해 둬요
 async function seedShut(store) { if (await store.get('meta', 'seedsh')) return; await store.set('meta', 'seedsh', { at: Date.now() }); if (await store.get('tests', 'ex-t1')) await store.update('tests', 'ex-t1', { closed: true }); }
 // 시험 보는 날과 마감 날짜 예시: 낸 날부터 일주일(UNIT 01은 지난주에 끝남)
@@ -329,7 +335,8 @@ function homework(s) {
   const day = 864e5, ago = t => (t.from ? pd(NOW) - pd(t.from) : Date.now() - (t.createdAt || 0)), ended = t => (t.until ? NOW > t.until : t.closed);
   return (D.tests || []).filter(t => !t.paper && (t.studentIds && t.studentIds.length ? t.studentIds.includes(u.id) : (t.classIds || []).includes(u.classId)))
     .map(t => ({ t, sub: (D.subs || []).filter(x => x.testId === t.id && x.uid === u.id).sort((a, b) => (a.at || 0) - (b.at || 0))[0] })) // 처음 본 점수
-    .filter(({ t, sub }) => (sub || !ended(t)) && !(t.from && NOW < t.from) && (ago(t) < 7 * day || (!sub && ago(t) < 30 * day))).reverse();
+    .filter(({ t, sub }) => (sub || !ended(t)) && !(t.from && NOW < t.from) && (ago(t) < 7 * day || (!sub && ago(t) < 30 * day))).reverse()
+    .sort((a, b) => !!a.sub - !!b.sub || (a.sub ? b.sub.at - a.sub.at : (a.t.until || '9').localeCompare(b.t.until || '9'))); // 안 본 것 먼저(마감이 빠른 순), 본 것은 최근 순
 }
 const DV = '<i class="dv"></i>'; // 한 칸에 두 개면 사이에 줄
 function todayBoard() {
@@ -342,8 +349,10 @@ function todayBoard() {
     const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW), ab = !!(r && r.abs), on = wrote(r), l = lastLec(u, NOW); c.m[1]++; if (on || ab) c.m[0]++;
       return tcell(`data-id="${i}" data-v="m${u.id}"`, on, ab, u.course, `${u.sub} ${on ? esc(lecTxt(u, r.lec)) : l ? `<span class="was">지난 ${esc(cntU(u, l))}</span>` : ''}`, ab ? '결석' : on ? oxs(u, r) : '', `${s.name} Mbest ${u.sub} ${esc(u.course)}, ${ab ? '결석' : on ? esc(lecTxt(u, r.lec)) : '기록하기'}`); }).join(DV);
     const st = [...onDay(s, NOW).map(p => (recAt(p, NOW) || {}).status === 'absent'), ...mOn(s, NOW).map(u => !!(mAt(u, NOW) || {}).abs)], out = st.length > 0 && st.every(Boolean); // 결석이면 숙제 칸도 비워요
-    const hw = out ? '' : homework(s).map(({ t, sub }) => { const v = sub ? `${sub.score}/${sub.total}` : '아직', k = t.wrong ? '틀린 단어 시험' : t.kind === 'sentence' ? '문장 시험' : '단어 시험';
-      return tcell('', !!sub, false, k, esc(t.title), sub ? v : '', `${s.name} 숙제 ${k} ${esc(t.title)}, ${v}`); }).join(DV);
+    const H = out ? [] : homework(s), hwc = more => ({ t, sub }) => { const v = sub ? `${sub.score}/${sub.total}` : '아직', k = t.wrong ? '틀린 단어 시험' : t.kind === 'sentence' ? '문장 시험' : '단어 시험';
+      return tcell('', !!sub, false, k, esc(t.title), sub ? v : more && t.until ? `<span class="hwd">${short(t.until)}까지</span>` : '', `${s.name} 숙제 ${k} ${esc(t.title)}, ${v}`); };
+    // 숙제는 두 줄까지만, 나머지는 "+3"을 누르면 표 위에 작은 창으로 모두 보여요 (표는 움직이지 않아요)
+    const left1 = H.filter(x => !x.sub).length, hw = H.slice(0, 2).map(hwc()).join(DV) + (H.length > 2 ? `<details class="hwm"><summary aria-label="${s.name} 숙제 ${H.length}개 모두 보기">+${H.length - 2}</summary><div class="hwp"><div class="hwh"><b>${s.name} 숙제 ${H.length}개</b><span>${left1 ? `${left1}개 남음` : '모두 했어요'}</span></div>${H.map(hwc(true)).join('')}</div></details>` : '');
     return `<tr class="${first ? 'grp' : ''}"><td class="ti ${first ? '' : 'again'}" ${first ? `rowspan="${now.filter(([x]) => key(x) === key(s)).length}"` : ''}>${esc(key(s))}</td><th scope="row"><b>${s.name}</b><span class="num">${byT ? s.grade + ' ' : ''}${s.time}</span></th>${[['k-test', 'Test', test], ['k-mbest', 'Mbest', mbs], ['k-hw', '숙제', hw]].map(([k, n, x]) => `<td class="lane ${k}">${x ? `<span class="hd" aria-hidden="true">${n}</span><div class="cs">${x}</div>` : ''}</td>`).join('')}</tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0], head = (k, t) => `<th scope="col" class="lane ${k}"><span class="hd">${t}</span></th>`;
