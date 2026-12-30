@@ -882,3 +882,5 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 @media (min-width:761px) and (max-width:1200px){.tdy .tc{align-items:start;align-content:center}.tdy .tc .bx{align-self:center}.tdy .tc .rs{align-items:flex-start;line-height:22px}.tdy .k-mbest .rs .ox{line-height:22px}}
 /* Today 표 제목은 칸 가운데 (Haley). 내용은 왼쪽 그대로 */
 @media (min-width:761px){.tdy thead tr>:is(th,th:first-child,th:not(.lane,:first-child),th.lane){padding-inline:0;text-align:center}.tdy thead .hd{margin-left:0}}
+/* 학생 화면의 유닛 이름: 둥근 글씨체 (영어·숫자 Fredoka, 한글 나눔스퀘어라운드, Haley) */
+.swrap.swrap :is(.setrow b.num,.donerow b.num,.todo h2.num,.ph h1.num){font-family:'Fredoka','NanumSquareRound',var(--base);font-weight:600;font-synthesis:none}
