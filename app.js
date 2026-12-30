@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230113350';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230113350';
-import { toBoard, snap, changes } from './records.js?v=20261230113350';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230114002';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230114002';
+import { toBoard, snap, changes } from './records.js?v=20261230114002';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -185,6 +185,7 @@ function restoreSnap() {
   if (!o || Date.now() - (o.at || 0) > 12 * 3600 * 1000) return false;
   SNAP_FIELDS.forEach(k => { if (o[k] !== undefined) S[k] = o[k]; });
   S.opt = Object.assign({ range: -1, dir: 'en', scope: 'all', count: '50', qtype: 'sub', scount: '10', sshape: '1', shape: '2' }, o.opt || {});
+  if (!PARTS.includes(S.opt.parts)) S.opt.range = -1; // 예전 10개씩 구간은 전체로
   if (S.opt.pv !== 2) Object.assign(S.opt, { pv: 2, sshape: '1', shape: '2' }); // 시험지 모양이 바뀌어서 단 나누기를 한 번만 새 기본값으로
   if (!isTeacher() && S.view !== 'sets' && S.view !== 'tests') S.view = 'sets';
   if (S.bookId && !bookOf(S.bookId)) S.bookId = null;
@@ -226,8 +227,10 @@ function record(setId, w, ok, test) {
 }
 
 /* ───────── 단어 범위 ───────── */
-const segments = set => Array.from({ length: Math.ceil(set.words.length / 10) }, (_, i) => set.words.slice(i * 10, i * 10 + 10));
-function rangeWords(set) { return S.opt.range >= 0 ? segments(set)[S.opt.range] || [] : set.words; }
+// 구간: 전체, 3구간, 5구간 중에서 골라요(Haley). S.opt.parts = 몇 구간으로 나눌지(0이면 전체), S.opt.range = 그중 몇 번째. 단어 수는 구간마다 거의 같게
+const PARTS = [3, 5], partsOf = set => (S.opt.range >= 0 && PARTS.includes(S.opt.parts) && set.words.length >= S.opt.parts ? S.opt.parts : 0);
+const segments = (set, k) => { const n = set.words.length, at = i => Math.ceil(n * i / k); return Array.from({ length: k }, (_, i) => set.words.slice(at(i), at(i + 1))); };
+function rangeWords(set) { const k = partsOf(set); return k ? segments(set, k)[S.opt.range] || set.words : set.words; }
 function scopeFilter(set, ws, scope) {
   const p = D.prog[set.id], t = today();
   if (scope === 'unknown') return ws.filter(w => !(p && p.known && p.known[wkey(w)]));
@@ -668,15 +671,16 @@ const assignedNames = set => D.classes.filter(c => set.classIds.includes(c.id)).
 function detailView(set) {
   const book = bookOf(set.bookId), cat = book && catOf(book.categoryId);
   const p = D.prog[set.id] || { known: {}, star: {}, review: {} };
-  const k = knownCount(set), n = set.words.length, segs = segments(set), rw = rangeWords(set), o = S.opt, sen = set.type === 'sentence';
+  const k = knownCount(set), n = set.words.length, parts = partsOf(set), segs = parts ? segments(set, parts) : [], rw = rangeWords(set), o = S.opt, sen = set.type === 'sentence';
   const chip = (a, v, label, on, sq) => `<button class="chip ${sq ? 'sq' : ''} ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   const seg = (a, v, label, on) => `<button class="seg ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" aria-pressed="${on}">${label}</button>`;
   const cnt = sc => scopeFilter(set, rw, sc).length;
   const kept = loadPaused(), go = (m, t) => { const x = pausedStudy(set.id, m, kept); if (!x) return t; const [n, all] = studyPos(x); return `이어서 ${m === 'match' ? n : n + 1} / ${all}`; };
   // 학생은 공부 버튼이 먼저, 선생님은 설정이 먼저 (Haley)
   const setting = `<section class="box settings sg4" aria-label="학습 설정">
-    <div class="${isTeacher() ? '' : 'wide'}"><div class="lb">구간<small>10개씩</small></div>
-    <div class="chips">${chip('opt-range', -1, '전체', o.range < 0)}${segs.map((sw, i) => chip('opt-range', i, `${i + 1}구간 ${sw.filter(w => p.known && p.known[wkey(w)]).length}/${sw.length}`, o.range === i)).join('')}</div>
+    <div class="${isTeacher() ? '' : 'wide'}"><div class="lb">구간</div>
+    <div class="rgs"><div class="segs">${[0, ...PARTS.filter(x => n >= x)].map(x => seg('opt-parts', x, x ? `${x}구간` : '전체', parts === x)).join('')}</div>
+      <div class="chips rg" style="--n:${parts || 1}">${parts ? segs.map((sw, i) => chip('opt-range', i, `<b>${i + 1}구간</b><span>${sw.filter(w => p.known && p.known[wkey(w)]).length}/${sw.length}</span>`, o.range === i).replace('<button ', `<button aria-label="${i + 1}구간, ${sw.length}개" `)).join('') : `<span class="mut sm">${sen ? '문장' : '단어'} ${n}개를 모두 공부해요</span>`}</div></div>
     </div><div><div class="lb">문제 방향</div>
     <div class="segs">${seg('opt-dir', 'en', sen ? '문장 → 해석' : '단어 → 뜻', o.dir === 'en')}${seg('opt-dir', 'ko', sen ? '해석 → 문장' : '뜻 → 단어', o.dir === 'ko')}</div>
     </div><div><div class="lb">학습 범위</div>
@@ -1409,7 +1413,7 @@ function assignView() {
         : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
     </div>
     <div class="box help" style="line-height:1.8">
-      <b style="color:#222">${n}문항</b> · ${QTYPE_NAME[qt] || qt}${sen ? '' : ` · ${S.opt.dir === 'en' ? '단어 → 뜻' : '뜻 → 단어'}`}${!a.mix && S.opt.range >= 0 ? ` · ${S.opt.range + 1}구간` : ''}<br>
+      <b style="color:#222">${n}문항</b> · ${QTYPE_NAME[qt] || qt}${sen ? '' : ` · ${S.opt.dir === 'en' ? '단어 → 뜻' : '뜻 → 단어'}`}${!a.mix && partsOf(setOf(a.setId)) ? ` · ${S.opt.parts}구간 중 ${S.opt.range + 1}구간` : ''}<br>
       ${sen ? '문항 수는' : '문항 수·유형·방향은'} 앞 화면에서 고른 대로 나가요. 같은 반 학생들은 모두 같은 문제를 풀고, 여러 번 다시 볼 수 있어요.
     </div>
     <div class="err">${esc(S.formErr)}</div>
@@ -1451,7 +1455,7 @@ function savePaused(p) { try { localStorage.setItem(pausedKey(), JSON.stringify(
 // 보관할 이름: 낸 시험은 시험마다, 혼자 하는 공부는 세트·방법·설정마다 따로 (여러 세트를 섞은 것은 새로고침만 이어져요)
 const studyKey = st => (st.testId ? st.testId : st.review ? 'review' : st.key || null);
 const studySig = (setId, mode) => { const o = S.opt, sen = (setOf(setId) || {}).type === 'sentence', test = mode === 'test', t = isTeacher();
-  return ['p', setId, mode, o.dir, ...(test ? [sen ? 'order' : o.qtype] : []), ...(test && !t ? [] : [o.range, o.scope]), ...(test && t ? [sen ? o.scount : o.count] : [])].join('|'); };
+  return ['p', setId, mode, o.dir, ...(test ? [sen ? 'order' : o.qtype] : []), ...(test && !t ? [] : [o.range >= 0 ? `${o.parts}-${o.range}` : o.range, o.scope]), ...(test && t ? [sen ? o.scount : o.count] : [])].join('|'); };
 const studyPos = st => (st.mode === 'match' ? [st.round * 6 + Object.keys(st.matched).length, st.all.length] : [st.i, st.items.length]);
 // 맞힌 직후(다음으로 넘어가기 전)에 나갔으면 다음 문제로 넘겨 둬요. 남은 문제가 없으면 false
 function settle(st) {
@@ -2105,6 +2109,7 @@ async function act(a, ds) {
     case 'goto-set': { const s = setOf(ds.id); if (!s) return; const b = bookOf(s.bookId);
       S.view = 'sets'; S.bookId = s.bookId; if (b) S.open[b.categoryId] = true; S.setId = s.id; S.screen = 'detail'; return render(); }
     case 'back-units': S.screen = 'list'; S.setId = null; return render();
+    case 'opt-parts': Object.assign(S.opt, { parts: +ds.v, range: +ds.v ? 0 : -1 }); return render();
     case 'opt-range': S.opt.range = +ds.v; return render();
     case 'opt-dir': S.opt.dir = ds.v; return render();
     case 'opt-scope': S.opt.scope = ds.v; return render();
@@ -3095,7 +3100,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230113350'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230114002'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3103,7 +3108,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230113350').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230114002').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
