@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230032447';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230032447';
-import { readOld, planImport } from './roster.js?v=20261230032447';
+import { createStore, teacherEmail } from './store.js?v=20261230032601';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230032601';
+import { readOld, planImport } from './roster.js?v=20261230032601';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -537,13 +537,12 @@ function unitsView(book) {
     return `<li class="urow"><div><button class="rowname num" data-a="open-set" data-id="${s.id}">${esc(s.title)}</button></div>
       <div>${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, '', `<b>${v}%</b>`, 'thin')}</div>
       <button class="b" data-a="set-edit" data-id="${s.id}" aria-label="${esc(s.title)} 수정">수정</button></li>`; });
-  const uhead = `<div class="urow uhead" aria-hidden="true"><span>세트</span><span>학생들이 외운 ${kind === 'sentence' ? '문장' : '단어'}</span></div>`; // 가로로 두 세트씩: 01 옆에 02
   return `<div class="tbar"><h2 class="ph2">${esc(cat ? cat.name + ' ' : '')}${esc(bkFull(book))}</h2>
     ${hasSen ? `<div class="optset" role="group" aria-label="세트 종류">
       <button class="pickb" data-a="unit-kind" data-v="word" aria-pressed="${kind === 'word'}">단어 세트</button>
       <button class="pickb" data-a="unit-kind" data-v="sentence" aria-pressed="${kind === 'sentence'}">문장 세트</button></div>` : ''}
     <span class="push hbtns">${sets.length ? `<button class="b" data-a="quiz-open">${kind === 'sentence' ? '문장' : '단어'} 시험 내기</button>` : ''}<button class="b k" data-a="set-new">새 세트</button></span></div>
-  ${sets.length ? `<div><div class="units2">${uhead}${rows.length > 1 ? uhead : ''}</div><ul class="units2" aria-label="세트, 학생들이 외운 정도">${rows.join('')}</ul></div>`
+  ${sets.length ? `<div><ul class="units2" aria-label="세트, 학생들이 외운 정도">${rows.join('')}</ul></div>`
     : '<div class="empty">이 책에는 아직 세트가 없어요. 새 세트를 눌러 단어를 넣어 주세요.</div>'}`;
 }
 
@@ -2666,7 +2665,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230032447'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230032601'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

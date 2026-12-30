@@ -622,9 +622,9 @@ body:has(.m-card){background:var(--sel)}
 /* 세트 목록: 가로 한 줄에 두 세트 */
 .units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none}
 .urow{display:grid;grid-template-columns:minmax(72px,30%) minmax(0,1fr) 54px;text-align:center;align-items:center;gap:14px;min-height:56px;padding:6px 6px;border-bottom:1px solid var(--line)}
-.urow>.b{padding:0;width:100%}.urow .rowname{text-align:center}.uhead{min-height:0;padding:9px 6px;font-size:14px;color:var(--sub)}
+.urow>.b{padding:0;width:100%}.urow .rowname{text-align:center}
 @media (max-width:1023px){.units2{gap:0 18px}.urow{gap:10px;padding-left:2px;padding-right:2px}}
-@media (max-width:760px){.units2{grid-template-columns:minmax(0,1fr)}.uhead+.uhead{display:none}}
+@media (max-width:760px){.units2{grid-template-columns:minmax(0,1fr)}}
 /* 만든 시험지 */
 .pphead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.ppbtns{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ppbtns .linkbtn{font-size:13px;margin-right:4px}.ppbtns .b:disabled{opacity:.45;cursor:default}
 .ppn{display:flex;align-items:center;gap:10px}.ppn input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--edge)}.ppn .nmb{text-align:left}
@@ -805,7 +805,6 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .npop [data-i]{display:flex;align-items:center;min-height:34px;padding:4px 9px;border-radius:7px;line-height:1.35;cursor:pointer}.npop .at{background:color-mix(in srgb,var(--mark) 45%,#fff)}.npop [aria-selected=true]{background:var(--mark);font-weight:600}.npop [aria-disabled=true]{opacity:.45}
 /* 선생님 표의 맨 윗칸: 어디서나 가운데 정렬과 탭 색 바탕 (Today 표는 Haley가 고른 모양 그대로) */
 .folder :is(.t,.tbl) thead th.th,.folder .t.t thead th,.folder .tbl.tbl thead th{padding-block:6px;border-bottom:1.5px solid #1a1a1a;background:var(--c);color:#1a1a1a;font-size:14px;font-weight:600;text-align:center;text-indent:0}.folder .t.t thead+tbody tr:first-child>*{border-top-color:transparent}
-.folder .uhead{min-height:33px;padding-block:5px;border-bottom:1.5px solid #1a1a1a;background:var(--c);color:#1a1a1a;font-weight:600}
 /* 진도 막대: 어디서나 얇은 막대 하나, 퍼센트는 오른쪽 */
 .folder .pg:not(.step,.thin){min-height:24px;padding:0;gap:10px;background:none}.folder .pg:not(.step,.thin)::before{content:"";order:1;flex:1 1 0;min-width:24px;height:6px;border-radius:3px;background:linear-gradient(var(--bar),var(--bar)) no-repeat 0 0/var(--p,0%) 100% var(--quiet)}
 .folder .pg:not(.step,.thin)>.grow{flex:none}.folder .pg:not(.step,.thin)>.grow:empty{display:none}.folder .pg:not(.step,.thin)>.num{order:2;flex:none;min-width:36px;text-align:right;font-weight:600;font-size:14px}
