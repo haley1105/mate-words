@@ -820,3 +820,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 /* Test 기록: 칸은 희게, 종류 이름에만 색 */
 .rc1{display:flex;align-items:center;gap:8px;min-height:26px}.rc1 b{font-weight:600}.rc1 .kd{box-shadow:none;background:#cddafb}.rc1 .kd[data-k=sentence]{background:#ddd1f8}.rc1 .kd[data-k=book]{background:#ffd9b0}.rc1 .kd[data-k=dt]{background:#dcf0bd}
 .rc1{gap:6px}.rc1 b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.rc1>.num:last-child{flex:none;font-size:14px}.rc1 .kd{font-size:12.5px}@media (min-width:761px){.t.dts td{padding-inline:8px}}
+/* 시험 보는 날과 마감 날짜, 반 고르기 */
+.when,.ctop{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 14px}.when label,.ctop>label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}.when input{width:170px;height:38px;font-size:15px}.ctop select{width:260px;height:38px;font-size:15px}.ctop>div:first-child:not(.when){display:flex;flex-direction:column;gap:6px;width:300px}.ctop .field-label{margin:0}
+.when.line label{flex-direction:row;align-items:center;gap:10px;font-weight:600}.when.line input{font-weight:400}.eachbox>.outline{margin-top:4px}
+.gvbar .gvcls{width:auto;min-width:150px;height:30px;padding-block:0;border-radius:7px;font-size:13px;font-weight:600}.gvd{font-size:14px;white-space:nowrap}.gvf .when input{width:100%}.gvf .when label{flex:1 1 0}.gvf .dd{max-width:none}
+.todo.later{background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}.swrap .todo.later p{margin-bottom:0}.todo p b{font-weight:600}
+.gvf .dd .ddl{position:static;margin-top:4px;max-height:190px;box-shadow:none}.gvf .dd .ddl label{flex-direction:row;justify-content:flex-start}.gvf .dd .ddl input{width:16px;height:16px}

@@ -170,9 +170,12 @@ async function seedMore(store) {
     const tid = s.cls === '화목반' ? 'ex-t4' : 'ex-t2', t = await store.get('tests', tid), at = now - day, miss = [1, 0, 3, 2][q % 4]; if (!t || !Array.isArray(t.items) || q === 1 || q === 4) continue;
     await store.set('submissions', `${tid}_${id}_${at}`, { testId: tid, uid: id, name: s.name, classId: cid[s.cls], score: t.items.length - miss, total: t.items.length, at, answers: t.items.map((x, i) => (i >= t.items.length - miss ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); }
 }
-async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); }
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); await seedWhen(store); }
 // 낸 시험 관리 예시: 지난주 UNIT 01 시험은 마감해 둬요
 async function seedShut(store) { if (await store.get('meta', 'seedsh')) return; await store.set('meta', 'seedsh', { at: Date.now() }); if (await store.get('tests', 'ex-t1')) await store.update('tests', 'ex-t1', { closed: true }); }
+// 시험 보는 날과 마감 날짜 예시: 낸 날부터 일주일(UNIT 01은 지난주에 끝남)
+async function seedWhen(store) { if (await store.get('meta', 'seedwh')) return; await store.set('meta', 'seedwh', { at: Date.now() });
+  for (const id of ['ex-t1', 'ex-t2', 'ex-t3', 'ex-t4']) { const t = await store.get('tests', id); if (!t || t.until || (t.closed && id !== 'ex-t1')) continue; const d = new Date(t.createdAt), from = iso(d); await store.update('tests', id, { from, until: iso(addDays(d, 7)), closed: false }); } }
 async function seedAll(store) {
   await seedCal(store);
   if (await store.get('meta', 'seed')) return;
@@ -323,10 +326,10 @@ const tOf = s => own(s) || ((D.classes || []).find(c => c.name === s.cls) || {})
 // 숙제: 선생님이 낸 Words 시험. 일주일 안에 낸 것과, 한 달 안에 냈는데 아직 안 본 것. 학생이 보면 저절로 체크돼요
 function homework(s) {
   const u = (D.students || []).find(x => x.name === s.name); if (!u) return [];
-  const day = 864e5, ago = t => Date.now() - (t.createdAt || 0);
+  const day = 864e5, ago = t => (t.from ? pd(NOW) - pd(t.from) : Date.now() - (t.createdAt || 0)), ended = t => (t.until ? NOW > t.until : t.closed);
   return (D.tests || []).filter(t => !t.paper && (t.studentIds && t.studentIds.length ? t.studentIds.includes(u.id) : (t.classIds || []).includes(u.classId)))
     .map(t => ({ t, sub: (D.subs || []).filter(x => x.testId === t.id && x.uid === u.id).sort((a, b) => (b.at || 0) - (a.at || 0))[0] }))
-    .filter(({ t, sub }) => (sub || !t.closed) && (ago(t) < 7 * day || (!sub && ago(t) < 30 * day))).reverse();
+    .filter(({ t, sub }) => (sub || !ended(t)) && !(t.from && NOW < t.from) && (ago(t) < 7 * day || (!sub && ago(t) < 30 * day))).reverse();
 }
 const DV = '<i class="dv"></i>'; // 한 칸에 두 개면 사이에 줄
 function todayBoard() {

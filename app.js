@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230032642';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230032642';
-import { readOld, planImport } from './roster.js?v=20261230032642';
+import { createStore, teacherEmail } from './store.js?v=20261230033012';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230033012';
+import { readOld, planImport } from './roster.js?v=20261230033012';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -283,8 +283,12 @@ function render() {
   const sy = window.scrollY, sx = window.scrollX;
   const act = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-a]');
   const focusKey = act ? `[data-a="${act.dataset.a}"]${act.dataset.i != null ? `[data-i="${act.dataset.i}"]` : ''}${act.dataset.id ? `[data-id="${act.dataset.id}"]` : ''}${act.dataset.v ? `[data-v="${CSS.escape(act.dataset.v)}"]` : ''}` : null;
+  const cb = document.activeElement && document.activeElement.matches && document.activeElement.matches('.dd.keep input') ? document.activeElement.dataset : null;
+  const openDd = [...document.querySelectorAll('.dd.keep[open]')].map(d => d.id);
   renderInner();
   saveSnap();
+  openDd.forEach(id => { const d = document.getElementById(id); if (d) d.open = true; });
+  if (cb) { const el = $app().querySelector(`.dd.keep [data-ch="${cb.ch}"][data-id="${cb.id}"]`); if (el) el.focus({ preventScroll: true }); }
   if (!$app().querySelector('[data-autofocus]')) {
     window.scrollTo(sx, sy);
     if (focusKey) { const el = $app().querySelector(focusKey); if (el) el.focus({ preventScroll: true }); }
@@ -388,7 +392,7 @@ const clsName = c => c ? c.name + (c.teacher && c.teacher.trim() ? ` (${c.teache
 function studentShell() {
   const st = S.screen === 'study' && S.study;
   if (st) return `<div class="swrap focus m-${st.done ? 'done' : st.mode === 'memo' ? 'card' : 'quiz'}"><main class="panel" aria-live="polite">${studyView()}</main></div>`;
-  const todo = D.tests.filter(t => !t.closed && !subOf(t.id, store.user.uid)).length;
+  const todo = D.tests.filter(t => !ended(t) && !soon(t) && !subOf(t.id, store.user.uid)).length;
   const nav = [['sets', '단어', ''], ['tests', '시험', todo ? `<span class="count-dot" aria-label="볼 시험 ${todo}개">${todo}</span>` : '']]
     .map(([v, n, x]) => `<button class="nv nv-${v}" data-a="view" data-v="${v}" ${S.view === v ? 'aria-current="page"' : ''}><span>${n}</span>${x}</button>`).join('');
   return `<div class="swrap"><header class="shead">${LOGO}<span class="mybook">내 단어장</span><b class="push">${esc(store.user.name)}</b>${demo ? '<button class="b s" data-a="demo-as" data-v="teacher" aria-label="선생님 화면">선생님<span class="wid"> 화면</span></button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
@@ -677,8 +681,7 @@ const quizClasses = () => { const on = quizSets(); return D.classes.map(c => c.i
 function eachTestBox() {
   const n = quizSets().filter(x => x.words.length).length, cls = quizClasses();
   return `<section class="box eachbox"><h2>세트마다 온라인 시험 내기</h2>
-    <div class="field-label">시험 볼 반</div>
-    ${D.classes.length ? `<div class="chips">${D.classes.map(c => { const on = cls.includes(c.id); return `<button class="chip sq ${on ? 'on' : ''}" data-a="quiz-cls" data-id="${c.id}" aria-pressed="${on}">${esc(clsName(c))}</button>`; }).join('')}</div>` : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}
+    <div class="ctop"><div><div class="field-label">시험 볼 반</div>${D.classes.length ? pickClasses('quiz-dd', 'quiz-cls', cls) : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}</div><div class="when">${whenFields()}</div></div>
     <button class="outline" data-a="quiz-each" ${n && cls.length ? '' : 'disabled'}>${!n ? '시험 범위에서 세트를 골라 주세요' : !cls.length ? '시험 볼 반을 골라 주세요' : `시험 ${n}개 한 번에 내기`}</button>
   </section>`;
 }
@@ -722,6 +725,7 @@ async function eachPapers() {
 async function createEachTests() {
   const sets = quizSets().filter(x => x.words.length), classIds = quizClasses(), book = bookOf(S.quiz.bookId), sen = S.quiz.kind === 'sentence', qt = sen ? 'order' : S.opt.qtype;
   if (!sets.length || !classIds.length) return;
+  const bad = whenErr(whenOf()); if (bad) return toast(bad);
   await guarded(async () => {
     const at = Date.now(); let made = 0;
     try {
@@ -730,10 +734,10 @@ async function createEachTests() {
         const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
         const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
         // 앞 세트가 목록에서 위에 오도록 시간을 조금씩 다르게 적어요
-        const doc = { title: `${sheetTitle(book, [set]) || set.title} 시험`, classIds: [...classIds], setIds: [set.id], kind: sen ? 'sentence' : 'word', dir: S.opt.dir, qtype: qt, items, createdAt: at - made, by: store.user.name };
+        const doc = { title: `${sheetTitle(book, [set]) || set.title} 시험`, classIds: [...classIds], setIds: [set.id], kind: sen ? 'sentence' : 'word', dir: S.opt.dir, qtype: qt, items, createdAt: at - made, by: store.user.name, ...whenOf() };
         const id = await store.add('tests', doc); D.tests.push({ id, ...doc }); made++;
       }
-      S.quiz.sel = []; S.quiz.cls = null; toast(`시험 ${made}개를 냈어요. 낸 시험에서 볼 수 있어요`);
+      S.quiz.sel = []; S.quiz.cls = null; toast(`시험 ${made}개를 냈어요. 시험 메뉴에서 볼 수 있어요`);
     } catch (e) { // 중간에 끊기면 이미 낸 세트는 골라 둔 것에서 빼서, 다시 눌러도 두 번 나가지 않아요
       S.quiz.cls = classIds; const sent = sets.slice(0, made).map(x => x.id); S.quiz.sel = S.quiz.sel.filter(id => !sent.includes(id));
       console.error(e); toast(`${made}개만 냈어요. 남은 세트는 다시 눌러 주세요`);
@@ -1265,7 +1269,7 @@ async function createAssigned(fd) {
   const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i],
     ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
   const doc = { title: String(fd.get('title')).trim(), classIds, setIds: [...new Set(picked.map(w => w.sid))], kind: sen ? 'sentence' : 'word',
-    dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name };
+    dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name, ...whenOf() };
   S.formErr = '';
   await guarded(async () => {
     const id = await store.add('tests', doc);
@@ -1314,7 +1318,8 @@ function resumeStudy(st) { delete st.spokenFor; S.study = st; S.screen = 'study'
 function dropPaused(testId) { const p = loadPaused(); if (p[testId]) { delete p[testId]; savePaused(p); } }
 function startAssigned(id) {
   const t = D.tests.find(x => x.id === id); if (!t) return;
-  if (t.closed) return toast('선생님이 마감한 시험이에요');
+  if (ended(t)) return toast('마감한 시험이에요');
+  if (soon(t)) return toast(`${mdDay(t.from)}부터 볼 수 있어요`);
   const saved = loadPaused()[id];
   if (saved) { dropPaused(id); S.study = saved; S.screen = 'study'; window.scrollTo({ top: 0 }); toast('보던 곳부터 이어서 봐요'); return render(); }
   const st = { mode: 'test', setId: '__test', testId: t.id, title: t.title, sentence: t.kind === 'sentence', back: 'tests', i: 0, done: false, good: 0, bad: 0, dir: t.dir,
@@ -1324,14 +1329,15 @@ function startAssigned(id) {
 }
 function myTestsView() {
   const f = S.testFilter || 'todo', uid = store.user.uid, paused = loadPaused();
-  const todo = D.tests.filter(t => !t.closed && !subOf(t.id, uid)), done = D.tests.filter(t => subOf(t.id, uid));
+  const wait = D.tests.filter(t => !ended(t) && !subOf(t.id, uid)), todo = wait.filter(t => !soon(t)), later = wait.filter(soon).sort((a, b) => a.from.localeCompare(b.from)), done = D.tests.filter(t => subOf(t.id, uid));
   const bookName = t => { const st = setOf((t.setIds || [])[0]), b = st && bookOf(st.bookId), c = b && catOf(b.categoryId); return b ? `${c ? c.name + ' ' : ''}${bkFull(b)}, ` : ''; };
   const go = (t, again) => paused[t.id] ? `이어서 보기 (${paused[t.id].i + 1} / ${paused[t.id].items.length})` : again ? '다시 보기' : '시험 시작하기';
   return `<h1 class="sr">시험 보기</h1>
   <div class="optset two-up" role="group" aria-label="시험 종류">${[['todo', '볼 시험', todo], ['done', '끝난 시험', done]].map(([v, n, l]) => `<button class="pickb" data-a="test-filter" data-v="${v}" aria-pressed="${f === v}">${n} ${l.length}</button>`).join('')}</div>
   ${f === 'done' ? done.map(t => { const x = subOf(t.id, uid);
-      return `<div class="donerow">${pgBar(x.score, x.total, `<b class="num">${esc(t.title)}</b>`, `${x.score} / ${x.total}`, 'blue')}${t.closed ? '<span class="mut sm">마감</span>' : `<button class="b" data-a="take-test" data-id="${t.id}" aria-label="${esc(t.title)} ${go(t, true)}">${go(t, true)}</button>`}</div>`; }).join('') || '<div class="empty">아직 끝낸 시험이 없어요.</div>'
-    : todo.map(t => `<section class="todo"><h2 class="num">${esc(t.title)}</h2><p>${esc(bookName(t))}${t.items.length}문항</p><button class="primary" data-a="take-test" data-id="${t.id}">${go(t)}</button></section>`).join('') || '<div class="empty">지금 볼 시험이 없어요.</div>'}`;
+      return `<div class="donerow">${pgBar(x.score, x.total, `<b class="num">${esc(t.title)}</b>`, `${x.score} / ${x.total}`, 'blue')}${ended(t) ? '<span class="mut sm">마감</span>' : `<button class="b" data-a="take-test" data-id="${t.id}" aria-label="${esc(t.title)} ${go(t, true)}">${go(t, true)}</button>`}</div>`; }).join('') || '<div class="empty">아직 끝낸 시험이 없어요.</div>'
+    : (todo.map(t => `<section class="todo"><h2 class="num">${esc(t.title)}</h2><p>${esc(bookName(t))}${t.items.length}문항${t.until ? `<br><b>${mdDay(t.until)}까지</b>` : ''}</p><button class="primary" data-a="take-test" data-id="${t.id}">${go(t)}</button></section>`).join('') || (later.length ? '' : '<div class="empty">지금 볼 시험이 없어요.</div>'))
+      + later.map(t => `<section class="todo later"><h2 class="num">${esc(t.title)}</h2><p>${esc(bookName(t))}${t.items.length}문항<br><b>${mdDay(t.from)}부터 볼 수 있어요</b></p></section>`).join('')}`;
 }
 function testReportView() {
   const t = D.tests.find(x => x.id === S.reportTestId);
@@ -1345,7 +1351,7 @@ function testReportView() {
     return { it, i, ok, n: ans.length, who, rate: ans.length ? pct(ok, ans.length) : null, wrongs: [...new Set(ans.filter(a => !a.ok).map(a => a.given).filter(Boolean))].slice(0, 3) }; });
   const sorted = [...qstat].sort((a, b) => (a.rate ?? 101) - (b.rate ?? 101));
   return `<div><button class="linkbtn" data-a="report-close" style="font-size:14px">← ${S.view === 'given' ? '시험으로' : inQuiz ? '시험 만들기로' : esc(c ? clsName(c) : '반') + '으로'}</button></div>
-  <div class="ph" style="margin-top:-12px"><div><h1>${esc(t.title)}</h1><div class="sub" style="margin-top:10px">${t.items.length}문항 · ${QTYPE_NAME[t.qtype] || ''} · ${fmtDate(t.createdAt)} 출제 · ${t.studentIds && t.studentIds.length ? `대상 학생 ${t.studentIds.length}명` : '반 전체'}</div></div>
+  <div class="ph" style="margin-top:-12px"><div><h1>${esc(t.title)}</h1><div class="sub" style="margin-top:10px">${t.items.length}문항 · ${QTYPE_NAME[t.qtype] || ''} · ${spanOf(t)} · ${t.studentIds && t.studentIds.length ? `대상 학생 ${t.studentIds.length}명` : '반 전체'}</div></div>
     <button class="small-btn danger" data-a="test-del" data-id="${t.id}">시험 삭제</button></div>
   <div class="stats">
     <div class="stat-card"><span>응시한 학생</span><b>${subs.length} / ${students.length}명</b></div>
@@ -1395,7 +1401,7 @@ function classTestView() {
   const chip = (a, v, label, on) => `<button type="button" class="chip sq ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" style="flex:1;text-align:center;white-space:nowrap" aria-pressed="${on}">${label}</button>`;
   return `<div><button class="linkbtn" data-a="ct-close" style="font-size:14px">← ${ct.gv ? '시험 목록으로' : esc(clsName(c)) + '으로'}</button></div>
   <div class="ph" style="margin-top:-12px"><h1>${ct.gv ? '' : esc(clsName(c)) + ' '}시험 내기</h1></div>
-  ${ct.gv ? `<section class="box"><h2 style="margin-bottom:12px">시험 볼 반</h2><div class="chips">${D.classes.map(x => `<button class="chip ${x.id === c.id ? 'on' : ''}" data-a="ct-cls" data-id="${x.id}" aria-pressed="${x.id === c.id}">${esc(clsName(x))}</button>`).join('')}</div></section>` : ''}
+  <section class="box ctop">${ct.gv ? `<label>시험 볼 반<select class="select" data-ch="ct-cls">${classOpts(c.id)}</select></label>` : ''}<div class="when">${whenFields()}</div></section>
   <section class="box"><h2 style="margin-bottom:12px">시험 범위</h2>
     ${cats.length ? `<div class="pick2"><div><div class="field-label" style="margin-bottom:6px">목록</div>
     <div class="chips">${cats.map(x => `<button class="chip ${cat && cat.id === x.id ? 'on' : ''}" data-a="ct-cat" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div></div>
@@ -1439,9 +1445,10 @@ async function createClassTest(fd) {
   const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
   const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i],
     ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
+  if (whenErr(whenOf())) { S.formErr = whenErr(whenOf()); return render(); }
   if (S.ct.target === 'pick' && !(S.ct.stu || []).length) { S.formErr = '시험을 낼 학생을 한 명 이상 골라 주세요.'; return render(); }
   const doc = { title: String(fd.get('title')).trim() || src.title + ' 시험', classIds: [S.ct.classId], ...(S.ct.target === 'pick' ? { studentIds: [...S.ct.stu] } : {}), setIds: [...S.ct.sel], kind: sen ? 'sentence' : 'word',
-    dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name };
+    dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name, ...whenOf() };
   S.formErr = '';
   await guarded(async () => {
     const id = await store.add('tests', doc);
@@ -1484,7 +1491,7 @@ function gatherOf(uid, kind, src) {
 const wrState = () => { const v = S.wr = S.wr || { kind: 'word', all: false, off: {}, stu: {}, more: {} }; v.src = v.src || 'both'; v.kind = 'word'; return v; }; // 지금은 단어만 다시 시험 내요(Haley). 문장도 내려면 종류 고르기를 되살리면 돼요
 const WR_NAME = { test: '틀린', self: '모른', both: '틀리거나 모르는' };
 // 틀린 단어로 낸 시험을 아직 안 본 학생은 처음에 골라 두지 않아요
-const wrWaiting = (uid, kind) => D.tests.some(t => t.wrong && !t.closed && t.kind === kind && (t.studentIds || []).includes(uid) && !subOf(t.id, uid));
+const wrWaiting = (uid, kind) => D.tests.some(t => t.wrong && !ended(t) && t.kind === kind && (t.studentIds || []).includes(uid) && !subOf(t.id, uid));
 function wrRows() {
   const v = wrState();
   return D.students.filter(s => s.classId === S.classId).map(s => {
@@ -1512,19 +1519,21 @@ function wrongView() {
       ${sen ? '' : `<div><div class="lb">문제 방향</div>${seg('opt-dir', dirs, o.dir)}</div><div><div class="lb">유형</div>${seg('opt-qtype', types, qt)}</div>`}</div></details>
     <button class="primary" data-a="wr-make" ${on.length ? '' : 'disabled'}>${on.length ? `${on.length}명에게 ` : ''}시험 내기</button>
   </section>
+  <div class="when line">${whenFields()}</div>
   <p class="help wrhelp">학생마다 자기가 ${{ test: '시험에서 틀린', self: '공부하다 모른다고 하거나 틀린', both: '틀리거나 모른다고 한' }[v.src]} ${sen ? '문장으로' : '단어로'} 시험이 따로 나가요. ${sen ? '문장을' : '단어를'} 누르면 이번 시험에서 빼요.</p>
   <div class="wrlist">${rows.map(r => `<div class="wrrow"><label class="wrwho"><input type="checkbox" data-ch="wr-stu" data-id="${r.s.id}" ${r.on ? 'checked' : ''} ${r.pick.length ? '' : 'disabled'} aria-label="${esc(r.s.name)}에게 내기"><span><b class="sname">${esc(r.s.name)}</b><small>${r.shown.length ? (r.pick.length === r.shown.length ? `${r.shown.length}개` : `${r.shown.length}개 중 ${r.pick.length}개`) : ''}${r.wait ? `${r.shown.length ? ', ' : ''}낸 시험을 아직 안 봤어요` : ''}</small></span></label>
     <div class="wrws">${r.shown.length ? words(r) : `<span class="muted">${r.list.length ? `${v.src === 'self' ? '몰랐던' : '틀렸던'} ${what} ${r.list.length}개를 이제 모두 알아요` : (v.src !== 'self' && D.subs.some(x => x.uid === r.s.id)) || (v.src !== 'test' && D.allProg.some(x => x.uid === r.s.id)) ? `${WR_NAME[v.src]} ${sen ? '문장이' : '단어가'} 없어요` : v.src === 'test' ? '아직 본 시험이 없어요' : '아직 공부한 기록이 없어요'}</span>`}</div></div>`).join('') || '<div class="empty">이 반에 학생이 없어요.</div>'}</div>`;
 }
 async function createWrongTests() {
-  const v = wrState(), sen = v.kind === 'sentence', qt = sen ? 'order' : S.opt.qtype, rows = wrRows().filter(r => r.on), now = new Date();
+  const v = wrState(), sen = v.kind === 'sentence', qt = sen ? 'order' : S.opt.qtype, rows = wrRows().filter(r => r.on), now = new Date(), bad = whenErr(whenOf());
+  if (bad) return toast(bad);
   if (!rows.length) return toast('시험을 낼 학생을 골라 주세요');
   const title = `${v.src === 'self' ? '모른' : '틀린'} ${sen ? '문장' : '단어'} ${now.getMonth() + 1}월 ${now.getDate()}일`;
   await guarded(async () => {
     for (const r of rows) {
       const ws = shuffle(r.pick.map(x => x.w)), types = qt === 'mix' ? shuffle(ws.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : ws.map(() => qt);
       const items = ws.map((w, i) => ({ ...w, type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, setOf(w.sid) || { words: ws }, S.opt.dir) } : {}) }));
-      const doc = { title, wrong: true, classIds: [S.classId], studentIds: [r.s.id], setIds: [...new Set(ws.map(w => w.sid).filter(Boolean))], kind: v.kind, dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name };
+      const doc = { title, wrong: true, classIds: [S.classId], studentIds: [r.s.id], setIds: [...new Set(ws.map(w => w.sid).filter(Boolean))], kind: v.kind, dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name, ...whenOf() };
       const id = await store.add('tests', doc); D.tests.unshift({ id, ...doc }); delete v.stu[r.s.id];
     }
     v.off = {}; toast(`${rows.length}명에게 ${sen ? '문장' : '단어'} 시험을 냈어요`); render();
@@ -1534,30 +1543,50 @@ async function createWrongTests() {
 /* ───────── 낸 시험 관리 ─────────
    온라인으로 낸 시험을 반과 상관없이 한곳에서 봐요. 이름·반·학생 고치기, 마감(학생이 더 못 봐요), 삭제.
    S.gv = 고른 반(cls), 보기(st), 고른 시험(sel), 수정 창(ed). 틀린 단어 시험은 학생마다 따로 나가서 한 줄로 묶어요 */
+// 시험 보는 날(from)과 마감 날짜(until): 'YYYY-MM-DD'. 마감 날짜가 지나면 저절로 마감돼요. until이 없는 예전 시험은 closed를 봐요
+const addDay = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
+const ended = t => (t.until ? today() > t.until : !!t.closed), soon = t => !!t.from && today() < t.from;
+const mdDay = s => { const [y, m, d] = s.split('-').map(Number); return `${m}/${d} (${DOW[new Date(y, m - 1, d).getDay()]})`; };
+const spanOf = t => `${mdDay(fromOf(t))} ~ ${t.until ? mdDay(t.until) : ended(t) ? '마감' : '정하지 않음'}`;
+const fromOf = t => t.from || ymd(new Date(t.createdAt || Date.now()));
+const whenOf = () => S.when || { from: today(), until: addDay(today(), 7) };
+const whenFields = (w = whenOf(), ch = 'when', c = 'input') => `<label>시험 보는 날<input class="${c}" type="date" name="from" data-ch="${ch}" value="${w.from || ''}"></label><label>마감 날짜<input class="${c}" type="date" name="until" data-ch="${ch}" value="${w.until || ''}" min="${w.from || ''}"></label>`;
+const whenErr = w => (!w.from ? '시험 보는 날을 골라 주세요.' : !w.until ? '마감 날짜를 골라 주세요.' : w.until < w.from ? '마감 날짜는 시험 보는 날과 같거나 그 뒤여야 해요.' : w.until < today() ? '마감 날짜가 이미 지났어요. 다시 골라 주세요.' : '');
+// 다시 그리지 않고 값만 바꿔요(날짜를 적는 도중에 칸이 풀리지 않게). 보는 날이 마감보다 늦어지면 마감도 일주일 뒤로 옮겨요
+function whenSet(el, w) {
+  w[el.name] = el.value; const u = el.closest('.when').querySelector('[name=until]');
+  if (el.name === 'from') { u.min = w.from; if (w.from && w.until && w.until < w.from) u.value = w.until = addDay(w.from, 7); }
+  return w;
+}
+// 반 고르기: 누르면 아래로 펼쳐지는 목록. pickClasses는 여러 반을 고를 때
+const classOpts = (cur, all) => `${all ? `<option value="" ${cur ? '' : 'selected'}>${all}</option>` : ''}${D.classes.map(c => `<option value="${c.id}" ${c.id === cur ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('')}`;
+const pickClasses = (id, ch, on) => `<details class="dd keep" id="${id}"><summary aria-label="시험 볼 반"><span>${D.classes.filter(c => on.includes(c.id)).map(c => esc(clsName(c))).join(', ') || '반 고르기'}</span></summary><div class="ddl" role="group" aria-label="시험 볼 반">${D.classes.map(c => `<label><input type="checkbox" data-ch="${ch}" data-id="${c.id}" ${on.includes(c.id) ? 'checked' : ''}>${esc(clsName(c))}</label>`).join('')}</div></details>`;
 const testGroups = list => { const rows = []; list.forEach(t => { const g = t.wrong && rows.find(r => r[0].wrong && r[0].title === t.title && r[0].classIds[0] === t.classIds[0]); if (g) g.push(t); else rows.push([t]); }); return rows; };
 const gvS = () => (S.gv = S.gv || { cls: '', st: 'all', sel: [], ed: null });
 const inTest = t => targetsOf(t, D.students.filter(s => t.classIds.includes(s.classId)));
-const shut = g => g.every(t => t.closed);
+const shut = g => g.every(ended), yet = g => !shut(g) && g.every(soon), stOf = g => (shut(g) ? 'shut' : yet(g) ? 'soon' : 'open');
 const gvRows = () => { const v = gvS(); return testGroups(D.tests.filter(t => !v.cls || t.classIds.includes(v.cls))); };
-const gvShown = () => { const v = gvS(); return gvRows().filter(g => v.st === 'all' || shut(g) === (v.st === 'shut')); };
+const gvShown = () => { const v = gvS(); return gvRows().filter(g => v.st === 'all' || stOf(g) === v.st); };
 const gvPicked = () => gvShown().filter(g => gvS().sel.includes(g[0].id));
 const gvGroup = id => testGroups(D.tests).find(g => g.some(t => t.id === id));
 function givenView() {
   if (S.ct && S.ct.gv) return classTestView();
-  const v = gvS(), all = gvRows(), rows = gvShown(), pick = rows.filter(g => v.sel.includes(g[0].id)), off = pick.length ? '' : 'disabled', reopen = pick.length > 0 && pick.every(shut);
+  const v = gvS(), all = gvRows(), rows = gvShown(), pick = rows.filter(g => v.sel.includes(g[0].id)), off = pick.length ? '' : 'disabled';
   if (!D.tests.length) return `<div class="empty">아직 낸 시험이 없어요.${D.classes.length ? '<br><button class="primary" data-a="ct-new" style="margin-top:18px">시험 내기</button>' : ' 관리에서 반을 먼저 만들어 주세요.'}</div>`;
   const btn = (a, k, n, cur) => `<button class="pickb" data-a="${a}" data-v="${k}" aria-pressed="${cur === k}">${n}</button>`;
-  return `<h1 class="sr">낸 시험</h1><div class="tbar gvbar"><div class="optset" role="group" aria-label="반 고르기">${btn('gv-cls', '', '전체 반', v.cls)}${D.classes.map(c => btn('gv-cls', c.id, esc(c.name), v.cls)).join('')}</div>
-    <div class="optset" role="group" aria-label="보기">${[['all', '모두', all.length], ['open', '진행 중', all.filter(g => !shut(g)).length], ['shut', '마감', all.filter(shut).length]].map(([k, n, c]) => btn('gv-st', k, `${n} ${c}`, v.st)).join('')}</div>
-    <span class="push"></span><div class="gvact"><button class="linkbtn" data-a="gv-all">모두 선택</button><button class="b" data-a="gv-shuts" ${off}><span class="tw" data-t="다시 열기">${reopen ? '다시 열기' : '마감'}</span></button><button class="b" data-a="gv-dels" ${off}>삭제</button>${D.classes.length ? '<button class="b k" data-a="ct-new">시험 내기</button>' : ''}</div></div>
-  ${rows.length ? `<table class="t fit gvt"><thead><tr><th scope="col" style="width:29%">시험</th><th scope="col" style="width:15%">반</th><th scope="col" style="width:9%">본 학생</th><th scope="col" style="width:9%">평균</th><th scope="col">안 본 학생</th><th scope="col" style="width:128px"><span class="sr">관리</span></th></tr></thead><tbody>
+  const cnt = k => all.filter(g => stOf(g) === k).length;
+  return `<h1 class="sr">낸 시험</h1><div class="tbar gvbar"><select class="i gvcls" data-ch="gv-cls" aria-label="반 고르기">${classOpts(v.cls, '전체 반')}</select>
+    <div class="optset" role="group" aria-label="보기">${[['all', '모두', all.length], ['open', '진행 중', cnt('open')], ['soon', '예정', cnt('soon')], ['shut', '마감', cnt('shut')]].map(([k, n, c]) => btn('gv-st', k, `${n} ${c}`, v.st)).join('')}</div>
+    <span class="push"></span><div class="gvact"><button class="linkbtn" data-a="gv-all">모두 선택</button><button class="b" data-a="gv-dels" ${off}>삭제</button>${D.classes.length ? '<button class="b k" data-a="ct-new">시험 내기</button>' : ''}</div></div>
+  ${rows.length ? `<table class="t fit gvt"><thead><tr><th scope="col" style="width:22%">시험</th><th scope="col" style="width:13%">반</th><th scope="col" style="width:17%">시험 보는 날 ~ 마감</th><th scope="col" style="width:8%">본 학생</th><th scope="col" style="width:8%">평균</th><th scope="col">안 본 학생</th><th scope="col" style="width:68px"><span class="sr">관리</span></th></tr></thead><tbody>
     ${rows.map(g => { const t = g[0], end = shut(g), L = g.flatMap(q => inTest(q).map(s => [s, subOf(q.id, s.id)])), done = L.filter(x => x[1]), wait = L.filter(x => !x[1]).map(x => x[0].name), avg = done.length ? Math.round(done.reduce((n, [, x]) => n + pct(x.score, x.total), 0) / done.length) : null;
-      return `<tr class="${end ? 'end' : ''}"><th scope="row"><div class="ppn"><input type="checkbox" data-ch="gv-pick" data-id="${t.id}" ${pick.includes(g) ? 'checked' : ''} aria-label="${esc(t.title)} 고르기"><div><button class="g nmb" data-a="${t.wrong ? 'gv-edit' : 'report-open'}" data-id="${t.id}" title="${t.wrong ? '학생마다 결과 보기' : '결과 보기'}">${esc(t.title)}</button>${end ? '<span class="gvend">마감</span>' : ''}<div class="mut sm">${fmtDate(t.createdAt)}, ${t.wrong ? '학생마다 다른 문제' : `${t.items.length}문항`}</div></div></div></th>
+      return `<tr class="${end ? 'end' : ''}"><th scope="row"><div class="ppn"><input type="checkbox" data-ch="gv-pick" data-id="${t.id}" ${pick.includes(g) ? 'checked' : ''} aria-label="${esc(t.title)} 고르기"><div><button class="g nmb" data-a="${t.wrong ? 'gv-edit' : 'report-open'}" data-id="${t.id}" title="${t.wrong ? '학생마다 결과 보기' : '결과 보기'}">${esc(t.title)}</button>${end ? '<span class="gvend">마감</span>' : yet(g) ? '<span class="gvend">예정</span>' : ''}<div class="mut sm">${t.wrong ? '학생마다 다른 문제' : `${t.items.length}문항`}</div></div></div></th>
         <td data-l="반">${t.classIds.map(id => esc((clsOf(id) || { name: '없어진 반' }).name)).join(', ') || '-'}${!t.wrong && (t.studentIds || []).length ? `<div class="mut sm">학생 ${inTest(t).length}명만</div>` : ''}</td>
+        <td data-l="날짜"><span class="gvd">${spanOf(t)}</span></td>
         <td data-l="본 학생">${done.length} / ${L.length}</td><td data-l="평균"><b class="num">${avg == null ? '-' : avg + '%'}</b></td>
         <td data-l="안 본 학생"><span class="sm">${!L.length ? '<span class="mut">받은 학생이 없어요</span>' : wait.length ? `${wait.slice(0, 6).map(esc).join(', ')}${wait.length > 6 ? ` 외 ${wait.length - 6}명` : ''}` : '<span class="mut">모두 봤어요</span>'}</span></td>
-        <td class="r"><div class="gvbt"><button class="b" data-a="gv-edit" data-id="${t.id}" aria-label="${esc(t.title)} 수정">수정</button><button class="b" data-a="gv-shut" data-id="${t.id}" aria-label="${esc(t.title)} ${end ? '다시 열기' : '마감'}"><span class="tw" data-t="다시 열기">${end ? '다시 열기' : '마감'}</span></button></div></td></tr>`; }).join('')}</tbody></table>`
-    : `<div class="empty">${v.st === 'shut' ? '마감한 시험이 없어요.' : v.st === 'open' ? '진행 중인 시험이 없어요.' : '이 반에 낸 시험이 없어요.'}</div>`}${v.ed ? givenDialog(v.ed) : ''}`;
+        <td class="r"><div class="gvbt"><button class="b" data-a="gv-edit" data-id="${t.id}" aria-label="${esc(t.title)} 수정">수정</button></div></td></tr>`; }).join('')}</tbody></table>`
+    : `<div class="empty">${v.st === 'shut' ? '마감한 시험이 없어요.' : v.st === 'open' ? '진행 중인 시험이 없어요.' : v.st === 'soon' ? '예정된 시험이 없어요.' : '이 반에 낸 시험이 없어요.'}</div>`}${v.ed ? givenDialog(v.ed) : ''}`;
 }
 // 수정 창. 같은 시험을 다른 반에도 내려면 반을 더 고르면 돼요
 function givenDialog(e) {
@@ -1568,16 +1597,14 @@ function givenDialog(e) {
   <div class="dhead"><h2 id="gv-t">시험 수정</h2></div>
   <form data-form="gv-save" class="dbody hform gvf">
     <label class="w">시험 이름<input class="i" name="title" data-ch="gv-title" maxlength="60" required autocomplete="off" value="${esc(e.title)}" ${f}></label>
+    <div class="w when">${whenFields(e.when, 'gv-when', 'i')}</div>
     ${t.wrong ? `<div class="w"><div class="fl">학생마다 결과</div><div class="wrws">${g.flatMap(q => inTest(q).map(s => { const x = subOf(q.id, s.id); return `<button type="button" class="score-chip ${x ? '' : 'none'}" data-a="gv-report" data-id="${q.id}">${esc(s.name)} ${x ? `<b>${x.score} / ${x.total}</b>` : '아직'}</button>`; })).join('')}</div><p class="mut sm">학생마다 문제가 달라서 반과 학생은 바꿀 수 없어요.</p></div>`
-    : `<div class="w"><div class="fl">시험 볼 반</div><div class="optset" role="group" aria-label="시험 볼 반">${D.classes.map(c => chip('gv-ecls', c.id, esc(clsName(c)), e.cls.includes(c.id))).join('')}</div></div>
+    : `<div class="w"><div class="fl">시험 볼 반</div>${pickClasses('gv-dd', 'gv-ecls', e.cls)}</div>
     <div class="w"><div class="fl">시험 볼 학생</div><div class="optset" role="group" aria-label="시험 볼 학생">${chip('gv-who', 'all', '반 전체', !e.pick)}${chip('gv-who', 'pick', '학생 고르기', e.pick)}</div>
       ${e.pick ? `<div class="optset gvs" role="group" aria-label="학생">${stu.map(s => chip('gv-estu', s.id, esc(s.name), e.stu.includes(s.id), took(s) ? '<small>봤어요</small>' : '')).join('') || '<span class="mut sm">고른 반에 학생이 없어요.</span>'}</div>` : ''}</div>`}
     ${e.err ? `<p class="err w" role="alert">${esc(e.err)}</p>` : ''}
     <div class="pf-btns w"><button class="g danger" type="button" data-a="gv-del" data-id="${t.id}">시험 삭제</button><button class="b" type="button" data-a="gv-close">취소</button><button class="b k" type="submit">저장</button></div></form></div>`;
 }
-const gvShut = (list, closed) => guarded(async () => {
-  try { for (const t of list.flat()) if (!!t.closed !== closed) { await store.update('tests', t.id, { closed }); t.closed = closed; } toast(closed ? '마감했어요. 학생은 더 볼 수 없어요' : '다시 열었어요. 학생이 볼 수 있어요'); }
-  finally { gvS().sel = []; render(); } });
 async function gvDel(list) {
   if (!list.length || !await sure(`${list.length === 1 ? `"${list[0][0].title}" 시험을` : `고른 시험 ${list.length}개를`} 삭제할까요? 학생 점수와 틀린 단어 기록도 함께 안 보이게 돼요.`)) return;
   await guarded(async () => { const gone = new Set();
@@ -1587,18 +1614,14 @@ async function gvDel(list) {
 async function givenAction(a, ds) {
   const v = gvS(), e = v.ed, flip = (L, x) => (L.includes(x) ? L.filter(y => y !== x) : [...L, x]);
   switch (a) {
-    case 'gv-cls': v.cls = ds.v; v.sel = []; return render();
     case 'gv-st': v.st = ds.v; v.sel = []; return render();
     case 'gv-all': v.sel = flipAll(v.sel, gvShown().map(g => g[0].id)); return render();
-    case 'gv-shut': { const g = gvGroup(ds.id); return g && gvShut([g], !shut(g)); }
-    case 'gv-shuts': { const L = gvPicked(); return L.length && gvShut(L, !L.every(shut)); }
     case 'gv-dels': return gvDel(gvPicked());
     case 'gv-del': { const g = gvGroup(ds.id); return g && gvDel([g]); }
     case 'gv-report': v.ed = null; S.reportTestId = ds.id; window.scrollTo({ top: 0 }); return render();
     case 'gv-edit': { const g = gvGroup(ds.id), t = g && g[0]; if (!t) return;
-      v.ed = { id: t.id, title: t.title, cls: [...t.classIds], pick: !!(t.studentIds || []).length, stu: [...(t.studentIds || [])], err: '', fresh: true }; return render(); }
+      v.ed = { id: t.id, title: t.title, cls: [...t.classIds], pick: !!(t.studentIds || []).length, stu: [...(t.studentIds || [])], when: { from: fromOf(t), until: t.until || '' }, err: '', fresh: true }; return render(); }
     case 'gv-close': { const id = e && e.id; v.ed = null; render(); const b = id && $app().querySelector(`.gvbt [data-a="gv-edit"][data-id="${id}"]`); if (b) b.focus({ preventScroll: true }); return; }
-    case 'gv-ecls': e.cls = flip(e.cls, ds.id); e.err = ''; return render();
     case 'gv-who': e.pick = ds.id === 'pick'; e.err = ''; if (e.pick && !e.stu.length) e.stu = D.students.filter(s => e.cls.includes(s.classId)).map(s => s.id); return render();
     case 'gv-estu': e.stu = flip(e.stu, ds.id); e.err = ''; return render();
   }
@@ -1608,12 +1631,15 @@ async function givenSave(fd) {
   const t = g[0], title = String(fd.get('title') || '').trim(), fail = m => { e.err = m; e.title = title; render(); };
   if (!title) return fail('시험 이름을 적어 주세요.');
   if (title !== t.title && t.wrong && D.tests.some(q => !g.includes(q) && q.wrong && q.title === title && q.classIds[0] === t.classIds[0])) return fail('같은 이름의 시험이 있어요. 다른 이름을 적어 주세요.');
-  let next = { title };
+  const w = e.when, same = w.from === fromOf(t) && w.until === (t.until || '');
+  if (!same) { if (!w.from) return fail('시험 보는 날을 골라 주세요.'); if (!w.until) return fail('마감 날짜를 골라 주세요.'); if (w.until < w.from) return fail('마감 날짜는 시험 보는 날과 같거나 그 뒤여야 해요.'); }
+  const days = same ? {} : { from: w.from, until: w.until, closed: false };
+  let next = { title, ...days };
   if (!t.wrong) {
     const cls = e.cls.filter(clsOf), stu = e.pick ? e.stu.filter(id => { const s = D.students.find(x => x.id === id); return s && cls.includes(s.classId); }) : [];
     if (!cls.length) return fail('시험 볼 반을 하나 이상 골라 주세요.');
     if (e.pick && !stu.length) return fail('시험 볼 학생을 한 명 이상 골라 주세요.');
-    next = { title, classIds: cls, ...(e.pick || (t.studentIds || []).length ? { studentIds: stu } : {}) };
+    next = { title, ...days, classIds: cls, ...(e.pick || (t.studentIds || []).length ? { studentIds: stu } : {}) };
     const now = inTest({ ...t, ...next }), out = inTest(t).filter(s => subOf(t.id, s.id) && !now.includes(s));
     e.title = title;
     if (out.length && !await sure(`${out.map(s => s.name).join(', ')} 학생은 이미 이 시험을 봤어요. 빼면 이 시험 결과에서 안 보여요. 그래도 뺄까요?`)) return;
@@ -1645,7 +1671,7 @@ function resStudents(c, students, sets) {
   const cur = students.find(s => s.id === S.resStu) || students[0], ws = sets.filter(s => !isSen(s)), ss = sets.filter(isSen), tests = D.tests.filter(t => t.classIds.includes(c.id));
   const bar = (uid, list, n) => { if (!list.length) return ''; const [k, all] = knownIn(uid, list); return pgBar(k, all, n, `${pct(k, all)}%`); };
   return `<table class="t fit rest rstu"><thead><tr><th scope="col" style="width:15%">학생</th><th scope="col" style="width:25%">외운 정도</th><th scope="col" style="width:21%">최근 시험</th><th scope="col">틀린 단어</th></tr></thead><tbody>
-    ${students.map(s => { const mine = tests.filter(t => targetsOf(t, [s]).length), done = mine.map(t => [t, subOf(t.id, s.id)]).filter(x => x[1]).sort((a, b) => b[1].at - a[1].at), last = done[0], left = mine.filter(t => !subOf(t.id, s.id)), todo = left.filter(t => !t.closed).length, late = left.length - todo;
+    ${students.map(s => { const mine = tests.filter(t => targetsOf(t, [s]).length), done = mine.map(t => [t, subOf(t.id, s.id)]).filter(x => x[1]).sort((a, b) => b[1].at - a[1].at), last = done[0], left = mine.filter(t => !subOf(t.id, s.id)), todo = left.filter(t => !ended(t) && !soon(t)).length, late = left.filter(ended).length;
       const wr = wrongOf(s.id, 'word').filter(o => !o.ok), sn = wrongOf(s.id, 'sentence').filter(o => !o.ok).length;
       return `<tr class="${s.id === cur.id ? 'sel' : ''}"><th scope="row"><button class="g nmb" data-a="res-stu" data-id="${s.id}" aria-pressed="${s.id === cur.id}" title="누르면 아래에 자세히 나와요">${esc(s.name)}</button></th>
         <td data-l="외운 정도"><div class="stack">${bar(s.id, ws, '단어')}${bar(s.id, ss, '문장')}${sets.length ? '' : '<span class="mut sm">배정된 세트 없음</span>'}</div></td>
@@ -1667,7 +1693,7 @@ function resOne(s, sets, tests) {
     <div><div><h3>세트별 진도</h3>${setTiles(s.id, sets)}</div>
       <div><h3>틀린 단어 ${left.length}개${many ? ` <span class="mut">2번 이상 틀린 단어 ${many}개</span>` : ''}</h3><div class="wrws">${left.map(wchip).join('') || `<span class="mut sm">${mine.some(x => x[1].length) ? '틀린 단어가 없어요' : '아직 본 시험이 없어요'}</span>`}</div></div></div>
     <h3>시험 점수</h3>${mine.length ? `<table class="t fit rt ctr"><thead><tr><th scope="col" style="width:30%">시험</th><th scope="col" style="width:15%">시험 친 날</th><th scope="col" style="width:16%">점수</th><th scope="col">틀린 단어</th></tr></thead><tbody>${mine.map(([t, all]) => { const x = all[all.length - 1], bad = x ? (x.answers || []).map((an, i) => (an.ok ? null : t.items[i])).filter(Boolean) : [];
-      return `<tr><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}" title="이 시험의 전체 결과 보기">${esc(t.title)}</button></th><td data-l="시험 친 날">${x ? `<span class="sm">${fmtDate(x.at)}</span>` : ''}</td><td data-l="점수">${x ? `<div><b class="num ltest">${x.score} / ${x.total}</b></div>` : (t.closed ? '<span class="mut sm">안 보고 마감</span>' : '<span class="badt sm">아직 안 봤어요</span>')}</td><td data-l="틀린 단어"><div class="sm">${!x ? '' : !bad.length ? '<span class="mut">없음</span>' : t.kind === 'sentence' ? `문장 ${bad.length}개` : bad.map(w => esc(w.en)).join(', ')}</div></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut sm">이 학생에게 낸 시험이 없어요.</p>'}
+      return `<tr><th scope="row"><button class="g nmb" data-a="report-open" data-id="${t.id}" title="이 시험의 전체 결과 보기">${esc(t.title)}</button></th><td data-l="시험 친 날">${x ? `<span class="sm">${fmtDate(x.at)}</span>` : ''}</td><td data-l="점수">${x ? `<div><b class="num ltest">${x.score} / ${x.total}</b></div>` : (ended(t) ? '<span class="badt sm">안 보고 마감</span>' : soon(t) ? `<span class="mut sm">${mdDay(t.from)}부터</span>` : '<span class="mut sm">아직 안 봤어요</span>')}</td><td data-l="틀린 단어"><div class="sm">${!x ? '' : !bad.length ? '<span class="mut">없음</span>' : t.kind === 'sentence' ? `문장 ${bad.length}개` : bad.map(w => esc(w.en)).join(', ')}</div></td></tr>`; }).join('')}</tbody></table>` : '<p class="mut sm">이 학생에게 낸 시험이 없어요.</p>'}
     ${prac.length ? `<h3>혼자 연습한 점수</h3><p class="sm prac">${prac.map(r => `<span>${esc(r.setTitle)} <b class="num">${r.score} / ${r.total}</b> <span class="mut">${fmtDate(r.at)}</span></span>`).join('')}</p>` : ''}</section>`;
 }
 // 세트 진도: 학생마다 세트를 얼마나 외웠는지 (세트 이름을 누르면 그 세트로 가요)
@@ -1682,7 +1708,7 @@ function resTests(c, students) {
   if (!rows.length) return '<div class="empty">아직 낸 시험이 없어요. 위의 "시험 내기"로 낼 수 있어요.</div>';
   return `<table class="t fit rest"><thead><tr><th scope="col" style="width:27%">시험</th><th scope="col" style="width:11%">본 학생</th><th scope="col" style="width:11%">평균</th><th scope="col">학생 점수</th></tr></thead><tbody>
     ${rows.map(g => { const L = g.flatMap(t => targetsOf(t, students).map(s => [t, s, subOf(t.id, s.id)])), done = L.filter(x => x[2]), avg = done.length ? Math.round(done.reduce((n, [, , x]) => n + pct(x.score, x.total), 0) / done.length) : null, t = g[0], chip = (tag, more, s, x) => `<${tag} class="score-chip ${x ? '' : 'none'}" ${more}>${esc(s.name)} ${x ? `<b>${x.score} / ${x.total}</b>` : '아직'}</${tag}>`;
-      return `<tr><th scope="row">${t.wrong ? `<b class="sname">${esc(t.title)}</b>` : `<button class="g nmb" data-a="report-open" data-id="${t.id}">${esc(t.title)}</button>`}<div class="mut sm">${fmtDate(t.createdAt)}, ${t.wrong ? '학생마다 다른 문제' : `${t.items.length}문항`}${g.every(x => x.closed) ? ', 마감' : ''}</div></th>
+      return `<tr><th scope="row">${t.wrong ? `<b class="sname">${esc(t.title)}</b>` : `<button class="g nmb" data-a="report-open" data-id="${t.id}">${esc(t.title)}</button>`}<div class="mut sm">${spanOf(t)}<br>${t.wrong ? '학생마다 다른 문제' : `${t.items.length}문항`}${shut(g) ? ', 마감' : yet(g) ? ', 예정' : ''}</div></th>
         <td data-l="본 학생">${done.length} / ${L.length}</td><td data-l="평균"><b class="num">${avg == null ? '-' : avg + '%'}</b></td>
         <td data-l="점수"><div class="wrws">${L.map(([q, s, x]) => (t.wrong ? chip('button', `data-a="report-open" data-id="${q.id}"`, s, x) : chip('span', '', s, x))).join('') || '<span class="mut sm">학생 없음</span>'}</div></td></tr>`; }).join('')}</tbody></table>`;
 }
@@ -1928,7 +1954,6 @@ async function act(a, ds) {
     case 'paper-pdf': return pdfPaper();
     case 'paper-part': S.paperPart = S.paperPart === ds.v ? null : ds.v; return render();
     case 'paper-close': S.screen = S.paper.back || 'detail'; return render();
-    case 'quiz-cls': { const cur = quizClasses(); S.quiz.cls = cur.includes(ds.id) ? cur.filter(x => x !== ds.id) : [...cur, ds.id]; return render(); }
     case 'quiz-each': return createEachTests();
     case 'quiz-open': {
       S.reportTestId = null;
@@ -1963,9 +1988,8 @@ async function act(a, ds) {
     case 'wr-more': { const m = wrState().more; m[ds.id] = !m[ds.id]; return render(); }
     case 'wr-word': { const m = wrState().off, k = ds.id + '|' + ds.v; m[k] = !m[k]; return render(); }
     case 'wr-make': return createWrongTests();
-    case 'ct-open': S.ct = { classId: S.classId, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
-    case 'ct-new': S.ct = { gv: true, classId: gvS().cls || D.classes[0].id, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
-    case 'ct-cls': if (S.ct.classId !== ds.id) Object.assign(S.ct, { classId: ds.id, cat: null, book: null, sel: [], stu: [] }); S.formErr = ''; return render();
+    case 'ct-open': S.when = null; S.ct = { classId: S.classId, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
+    case 'ct-new': S.when = null; S.ct = { gv: true, classId: gvS().cls || D.classes[0].id, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
     case 'ct-close': S.ct = null; return render();
     case 'ct-target': S.ct.target = ds.v; if (!S.ct.stu) S.ct.stu = []; return render();
     case 'ct-stu-all': S.ct.stu = flipAll(S.ct.stu || [], D.students.filter(st => st.classId === S.ct.classId).map(st => st.id)); return render();
@@ -2109,7 +2133,7 @@ function teacherShell() {
     body = band(h, m, [['students', '학생'], ['classes', '반'], ['holidays', '방학·일정']], 'psub', p) + peopleView();
   } else if (tab === 'words') {
     if (!['sets', 'given', 'classes', 'wrong'].includes(S.view)) S.view = 'sets';
-    body = band({ sets: '단어장', given: '시험', classes: '결과', wrong: '복습' }[S.view], { sets: `세트 ${D.sets.length}개`, given: '온라인 시험을 내고, 고치고, 마감해요.', classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['given', '시험'], ['classes', '결과'], ['wrong', '복습']], 'wsub', S.view)
+    body = band({ sets: '단어장', given: '시험', classes: '결과', wrong: '복습' }[S.view], { sets: `세트 ${D.sets.length}개`, given: '시험을 내고 고쳐요. 마감 날짜가 지나면 저절로 마감돼요.', classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['given', '시험'], ['classes', '결과'], ['wrong', '복습']], 'wsub', S.view)
       + (S.view === 'given' ? `<main class="panel given" aria-live="polite">${panel()}</main>` : `<div class="layout ${S.view === 'sets' ? '' : 'bycls'}">${middle()}<main class="panel" aria-live="polite">${S.view === 'sets' ? importBanner() : ''}${panel()}</main></div>`);
   } else if (demo) body = demo.board(tab, D);
   else body = band(t[1], '') + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
@@ -2566,6 +2590,12 @@ async function onChange(name, el) {
     return;
   }
   if (name === 'gv-pick') { const g = gvS(), id = el.dataset.id; g.sel = el.checked ? [...g.sel, id] : g.sel.filter(x => x !== id); return render(); }
+  if (name === 'when') { S.when = whenSet(el, { ...whenOf() }); return; }
+  if (name === 'gv-when') { whenSet(el, gvS().ed.when); return; }
+  if (name === 'gv-cls') { const g = gvS(); g.cls = el.value; g.sel = []; return render(); }
+  if (name === 'gv-ecls') { const e = gvS().ed, id = el.dataset.id; e.cls = el.checked ? [...e.cls, id] : e.cls.filter(x => x !== id); e.err = ''; return render(); }
+  if (name === 'ct-cls') { if (S.ct.classId !== el.value) Object.assign(S.ct, { classId: el.value, cat: null, book: null, sel: [], stu: [] }); S.formErr = ''; return render(); }
+  if (name === 'quiz-cls') { const cur = quizClasses(), id = el.dataset.id; S.quiz.cls = el.checked ? [...cur, id] : cur.filter(x => x !== id); return render(); }
   if (name === 'gv-title') { gvS().ed.title = el.value; return; } // 다시 그려도 적던 이름이 남게
   if (name === 'pp-pick') { const id = el.dataset.id, cur = S.quiz.pp || []; S.quiz.pp = el.checked ? [...cur, id] : cur.filter(x => x !== id); return render(); }
   if (name === 'assign-set') {
@@ -2665,7 +2695,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230032642'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230033012'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
