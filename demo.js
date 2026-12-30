@@ -380,7 +380,7 @@ const numIn = (v, ch, name, i, p) => (isBook(p) ? [['pg', '진도', '진도 쪽�
 // Today: 학생마다 한 줄, Test · Mbest · 숙제(Haley가 고른 보완 시안 1번: 줄 맨 앞에 체크 네모, 끝나면 색 체크). 없으면 칸을 비워요
 const CK = '<span class="bx" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 5 5 9-11"/></svg></span>';
 const tcell = (go, on, abs, book, unit, res, say) => { const t = go ? 'button' : 'div';
-  return `<${t} class="tc" data-s="${abs ? 'abs' : on ? 'on' : ''}" ${go ? `data-a="bd-open" ${go}` : 'role="group"'} aria-label="${say}">${CK}<span class="lf"><b class="num">${unit}</b><span class="nm">${esc(book)}</span></span><span class="rs num">${res}</span></${t}>`; };
+  return `<${t} class="tc" data-s="${abs ? 'abs' : on ? 'on' : ''}" ${go ? `data-a="bd-open" ${go}` : 'role="group"'} aria-label="${say}">${abs ? CK.replace('m5 12.5 5 5 9-11', 'M6.5 6.5l11 11M17.5 6.5l-11 11') : CK}<span class="lf"><b class="num">${unit}</b><span class="nm">${esc(book)}</span></span><span class="rs num">${res}</span></${t}>`; };
 const me = s => (D.students || []).find(x => (LV ? x.id === s.uid : x.name === s.name));
 const own = s => LV ? s.tch : ((D.students || []).find(x => x.name === s.name) || {}).teacher || '';   // 관리에서 학생에게 따로 적은 선생님
 const tOf = s => own(s) || ((D.classes || []).find(c => c.name === s.cls) || {}).teacher || (CLS.find(c => c[0] === s.cls) || [])[1] || '';
@@ -535,12 +535,14 @@ const whoPick = who => `<div class="w"><span class="fl">학생</span><div class=
   return `<div class="optset" role="group" aria-label="${c}"><button type="button" class="pickb cl" data-a="bd-bset" data-id="cls" data-v="${c}" aria-pressed="${all}">${c} 모두</button>${L.map(([s, i]) => pick('who', i, who.includes(i), s.name)).join('')}</div>`; }).join('')}</div></div>`;
 // 추가 시험을 넣을 자리: 그날 목록에 없는 책은 그대로, 이미 있으면 다음 자리(~2, ~3…). 자리가 없으면 빠져요
 const xSpot = p => { const have = onDay(ST[p.i], B.cur).filter(q => (q.of || q).id === p.id); if (!have.length) return p; const n = slN(have[have.length - 1]) + 1; return n > SL ? null : slot(p, n); };
+const GR = ['초1', '초2', '초3', '초4', '초5', '초6', '예비중1', '중1', '중2', '중3', '예비고1', '고1', '고2', '고3'];
 const xBooks = i => act1(ST[i]).sort(byName).map(xSpot).filter(Boolean), xPick = (L, id) => L.find(q => (q.of || q).id === id) || L.find(q => !q.of) || L[0];
 function smallDialog() {
   const k = B.dl, cancel = '<button class="b" data-a="bd-close">취소</button>', inp = (key, label, more = '') => `<label>${label}<input class="i" data-ch="bd-bk" data-k="${key}" value="${esc(k[key])}" autocomplete="off" ${more}></label>`;
   // Mbest 학생 추가: 아직 책이 없는 학생을 고르면 그 학생의 진도 수정 창이 열려요
   if (k.t === 'mwho') { const G = CLS.map(([c]) => [c, ST.map((s, i) => [s, i]).filter(([s]) => s.cls === c && !s.sb.some(u => !u.done))]).filter(([, L]) => L.length);
-    return shell('Mbest 학생 추가', '', G.length ? `<p class="w mut">듣는 학생을 누르고 과목과 책을 넣어 주세요.</p><div class="w who2">${G.map(([c, L]) => `<div class="mwg"><span class="fl">${c}</span><div class="optset" role="group" aria-label="${c}">${L.map(([s, i]) => `<button type="button" class="pickb" data-a="bd-st" data-v="${i}">${s.name}</button>`).join('')}</div></div>`).join('')}</div>` : '<p class="w mut">모든 학생이 이미 목록에 있어요.</p>', cancel); }
+    return shell('Mbest 학생 추가', '', (G.length ? `<p class="w mut">듣는 학생을 누르고 과목과 책을 넣어 주세요.</p><div class="w who2">${G.map(([c, L]) => `<div class="mwg"><span class="fl">${c}</span><div class="optset" role="group" aria-label="${c}">${L.map(([s, i]) => `<button type="button" class="pickb" data-a="bd-st" data-v="${i}">${s.name}</button>`).join('')}</div></div>`).join('')}</div>` : '<p class="w mut">명단에 있는 학생은 모두 목록에 있어요.</p>')
+      + `<div class="w mnew"><b>새 학생</b><p class="mut sm">Mbest만 듣는 학생은 여기서 바로 넣어요. 관리의 학생 명단에도 들어가요.</p><div class="mnw">${inp('name', '이름', 'maxlength="20"')}<label>학년<select class="i" data-ch="bd-bk" data-k="grade"><option value="">학년 고르기</option>${GR.map(g => `<option ${g === k.grade ? 'selected' : ''}>${g}</option>`).join('')}</select></label><button type="button" class="b k" data-a="bd-mnew">추가</button></div></div>`, cancel); }
   if (k.t === 'miss') { const L = missed(); return shell('빠진 기록', `${L.length}개`, `<p class="mut">기록하지 않은 시험은 진도가 나가지 않고, 다음 시험일에 같은 범위가 나와요.</p>${L.map(([s, p, d]) => `<div class="mrow3"><b>${s.name}</b><span>${short(d)}, ${esc(p.book)}</span><button class="g" data-a="bd-mabs" data-v="${p.id}" data-id="${d}">결석 처리</button><button class="g" data-a="bd-mgo" data-id="${d}">그날 기록하기</button></div>`).join('')}`, `${L.length > 1 ? '<button class="b" data-a="bd-mall">모두 결석 처리</button>' : ''}<button class="b k" data-a="bd-close">닫기</button>`, ''); }
   // 추가 시험: 반을 먼저 고르고, 그 아래에서 그 반 학생을 고른 뒤, 그 학생이 하는 책을 골라요(Haley). 이미 그날 목록에 있는 책도 한 번 더 넣을 수 있어요(Haley)
   if (k.t === 'x') { const s = ST[k.i], ps = s ? xBooks(k.i) : [], p = xPick(ps, k.pid), L = p && lastDone(p, B.cur), all = s ? [...act1(s)].sort(byName) : [];
@@ -809,7 +811,19 @@ const keep = render => { const o = document.querySelector('.dlg'), y = o ? o.scr
 const toRec = (p, v) => { if (isBook(p)) return { status: 'done', page: page(v.pg) }; if (!+v.tot) return '전체 개수를 적어 주세요'; if (+v.wr > +v.tot) return '틀린 수가 전체보다 많아요'; return { status: 'done', total: +v.tot, wrong: +v.wr || 0 }; };
 const anyPlan = id => plan(id) || DT.flatMap(t => t.sids.map(i => dtPlan(t, i))).find(p => p.id === id);
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch {} a.remove(); return ok; } }
-export function act(a, ds, tab, { render, toast, sure, pdf }) {
+// Mbest만 듣는 새 학생: 관리 명단에 넣고(app.js의 addStu), 그 학생의 진도 수정 창을 바로 열어요
+async function mNew({ render, toast, addStu }) {
+  const k = B.dl, name = k.name.trim().replace(/\s+/g, ' '); if (!name) return toast('학생 이름을 적어 주세요'); if (!k.grade) return toast('학년을 골라 주세요');
+  const uid = await addStu({ name, grade: k.grade }); if (!uid) return;
+  if (B.dl === k) B.dl = null;
+  if (!LV) { const c = '반 없음'; if (!CLS.some(x => x[0] === c)) CLS.push([c, '', [], '']); ST.push({ name: esc(name), grade: k.grade, cls: c, time: '', days: [], test: null, mb: [], words: null, past: [], books: [], sb: [], uid }); }
+  render();
+  for (let n = 0; n < 30; n++) { const i = ST.findIndex(s => s.uid === uid); // 저장 중이면 새 명단이 화면에 들어올 때까지 잠깐 기다려요
+    if (i >= 0) { if (!isOpen()) act('bd-st', { v: String(i) }, 'mbest', { render, toast }); return; }
+    await new Promise(r => setTimeout(r, 200)); if (isOpen()) return; render(); }
+}
+export function act(a, ds, tab, { render, toast, sure, pdf, addStu }) {
+  if (a === 'bd-mnew') return mNew({ render, toast, addStu });
   const i = +ds.id, d = B.d, p = ds.v && anyPlan(ds.v);
   if (a === 'bd-sub') B.sub[ds.v] = +ds.i;
   if (a === 'bd-week') B.mc = add(B.mc, +ds.v);
@@ -820,7 +834,7 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-mm') B.mm = ds.v;
   if (a === 'bd-mu') B.mu = ds.v;
   if (a === 'bd-mpdf') return pdf(mbestDoc(B.who), `${ST[B.who].name} Mbest 진도 기록 ${NOW}.pdf`);
-  if (a === 'bd-sadds') { from = '[data-a="bd-sadds"]'; B.fresh = true; B.st = null; B.dl = { t: 'mwho' }; }
+  if (a === 'bd-sadds') { from = '[data-a="bd-sadds"]'; B.fresh = true; B.st = null; B.dl = { t: 'mwho', name: '', grade: '' }; }
   if (a === 'bd-sadd') { from = '[data-a="bd-sadd"]'; B.fresh = true; B.st = null; B.dl = draftOf(); }
   if (a === 'bd-st') { from = B.dl && B.dl.t === 'mwho' ? '[data-a="bd-sadds"]' : `[data-a="bd-st"][data-v="${ds.v}"]${ds.u ? `[data-u="${ds.u}"]` : ''}`; B.fresh = true; const L = ST[+ds.v].sb.map(draftOf), x = L.find(k => k.id === ds.u) || (ds.u ? null : L.find(k => !k.done)); B.st = { i: +ds.v, sub: x ? x.sub : '', L, was: new Map(L.map(k => [k, JSON.stringify(k)])) }; B.dl = x || { ...draftOf(), none: true }; }
   if (['bd-ssub', 'bd-stab', 'bd-snew', 'bd-strm', 'bd-stfin'].includes(a)) { const k = B.dl, again = () => { keep(render); const f = document.querySelector(a === 'bd-ssub' ? `.dlg [data-a="bd-ssub"][data-v="${ds.v}"]` : '.dlg [data-k="course"]'); if (f) f.focus({ preventScroll: true }); };
