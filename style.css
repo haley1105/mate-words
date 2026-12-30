@@ -592,8 +592,8 @@ body:has(.m-card){background:var(--sel)}
 /* 복습 노랑: 화면에서 또렷하게 */
 .swrap .review{background:#fdf3c6}body:has(.m-card){background:#fdeeb0}.m-card .flash::before{background:#f6dc7c}.m-card .pg.step{--f:#f0cf52}
 /* 세트 목록: 버튼을 낮고 좁게. 휴대폰은 누르기 쉽게 조금 더 높게 */
-.tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:34px;height:34px;padding:0 11px;font-size:14px;border-radius:8px}
-@media (max-width:760px){.tab-words .panel :is([data-a=quiz-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:38px;height:38px;padding:0 10px}}
+.tab-words .panel :is([data-a=quiz-open],[data-a=sa-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:34px;height:34px;padding:0 11px;font-size:14px;border-radius:8px}
+@media (max-width:760px){.tab-words .panel :is([data-a=quiz-open],[data-a=sa-open],[data-a=set-new],[data-a=set-edit]),.import-bar .small-btn{min-height:38px;height:38px;padding:0 10px}}
 .hbtns{display:flex;gap:6px}
 .two>.box{align-content:start}.two .field-label{line-height:20px}.two .chips .chip{height:44px;min-height:44px}
 /* 세트마다 시험 내기 · 만든 시험 */
@@ -944,3 +944,8 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .band .bd2{display:inline-block;margin-left:35px}@media (max-width:760px){.band .bd2{margin-left:14px}}
 .mnew{display:grid;gap:4px;padding-top:14px;border-top:1px solid var(--line)}.mnew>b{font-size:15px;font-weight:600}.mnw{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:6px}.mnw>.b{height:36px;min-height:36px;padding:0 16px}@media (max-width:500px){.mnw{grid-template-columns:1fr 1fr}.mnw>.b{grid-column:1/-1}}
 .dlg.pform{width:min(560px,calc(100vw - 24px))}.dlg.pform .dbody{padding-top:16px}.dlg.pform .dbody>p{padding:0 0 4px}.dlg.pform .err:empty{display:none}
+/* 세트 목록에서 반에 배정 */
+.ucls{margin-top:1px;font-size:13px;line-height:1.35}.ucls:empty{display:none}
+.dlg.sadlg{width:min(620px,calc(100vw - 24px))}.sadlg .pickb small{margin-left:3px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}.sadlg .pickb[aria-pressed=true] small{color:inherit}
+.sahd{display:flex;align-items:center;justify-content:space-between}.sahd .linkbtn{font-size:13px}
+.sal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.sadlg .cin-s{flex-direction:row;justify-content:flex-start;min-width:0;font-weight:500}.sadlg .cin-s span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sadlg .cin-s input{width:16px;height:16px;min-height:0;margin:0;flex:none;accent-color:#1a1a1a}
