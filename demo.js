@@ -255,7 +255,7 @@ function unitAt(p, d) {
   if (l && p.total && (l.unit[1] >= p.total || a > p.total)) a = 1; // 끝까지 보면 처음부터 다시
   return [a, p.total ? Math.min(a + p.step - 1, p.total) : a + p.step - 1];
 }
-const fmtU = (p, [a, z]) => (p.titles ? (p.titles[a - 1] || '') + (z > a ? ` ~ ${p.titles[z - 1]}` : '') : `${p.label} ${a}${z > a ? `–${z}` : ''}`.trim());
+const fmtU = (p, [a, z]) => (p.titles ? (p.titles[a - 1] || '') + (z > a ? ` ~ ${p.titles[z - 1]}` : '') : `${p.label} ${a}${z > a ? `${z - a === 1 ? '/' : '–'}${z}` : ''}`.trim());
 const unitTxt = (p, d) => { if (p.kind === 'dt') return p.range || p.book; const r = recAt(p, d); if (isBook(p)) return r && r.page ? r.page : '진도'; const x = XT.find(x => x.pid === p.id && x.date === d), L = x && x.rt && !(r && r.status === 'done') && lastDone(p, d); return fmtU(p, L ? L.unit : unitAt(p, d)); };
 const isRt = (p, d) => { const r = recAt(p, d); return r && r.status === 'done' ? !!r.retest : XT.some(x => x.pid === p.id && x.date === d && x.rt); };
 const postponed = (p, d) => !isBook(p) && dtOn(d).some(t => t.sids.includes(p.i)); // 일일테스트를 보는 날은 진도를 다음 시험일로 넘겨요
