@@ -75,6 +75,13 @@
 - 관리 학생 목록의 반 고르기·이름 찾기는 줄만 숨겨요(`pFilter`, 다시 그리지 않음).
 
 ## 코드
+- **빨리 열리게**(Haley 2026-12-30). 안전한 저장이 빠르기보다 먼저예요.
+  - `index.html`: 쓰는 파일을 한꺼번에 미리 받고(`modulepreload`), 지난번에 로그인한 사람(선생님·학생)에 맞는 글꼴만 받아요. 쓴 글꼴 묶음은 `mate-words-fonts`에 기억(`keepFonts`). 모듈 파일을 새로 만들면 여기와 `tools/stamp.sh`에도 넣어요.
+  - 글꼴은 `fonts/split/`의 글자 묶음(자주 쓰는 글자 `.0` + 나머지 7개)을 써요. `style.css` 위쪽 `@font-face`는 `tools/split-fonts.py`가 만들어요(원본은 `fonts/`에 그대로). 인쇄·PDF처럼 글자 폭을 재는 곳은 `allFonts`로 묶음을 모두 받아요.
+  - `store.js`의 `quickBackend`: Firebase와 로그인 확인을 기다리지 않고 지난번 화면(없으면 로그인 화면)을 먼저 보여 줘요. 그 사이의 읽기·저장은 서버가 같은 사람이라고 확인한 뒤에만 보내요(`sure`). 로그인이 풀렸으면 보내지 않고 기기에 남은 이름·자료를 지워요(`dropDevice`).
+  - `app.js`의 `hold`·`heldWrite`: 지난번 화면에서 고친 것은 최신 자료를 받은 뒤에 저장해요. 진도는 합치고(`merge3`), 다른 기기에서 먼저 바뀐 것은 저장하지 않고 알려요. 저장하는 함수를 새로 만들면 `CALLS`(store.js)와 `init`의 목록에 넣어요.
+  - 구글 로그인 창 준비는 선생님 로그인 화면을 열 때만 해요(`quickAuth`·`warm`. 예전에는 휴대폰·사파리에서 열 때마다 기다렸음). 기록을 옮긴 계정은 `mate-words-moved`에 적어 다시 묻지 않아요. Test·Mbest 기록은 여전히 기기에 저장하지 않아요.
+  - 학원 주소의 `words/index.html`을 바꿀 내용은 `tools/academy-index.html`에 있어요(미리 연결하는 줄만 더함, 아직 올리지 않음).
 - 바닐라 JS 모듈 SPA. `index.html` → `app.js`(화면·동작, 문장 묶음은 `order.js`) → `store.js`(데모 localStorage / Firebase) → `config.js`.
 - `render()`가 innerHTML로 그리고, 클릭은 `data-a`, 폼은 `data-form`, 변경은 `data-ch`로 받아요. 화면 상태는 `S`, 자료는 `D`.
 - 선생님 통합 화면 코드: `app.js`의 "메이트 통합 화면" 부분 (`tabsNow`, `teacherShell`, `peopleView`, `mateAction`, `mateForm`). CSS는 `style.css` 아래쪽 "메이트 디자인"부터.

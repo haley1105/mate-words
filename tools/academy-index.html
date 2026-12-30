@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MATE</title>
+<link rel="preconnect" href="https://haley1105.github.io" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<!-- 이 파일 하나만 있으면 돼요. 열 때마다 Haley의 사이트(haley1105/mate-words)에서 최신 화면을 불러와요.
+     주소는 그대로 이 주소이고, 사이트를 고칠 때 이 파일은 다시 올리지 않아도 돼요. -->
+</head>
+<body>
+<p id="m" style="font:16px sans-serif;text-align:center;padding:80px 20px;color:#55554f">불러오는 중…</p>
+<script>
+(function () {
+  var SRC = 'https://haley1105.github.io/mate-words/';
+  fetch(SRC + 'index.html?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (html) {
+      if (html.indexOf('<head>') < 0) throw new Error('head');
+      html = html.replace('<head>', '<head><base href="' + SRC + '">');
+      document.open(); document.write(html); document.close();
+    })
+    .catch(function () {
+      document.getElementById('m').innerHTML = '화면을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.<br><br><a href="' + SRC + '">다른 주소로 열기</a>';
+    });
+})();
+</script>
+</body>
+</html>
