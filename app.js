@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102016';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102016';
-import { toBoard, snap, changes } from './records.js?v=20261230102016';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102114';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102114';
+import { toBoard, snap, changes } from './records.js?v=20261230102114';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -1123,10 +1123,10 @@ function wordPages(pp) {
 }
 // 문장 시험지: 문제마다 실제 높이를 재서 쪽 사이에서 잘리지 않게 나누고, 단 안에서는 문제 사이 간격을 똑같이 벌려요
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v16${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v17${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
-  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = 9, MAX_GAP = 30, cols = pp.cols;
+  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = pp.cols === 2 ? 14 : 9, MAX_GAP = 30, cols = pp.cols;
   const box = document.createElement('div');
   box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
   box.innerHTML = `<section class="sheet sen page" style="height:auto">${head1(ans)}<div class="cols c${cols}"><div class="col">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></div></section>
@@ -1179,12 +1179,12 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
     <div class="info"><span>반</span><span>이름</span><span>날짜</span><span>점수<em>/ ${total}</em></span></div></header>`;
   const headN = (ans, pi) => `<header class="cont"><div class="hrow">${PAPER_BRAND}${title(ans, pi + 1)}</div></header>`;
   if (pp.sentence) {
-    const per = pp.cols === 2 ? 32 : 70; // 답 한 줄에 손으로 쓸 수 있는 글자 수(띄어쓰기까지, 한 글자 3mm쯤)
+    const per = pp.cols === 2 ? 47 : 92; // 답 한 줄에 들어가는 글자 수. 낱말이 잘리지 않게 채워 보고 꼭 필요한 만큼만 줄을 그어요(Haley: 줄이 너무 많지 않게)
+    const linesOf = s => { let n = 1, w = 0; for (const x of s.split(' ')) { if (w && w + 1 + x.length > per) { n++; w = x.length; } else w += (w ? 1 : 0) + x.length; } return n; };
     const cell = (i, ans) => { const w = pp.items[i], og = groupsOf(w), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
-      const n = Math.max(1, Math.ceil(String(w.en).trim().length / per));
       const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.t.join(' ') + g.p).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
       return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map((g, k) => `(&nbsp;${g.map(esc).join(' / ')}&nbsp;)${og.length === groups.length ? og[k].p : ''}`).join(' ')}</div>
-        <div class="wls">${'<i></i>'.repeat(n)}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
+        <div class="wls">${'<i></i>'.repeat(linesOf(full))}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
     const pages = ans => sentenceLayout(pp, cell, head, headN, ans).map((pg, pi) => `<section class="sheet sen page${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headN(ans, pi)}
       <div class="cols c${pp.cols}">${pg.cols.map(c => `<div class="col" style="gap:${c.gap.toFixed(1)}px">${c.items.map(i => cell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
     return `${want(false) ? pages(false) : ''}${want(true) ? pages(true) : ''}`;
@@ -2997,7 +2997,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102016'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102114'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3005,7 +3005,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102016').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102114').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
