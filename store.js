@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230122254';
+import * as CFG from './config.js?v=20261230132431';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -12,7 +12,13 @@ const OLD_CONFIG = {
 };
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
-const PROFILE = 'mate-words-profile-';
+const PROFILE = 'mate-words-profile-', DATA = 'mate-words-data-', MOVED = 'mate-words-moved';
+const local = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} },
+  keys(p) { try { return Object.keys(localStorage).filter(k => k.startsWith(p)); } catch { return []; } } };
+// 로그아웃했거나 로그인이 풀리면 이 기기에 남은 이름·단어 자료를 지워요
+const dropDevice = () => { [...local.keys(PROFILE), ...local.keys(DATA), MOVED].forEach(local.del); };
+// 이 기기에 로그인해 둔 사람 (한 명일 때만)
+const lastUser = () => { const L = local.keys(PROFILE); if (L.length !== 1) return null; try { const u = JSON.parse(local.get(L[0])); return u && u.uid && PROFILE + u.uid === L[0] && ['teacher', 'student'].includes(u.role) ? u : null; } catch { return null; } };
 const STUDENT_DOMAIN = '@student.mate-words.com';
 
 // 학생 이름 → 로그인용 내부 이메일 (이름을 16진수로 바꿔서 사용)
@@ -137,14 +143,25 @@ function demoBackend() {
 }
 
 /* ───────────── Firebase 백엔드 ───────────── */
+// 휴대폰과 사파리에서 Firebase는 구글 로그인 창 준비(다른 사이트에서 파일을 받음)가 끝나야 "로그인되어 있는지"를 알려 줘요.
+// 학생에게는 필요 없는 일이라 기다리지 않게 하고, 선생님 로그인 화면을 열 때 따로 준비해요(warm)
+function quickAuth(A, app) {
+  try {
+    const Base = A.browserPopupRedirectResolver, need = Object.getOwnPropertyDescriptor(Base.prototype, '_shouldInitProactively').get;
+    class Popup extends Base { get _shouldInitProactively() { return false; } }
+    const auth = A.initializeAuth(app, { persistence: [A.indexedDBLocalPersistence, A.browserLocalPersistence, A.browserSessionPersistence], popupRedirectResolver: Popup });
+    const R = auth._popupRedirectResolver; auth.warm = () => (need.call(R) ? R._initialize(auth) : Promise.resolve());
+    return auth;
+  } catch (e) { return A.getAuth(app); }
+}
 async function firebaseBackend() {
   const [{ initializeApp, deleteApp }, A, F] = await Promise.all([
     import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'),
   ]);
   const app = initializeApp(firebaseConfig);
-  const auth = A.getAuth(app);
+  const auth = quickAuth(A, app);
   const fs = F.getFirestore(app);
-  let user = null;
+  let user = null, warming = null, warmed = !auth.warm;
   const clean = d => JSON.parse(JSON.stringify(d));
 
   async function resolve(fbUser) {
@@ -166,10 +183,12 @@ async function firebaseBackend() {
   return {
     mode: 'firebase',
     get user() { return user; },
+    // 선생님 로그인 화면을 열면 구글 로그인 창을 미리 준비해요
+    warm() { if (auth.warm && !warming) warming = auth.warm().then(() => { warmed = true; }, () => { warming = null; }); },
     // 지난번 로그인 정보를 먼저 써서 바로 화면을 열고, 서버 확인은 뒤에서 해요
     onAuth(cb) {
       A.onAuthStateChanged(auth, async u => {
-        if (!u) { user = null; cb(null); return; }
+        if (!u) { user = null; dropDevice(); cb(null); return; }
         const key = PROFILE + u.uid; let cached = null;
         try { cached = JSON.parse(localStorage.getItem(key)); } catch {}
         if (cached && cached.uid === u.uid) {
@@ -204,12 +223,12 @@ async function firebaseBackend() {
     async loginTeacherGoogle() {
       const provider = new A.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      let cred;
+      let cred; const ready = warmed;
       try { cred = await A.signInWithPopup(auth, provider); }
       catch (e) {
         const c = e.code || '';
         if (c.includes('popup-closed') || c.includes('cancelled-popup')) throw new Error('구글 로그인 창이 닫혔어요. 다시 눌러 주세요.');
-        if (c.includes('popup-blocked')) throw new Error('브라우저가 팝업을 막았어요. 주소창 옆의 팝업 차단을 풀고 다시 눌러 주세요.');
+        if (c.includes('popup-blocked')) throw new Error(ready ? '브라우저가 팝업을 막았어요. 주소창 옆의 팝업 차단을 풀고 다시 눌러 주세요.' : '구글 로그인 창을 준비하고 있었어요. 다시 한 번 눌러 주세요.');
         if (c.includes('operation-not-allowed') || c.includes('configuration-not-found')) throw new Error('Firebase에서 Google 로그인이 아직 켜져 있지 않아요. (Authentication → 로그인 방법 → Google)');
         if (c.includes('unauthorized-domain')) throw new Error('이 사이트 주소가 Firebase 승인된 도메인에 없어요. (Authentication → 설정 → 승인된 도메인)');
         throw new Error(friendlyError(e));
@@ -237,7 +256,7 @@ async function firebaseBackend() {
       }
       throw new Error(friendlyError(err));
     },
-    async logout() { try { if (user) localStorage.removeItem(PROFILE + user.uid); } catch {} await A.signOut(auth); },
+    async logout() { dropDevice(); await A.signOut(auth); },
     async list(c, where) {
       let q = F.collection(fs, c);
       if (where && where.length) q = F.query(q, ...where.map(([f, op, v]) => F.where(f, op, v)));
@@ -340,8 +359,9 @@ async function firebaseBackend() {
       return {
         // 기록이 지금 어디 있는지: new 이 사이트, empty 아직 옮기지 않음, locked 보안 규칙이 아직 없거나 볼 수 없는 계정
         async home() {
+          if (!moved && user && local.get(MOVED) === user.uid) moved = true; // 한 번 옮긴 기록은 되돌아가지 않아서 다시 묻지 않아요
           if (moved) return 'new';
-          try { const s = await F.getDocFromServer(F.doc(fs, ...MAIN)); moved = !!(s.exists() && s.data().at); return moved ? 'new' : 'empty'; }
+          try { const s = await F.getDocFromServer(F.doc(fs, ...MAIN)); moved = !!(s.exists() && s.data().at); if (moved) local.set(MOVED, user.uid); return moved ? 'new' : 'empty'; }
           catch (e) { if ((e.code || '').includes('permission-denied')) return 'locked'; throw why(e); }
         },
         // 예전 기록을 이 사이트로 옮겨 와요. 다시 읽어서 하나도 빠지지 않았을 때만 "옮김" 표시를 해요. 중간에 멈춰도 다시 하면 이어져요
@@ -430,7 +450,7 @@ async function firebaseBackend() {
             if (names.some(n => !got[n])) return;
             clearTimeout(slow); clearTimeout(t);
             t = setTimeout(() => { if (!dead) next({ test: { students: got.students, records: got.records, dtests: got.dtests, classes: got.classes, events: got.events }, mbest: { students: got.mStudents, logs: got.logs, breaks: got.breaks } }); }, 60);
-          }, e => fail((e.code || '').includes('permission-denied') ? moved ? '이 계정은 기록을 볼 수 없어요. 등록된 구글 계정으로 로그인해 주세요.' : `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 기록을 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
+          }, e => fail((e.code || '').includes('permission-denied') ? moved ? (local.del(MOVED), moved = false, 0) || '이 계정은 기록을 볼 수 없어요. 등록된 구글 계정으로 로그인해 주세요.' : `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 기록을 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
           return stop;
         },
         // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
@@ -439,7 +459,37 @@ async function firebaseBackend() {
   };
 }
 
+/* Firebase 파일을 받고 로그인을 확인하는 동안(보통 1~2초) 지난번 화면이나 로그인 화면을 먼저 보여 줘요.
+   그 사이에 부른 읽기·저장은 버리지 않고 기다렸다가, 서버가 같은 사람이라고 확인한 뒤에만 보내요. 다른 사람이거나 로그인이 풀렸으면 보내지 않아요 */
+const CALLS = ['setTeacherName', 'list', 'get', 'set', 'update', 'add', 'remove', 'createStudent', 'giveLogin', 'renewPin', 'dropOld', 'deleteStudent', 'pins', 'keepPin'];
+const LOGIN = ['loginTeacher', 'signupTeacher', 'loginTeacherGoogle', 'loginStudent'];
+function quickBackend() {
+  const first = lastUser(), quick = !!first || !local.keys(PROFILE).length, real = firebaseBackend(); let be = null, seen = false, sureOk, sureNo;
+  const sure = new Promise((a, b) => { sureOk = a; sureNo = b; }); sure.catch(() => {});
+  real.then(b => { be = b; if (!first) sureOk(); }, () => sureNo(new Error('인터넷 연결을 확인하고 새로고침해 주세요')));
+  const q = {
+    mode: 'firebase', sure,
+    get user() { return be && be.user ? be.user : seen ? null : first; },
+    get old() { return be ? be.old : null; },
+    warm() { real.then(b => b.warm(), () => {}); },
+    onAuth(cb) {
+      if (quick) cb(first);
+      real.then(b => b.onAuth(u => {
+        if (u) local.keys(PROFILE).filter(k => k !== PROFILE + u.uid).forEach(local.del);
+        if (seen) return cb(u);
+        seen = true; const same = quick && (u && u.uid) === (first && first.uid);
+        if (first && !same) sureNo(new Error('로그인이 풀렸어요. 다시 로그인해 주세요')); else sureOk();
+        if (!same || (u && ['name', 'classId', 'role'].some(k => u[k] !== first[k]))) cb(u);
+      }), e => { if (!quick) cb(null); console.error(e); });
+    },
+    async logout() { const b = await real; seen = true; await b.logout(); },
+  };
+  for (const m of CALLS) q[m] = (...a) => (be && seen ? be[m](...a) : sure.then(() => be[m](...a)));
+  for (const m of LOGIN) q[m] = (...a) => (be ? be[m](...a) : real.then(b => b[m](...a), () => { throw new Error('인터넷 연결을 확인하고 새로고침해 주세요'); }));
+  return q;
+}
+
 export async function createStore() {
-  if (firebaseConfig && firebaseConfig.apiKey) return firebaseBackend();
+  if (firebaseConfig && firebaseConfig.apiKey) return quickBackend();
   return demoBackend();
 }
