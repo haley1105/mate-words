@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230042125';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230042125';
-import { readOld, planImport } from './roster.js?v=20261230042125';
-import { toBoard } from './records.js?v=20261230042125';
+import { createStore, teacherEmail } from './store.js?v=20261230043241';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230043241';
+import { readOld, planImport } from './roster.js?v=20261230043241';
+import { toBoard, snap, changes } from './records.js?v=20261230043241';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2219,25 +2219,59 @@ function teacherShell() {
     body = band({ sets: '단어장', given: '시험', classes: '결과', wrong: '복습' }[S.view], { sets: `세트 ${D.sets.length}개`, given: '시험을 내고 고쳐요. 마감 날짜가 지나면 저절로 마감돼요.', classes: '학생마다 진도, 점수, 틀린 단어를 봐요.', wrong: '학생마다 틀린 단어를 모아 시험을 내요.' }[S.view], [['sets', '세트'], ['given', '시험'], ['classes', '결과'], ['wrong', '복습']], 'wsub', S.view)
       + (S.view === 'given' ? `<main class="panel given" aria-live="polite">${panel()}</main>` : `<div class="layout ${S.view === 'sets' ? '' : 'bycls'}">${middle()}<main class="panel" aria-live="polite">${S.view === 'sets' ? importBanner() : ''}${panel()}</main></div>`);
   } else if (demo) body = demo.board(tab, D);
-  else if (tab === 'today' || (brd && brd.subOf(tab) >= 0)) body = liveView(tab);
-  else body = (brd ? `<div class="band"><h1>${t[1]}</h1>${brd.tabs(tab)}</div>` : band(t[1], '')) + `<iframe class="appframe" src="${tab === 'wtest' ? './test/' : './mbest/'}" title="${tab === 'wtest' ? '단어시험 진도표' : '엠베스트 진도 기록'}" loading="lazy"></iframe>`; // 기존 진도표를 그대로 열어요 (같은 기록, 같은 기능)
+  else body = liveView(tab);
   return `<div class="mwrap"><header class="mhead">${LOGO}
     <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button>${demo ? '<button class="b s" data-a="demo-as" data-v="student">학생 화면</button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
     <nav class="tabs" aria-label="메뉴">${tabs}</nav>
     <div class="folder tab-${tab}" style="--c:${t[2]}">${body}</div></div>`;
 }
 
-/* 예전 진도표 기록 보기 (실제 사이트, 선생님만). 읽기만 하고 어디에도 저장하지 않아요. 학생 화면과 학생이 읽는 문서에는 넣지 않아요 */
+/* Test·Mbest 실제 기록 (실제 사이트, 선생님만). 예전 진도표가 쓰던 자리에서 읽고 그대로 저장해요. 학생 화면과 학생이 읽는 문서에는 넣지 않아요 */
 const LV = { st: '', err: '', raw: null, stop: null, key: '' };
-const lvShown = () => isTeacher() && !demo && brd && (S.tab === 'today' || (['wtest', 'mbest'].includes(S.tab) && brd.subOf(S.tab) >= 0));
-const lvDraw = () => { if (lvShown()) render(); };
+const lvShown = () => isTeacher() && !demo && brd && ['today', 'wtest', 'mbest'].includes(S.tab);
+// 다른 기기에서 적은 것이 들어오면 다시 그려요. 숫자를 적는 중이거나 창이 열려 있으면 끝날 때까지 기다려요
+const lvTyping = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && e.closest('.folder')); };
+let lvT = 0;
+function lvDraw() { clearTimeout(lvT); if (!lvShown()) return; if (LV.st === 'ok' && LV.used && (LV.busy || lvTyping() || brd.isOpen())) { lvT = setTimeout(lvDraw, 500); return; } if (LV.st !== 'ok' || LV.used !== LV.raw) render(); }
 // 반 이름이 같은 반이 둘이면 선생님 이름을 붙여요
 const lvCls = c => (!c ? '' : D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name);
 function lvFill() {
-  if (!brd || !LV.raw) return;
-  const now = { students: D.students.map(s => { const c = clsOf(s.classId); return { id: s.id, name: s.name, grade: gradeNow(s), cls: lvCls(c), teacher: teacherOf(s), time: s.time || (c && c.time) || '', days: daysOf(c).filter(d => d > 0 && d < 6).map(d => d - 1), links: s.links }; }), classes: D.classes.map(c => ({ name: lvCls(c), teacher: c.teacher })) };
+  if (!brd || !LV.raw || (LV.used && (LV.busy || brd.isOpen()))) return;
+  const now = { students: D.students.map(s => { const c = clsOf(s.classId); return { id: s.id, name: s.name, grade: gradeNow(s), cls: lvCls(c), teacher: teacherOf(s), time: s.time || (c && c.time) || '', days: daysOf(c).filter(d => d > 0 && d < 6).map(d => d - 1), tools: toolsOf(s), links: s.links }; }), classes: D.classes.map(c => ({ name: lvCls(c), teacher: c.teacher })), holidays: D.holidays };
   const key = JSON.stringify(now); if (LV.key === key && LV.used === LV.raw) return;
-  brd.live(toBoard(LV.raw, now, { schoolYear, nextGrade, cleanGrade, iso: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })); LV.key = key; LV.used = LV.raw;
+  brd.live(toBoard(LV.raw, now, { schoolYear, nextGrade, cleanGrade, iso: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })); LV.key = key; LV.used = LV.raw; LV.snap = snap(brd.now());
+}
+// 화면에서 바뀐 것을 찾아 저장해요. 화면은 먼저 바뀌고 저장은 뒤에서 차례로 해요
+function lvSave() {
+  if (demo || !brd || LV.st !== 'ok' || !LV.snap) return;
+  const b = brd.now(), day = n => ymd(new Date(Date.now() - n * 864e5)), C = changes(b, LV.snap, { today: today(), year: schoolYear(), at: Date.now(), keep: day(30) });
+  if (!C.ops.length) return;
+  LV.snap = snap(b); brd.index(); LV.busy = (LV.busy || 0) + 1;
+  const seq = LV.seq, run = async () => {
+    let bad = '';
+    for (let i = 0; i < C.ops.length; i += 8) await Promise.all(C.ops.slice(i, i + 8).map(([p, f]) => store.old.write(p, f).catch(e => { console.error(p, e); bad = e.message; })));
+    if (seq !== LV.seq) return;
+    if (!bad) for (const [uid, src, ids] of C.links) { const s = D.students.find(x => x.id === uid), l = (s && s.links) || {}; if (!s || ids.every(id => (l[src] || []).includes(id))) continue;
+      const links = { ...l, [src]: [...new Set([...(l[src] || []), ...ids])] }; try { await store.update('students', uid, { links }); s.links = links; } catch (e) { console.error(e); } }
+    // 방금 저장한 것이 돌아올 때까지 잠깐 기다렸다가 새로 받은 기록으로 맞춰요
+    setTimeout(() => { if (seq !== LV.seq) return; LV.busy--; if (bad) { LV.used = null; toast(`저장하지 못했어요. ${bad}. 저장된 내용으로 되돌렸어요`); } lvDraw(); }, bad ? 0 : 400);
+  };
+  LV.chain = (LV.chain || Promise.resolve()).then(run);
+}
+addEventListener('beforeunload', e => { if (LV.busy) e.preventDefault(); }); // 저장하는 중에 닫으면 물어봐요
+// 관리에서 지운 학생: 기록은 남기고 Test·Mbest 목록에서만 빼요
+async function lvGone(links) {
+  if (!links || LV.st !== 'ok') return;
+  for (const [k, p] of [['test', 'students/'], ['mbest', 'embest/main/students/']]) for (const id of links[k] || []) await store.old.write(p + id, d => d && { ...d, gone: true }).catch(e => console.error(e));
+}
+// 예전 진도표에만 있는 방학·일정: 관리 탭으로 옮기면 거기서 고칠 수 있어요
+const lvHol = () => (LV.raw ? [...LV.raw.test.events.map(e => ['events/', e, !!e.noTest]), ...LV.raw.mbest.breaks.map(e => ['embest/main/breaks/', e, true])] : []).filter(([, e]) => e.from && !e.moved && (e.to || e.from) >= today() && !D.holidays.some(h => h.from === e.from && (h.to || h.from) === (e.to || e.from)));
+async function lvHolMove(add) {
+  for (const [p, e, off] of lvHol()) {
+    if (add && !D.holidays.some(h => h.from === e.from && (h.to || h.from) === (e.to || e.from))) { const h = { from: e.from, to: e.to && e.to > e.from ? e.to : '', title: String(e.name || '').trim() || '방학', off }; D.holidays.push({ id: await store.add('holidays', h), ...h }); }
+    await store.old.write(p + e.id, d => d && { ...d, moved: true }); e.moved = true;
+  }
+  toast(add ? '관리 달력으로 옮겼어요' : '예전 일정을 뺐어요'); render();
 }
 function lvWatch() {
   LV.st = 'wait'; LV.err = '';
@@ -2250,13 +2284,13 @@ async function lvStart(login) {
   catch (e) { if (me !== LV.seq) return; LV.st = 'out'; LV.err = e.message; }
   lvDraw();
 }
-async function lvEnd() { LV.seq = (LV.seq || 0) + 1; if (LV.stop) LV.stop(); Object.assign(LV, { st: '', err: '', raw: null, used: null, stop: null, key: '' }); if (brd && !demo) brd.live(null); if (!demo && store.old) await store.old.logout(); }
+async function lvEnd() { LV.seq = (LV.seq || 0) + 1; if (LV.stop) LV.stop(); Object.assign(LV, { st: '', err: '', raw: null, used: null, stop: null, key: '', snap: null, busy: 0, chain: null }); if (brd && !demo) brd.live(null); if (!demo && store.old) await store.old.logout(); }
 function liveView(tab) {
   if (brd && LV.st === 'ok') { lvFill(); return brd.board(tab, D); }
   if (!LV.st) setTimeout(() => lvStart(false));
   const head = `<div class="band"><h1>${TABS.find(x => x[0] === tab)[1]}</h1>${brd ? brd.tabs(tab) : ''}</div>`;
-  if (!brd || LV.st !== 'out') return head + '<div class="empty" role="status">예전 진도표에서 기록을 불러오는 중이에요…</div>';
-  return head + `<div class="empty lvc"><b>예전 진도표의 기록을 불러올게요</b><p>진도표에 쓰는 Google 계정으로 한 번만 연결하면 Today, Test, Mbest에 실제 기록이 나와요.</p>${LV.err ? `<p class="err" role="alert">${esc(LV.err)}</p>` : ''}<button class="b k" data-a="lv-login">Google 계정으로 연결</button></div>`;
+  if (!brd || LV.st !== 'out') return head + '<div class="empty" role="status">기록을 불러오는 중이에요…</div>';
+  return head + `<div class="empty lvc"><b>Test·Mbest 기록을 불러올게요</b><p>진도표에 쓰던 Google 계정으로 한 번만 연결하면 Today, Test, Mbest에서 기록을 보고 적을 수 있어요.</p>${LV.err ? `<p class="err" role="alert">${esc(LV.err)}</p>` : ''}<button class="b k" data-a="lv-login">Google 계정으로 연결</button></div>`;
 }
 
 /* 학생·반 */
@@ -2354,7 +2388,8 @@ function peopleHolidays() {
       return `<button class="cald ${k.slice(0, 7) !== c.m ? 'out' : ''} ${i === 0 ? 'sun' : ''}" style="grid-column:${i + 1}" data-a="h-day" data-v="${k}" aria-haspopup="dialog" ${sel ? 'data-sel' : ''} ${k === t ? 'aria-current="date"' : ''} aria-label="${esc([mdate(k), ...ev].join(', '))}"><span>${+k.slice(8)}</span></button>`; }).join('')}${bars}</div>`;
   }
   const L = all.filter(h => h.from.slice(0, 7) <= c.m && end(h).slice(0, 7) >= c.m);
-  return `<div class="cal"><div class="calh" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>${weeks}</div>
+  const oh = lvHol(), move = oh.length ? `<div class="calrow holm"><b>예전 진도표에 있던 일정 ${oh.length}개</b><span>${esc(oh.map(([, e]) => `${String(e.name || '').trim() || '방학'} ${mdate(e.from)}`).join(', '))}</span><button class="b s" data-a="lv-hol" data-v="add">달력으로 옮기기</button><button class="g" data-a="lv-hol" data-v="no">빼기</button></div>` : '';
+  return `${move}<div class="cal"><div class="calh" aria-hidden="true">${DOW.map(x => `<span>${x}</span>`).join('')}</div>${weeks}</div>
   <div class="calkey" aria-hidden="true"><span><i class="calev"></i>시험과 수업이 없어요</span><span><i class="calev on"></i>평소처럼 나가요</span></div>
   <h2 class="bh">${m}월 일정</h2>
   ${L.length ? L.map(h => `<div class="calrow"><b>${mdate(h.from)}${end(h) !== h.from ? ` ~ ${mdate(h.to)}` : ''}</b><span>${esc(h.title)}</span><span class="mut sm">${h.off === false ? '평소처럼 나가요' : '시험과 수업이 없어요'}</span><button class="g danger" data-a="holiday-del" data-id="${h.id}" aria-label="${esc(h.title)} 삭제">삭제</button></div>`).join('') : '<p class="mut">이 달에는 일정이 없어요.</p>'}${c.open ? calForm(c) : ''}`;
@@ -2368,8 +2403,9 @@ const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg"
     <label class="w">수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
     <div class="pf-btns w"><button class="b" type="button" data-a="h-close">취소</button><button class="b k" type="submit">추가</button></div></form></div>`;
 async function mateAction(a, ds) {
+  if (a === 'lv-hol') { await guarded(() => lvHolMove(ds.v === 'add')); return true; }
   if (a === 'lv-login') { lvStart(true); render(); return true; }
-  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render, toast, sure, pdf: pdfDoc }); return true; }
+  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc }); return true; }
   if (a.startsWith('gv-')) { await givenAction(a, ds); return true; }
   if (a.startsWith('im-')) { await importAction(a, ds); return true; }
   switch (a) {
@@ -2381,7 +2417,7 @@ async function mateAction(a, ds) {
     case 'p-cancel': S.pStu = null; S.formErr = ''; render(); return true;
     case 'p-del': { const s = D.students.find(x => x.id === ds.id); if (!s) return true;
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
-      await guarded(async () => { await store.deleteStudent(s.id); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
+      await guarded(async () => { await store.deleteStudent(s.id); await lvGone(s.links); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
     case 'c-edit': S.pCls = ds.id; render(); return true;
     case 'c-cancel': S.pCls = null; render(); return true;
     case 'c-del': { const c = D.classes.find(x => x.id === ds.id); if (!c) return true;
@@ -2847,7 +2883,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230042125'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230043241'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2855,7 +2891,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230042125').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230043241').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     const setup = () => {
       S.tab = demo ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);

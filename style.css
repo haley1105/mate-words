@@ -884,7 +884,4 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 @media (min-width:761px){.tdy thead tr>:is(th,th:first-child,th:not(.lane,:first-child),th.lane){padding-inline:0;text-align:center}.tdy thead .hd{margin-left:0}}
 /* 학생 화면의 유닛 이름: 둥근 글씨체 (영어·숫자 Fredoka, 한글 나눔스퀘어라운드, Haley) */
 .swrap.swrap :is(.setrow b.num,.donerow b.num,.todo h2.num,.ph h1.num){font-family:'Fredoka','NanumSquareRound',var(--base);font-weight:600;font-synthesis:none}
-/* 실제 기록 보기(읽기만): 기록 버튼 자리를 없애고 점수를 오른쪽에 */
-.ro .tsx,.ro .tsr{grid-template-columns:100px minmax(0,1fr)}.ro .kk .tsr{grid-template-columns:minmax(0,1fr)}.ro .tss{border-right:0}.ro .tsb{justify-content:flex-end}.tsv{font-size:15px;font-weight:600;white-space:nowrap}.ro .tsc[data-s=abs] .tsv{color:#c8281e}.ro .tsc[data-s=abs]>.tsb{opacity:1}
-div.bk1:hover,div.tb1:hover{border-color:transparent}
 .lvc{display:grid;justify-items:center;gap:10px}.lvc p{margin:0;max-width:44ch}.lvc b{font-size:17px;font-weight:600}.lvc .err{color:#c8281e}
