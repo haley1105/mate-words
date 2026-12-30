@@ -1,7 +1,7 @@
 // 예전 진도표(TEST·MBEST)에 저장된 기록을 새 화면(demo.js의 board)이 쓰는 모양으로 바꾸는 계산만 모아 둔 파일이에요.
 // toBoard: 저장된 모양 → 화면 모양. snap·changes: 화면에서 바뀐 것만 찾아 저장된 모양으로 되돌려요.
 // 저장하는 자리는 예전 진도표와 같아서 지금까지의 기록이 그대로 이어져요. 모르는 값은 지우지 않고 남겨 둬요.
-import { readOld } from './roster.js?v=20261230091127';
+import { readOld } from './roster.js?v=20261230091339';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const norm = v => String(v ?? '').trim().replace(/\s+/g, '');
 const vals = o => (Array.isArray(o) ? o : Object.values(o || {}));
@@ -51,19 +51,19 @@ export function toBoard(raw, now, H) {
     for (const p of d.plans || []) { if (!p || !p.id || p.rm || own[p.id]) continue; const step = Math.max(1, n0(p.step, 1)), book = p.type === 'book';
       own[p.id] = { id: esc(p.id), rid: p.id, doc: d.id, i, kind: ['sentence', 'book'].includes(p.type) ? p.type : 'word', book: String(p.book || '').trim() || '이름 없는 교재', label: String(p.label || ''), start: n0(p.start, 1), step, adv: Math.max(1, n0(p.adv, 0) || step), total: book ? 0 : n0(p.total), count: p.count ?? p.max ?? '', days: (p.days || []).filter(q => q >= 1 && q <= 5).map(day0).sort(), base: p.base || '', from: p.from || '', done: !!p.done, ...(Array.isArray(p.titles) && p.titles.length ? { titles: p.titles.map(String) } : {}) };
       ST[i].books.push(own[p.id]); }
-    for (const x of d.xt || []) if (own[x.pid]) XT.push({ pid: own[x.pid].id, date: x.date, rt: !!x.rt }); }
+    for (const x of d.xt || []) if (own[x.pid]) XT.push({ pid: own[x.pid].id, date: x.date, rt: !!x.rt, ...(x.sl > 1 ? { sl: x.sl, ...(Array.isArray(x.u) ? { u: x.u } : {}) } : {}) }); }
   /* Test: 일일테스트와 기록 */
   for (const t of vals(raw.test.dtests)) DT.push({ id: esc(t.id), raw: t.sids || [], book: String(t.book || ''), range: String(t.range || ''), date: t.date, count: t.count ?? '', sids: [...new Set((t.sids || []).map(q => tid[q]).filter(q => q !== undefined))] });
   for (const r of vals(raw.test.records)) { if (!r.date) continue;
     const dt = r.dt || String(r.pid || '').startsWith('dt:'), p = dt ? null : own[r.pid], i = dt ? tid[r.sid] : p && p.i; if (i === undefined || (!dt && !p)) continue;
     const pid = dt ? `dt${esc(r.tid || String(r.pid).slice(3))}-${i}` : p.id, u = Array.isArray(r.unit) ? r.unit.map(q => n0(q, 1)) : [1, 1], ab = r.status === 'absent';
     if (p && p.total && u[0] <= p.total) u[1] = Math.min(u[1], p.total);
-    const x = { pid, i, date: r.date, unit: dt ? [0, 0] : u, retest: !!r.retest || r.status === 'retest', status: ab ? 'absent' : 'done', doc: r.id };
+    const x = { pid, i, date: r.date, unit: dt ? [0, 0] : u, retest: !!r.retest || r.status === 'retest', status: ab ? 'absent' : 'done', doc: r.id, ...(!dt && r.sl > 1 ? { sl: r.sl } : {}) };
     if (ab) x.n = r.at || 0;
     if (r.status === 'retest') x.old = true; // 아주 예전 방식의 재시험: 진도가 넘어가지 않아요
     if (!ab) { if (r.total !== null && r.total !== undefined) { x.total = n0(r.total); x.wrong = n0(r.wrong); } else if (r.score !== null && r.score !== undefined) x.sc = `${n0(r.score)}${r.max ? '/' + n0(r.max) : ''}점`; if (r.page) x.page = page(r.page); }
     if (dt) { x.book = String(r.book || '일일테스트'); x.range = String(r.range || ''); }
-    R[pid + '_' + r.date] = x; }
+    R[`${pid}${x.sl ? '~' + x.sl : ''}_${r.date}`] = x; }
 
   /* Mbest: 과목 */
   const logs = vals(raw.mbest.logs), used = new Set(); for (const l of logs) for (const d of Object.values(l.e || {})) for (const k of Object.keys(d || {})) if (d[k]) used.add(l.s + '|' + k);
@@ -106,7 +106,7 @@ export function snap(b) {
   const m = o => new Map(Object.entries(o));
   return { R: m(b.R), M: new Map(Object.entries(b.M).map(([k, r]) => [k, { n: nM(r), r }])), ONE: m(b.ONE), DT: map(b.DT, t => t.id, t => ({ n: nT(t), t: { ...t } })), P: map(b.ST.flatMap(s => s.books), p => p.id, p => ({ n: nP(p), p })), U: map(b.ST.flatMap(s => s.sb), u => u.id, u => ({ n: nU(u), u })), X: b.ST.map((s, i) => xOf(b, i)), gone: b.ST.map(s => !!s.gone) };
 }
-const xOf = (b, i) => { const ids = b.ST[i].books.map(p => p.id); return JSON.stringify(b.XT.filter(x => ids.includes(x.pid)).map(x => [x.pid, x.date, !!x.rt])); };
+const xOf = (b, i) => { const ids = b.ST[i].books.map(p => p.id); return JSON.stringify(b.XT.filter(x => ids.includes(x.pid)).map(x => [x.pid, x.date, !!x.rt, ...(x.sl ? [x.sl, x.u || null] : [])])); };
 const to24 = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? `${String(+m[1] < 9 ? +m[1] + 12 : +m[1]).padStart(2, '0')}:${m[2]}` : t || ''; };
 const PRE = { 국어: 'kor', 영어: 'eng', 수학: 'math', 사회: 'soc', 역사: 'his', 과학: 'sci' };
 const clean = o => JSON.parse(JSON.stringify(o)); // undefined는 저장할 수 없어요
@@ -125,7 +125,7 @@ export function changes(b, was, env) { // env: { today, year(학년도), at }
     const v = { id: rid, type: p.kind, book: p.book, label: p.label || '', start: p.start, step: p.step, adv: p.adv, total: p.total || null, count: p.count === '' || p.count === undefined ? null : +p.count, base: p.base || '', from: p.from || null, done: !!p.done, titles: p.titles || null }, days = [...p.days];
     tDoc(p.i, doc, d => { const L = [...(d.plans || [])], at = L.findIndex(x => x.id === rid), old = at < 0 ? {} : L[at], { max, ...rest } = old; L[at < 0 ? L.length : at] = { ...rest, ...v, days: [...days.map(q => q + 1), ...(old.days || []).filter(q => q < 1 || q > 5)] }; return { ...d, plans: L }; }); }
   for (const [id, { p }] of was.P) if (!P.has(id)) tDoc(p.i, p.doc, d => ({ ...d, plans: (d.plans || []).map(x => (x.id === p.rid ? { ...x, rm: true } : x)) })); // 뺀 교재: 화면에서만 빼고 기록은 남겨 둬요
-  ST.forEach((s, i) => { const x = xOf(b, i); if (x !== was.X[i]) { const L = JSON.parse(x).filter(q => q[1] >= env.keep).map(([pid, date, rt]) => ({ pid: (P.get(pid) || {}).rid || pid, date, rt })); tDoc(i, student(i, 'test'), d => ({ ...d, xt: L })); }
+  ST.forEach((s, i) => { const x = xOf(b, i); if (x !== was.X[i]) { const L = JSON.parse(x).filter(q => q[1] >= env.keep).map(([pid, date, rt, sl, u]) => ({ pid: (P.get(pid) || {}).rid || pid, date, rt, ...(sl ? { sl, ...(u ? { u } : {}) } : {}) })); tDoc(i, student(i, 'test'), d => ({ ...d, xt: L })); }
     if (s.gone && !was.gone[i]) { if (!s.tnew) for (const id of s.td) tDoc(i, id, d => ({ ...d, gone: true })); for (const id of s.mds) mDoc(i, id, d => ({ ...d, gone: true })); } });
 
   /* 일일테스트 */
@@ -139,11 +139,11 @@ export function changes(b, was, env) { // env: { today, year(학년도), at }
   const gone = [], puts = [];
   for (const [k, r] of Object.entries(b.R)) { const o = was.R.get(k); if (o !== r && !(o && nR(o) === nR(r))) puts.push(r); }
   for (const [k, r] of was.R) if (!b.R[k] && (tst(r.pid) || P.has(r.pid))) gone.push(r); // 교재를 빼면서 없어진 기록은 지우지 않아요
-  const path = r => { const t = tst(r.pid); return 'records/' + (r.doc || (t ? `dt_${t.tid}_${sidOf(t.i)}` : `${P.get(r.pid).rid}_${r.date}`)); };
+  const path = r => { const t = tst(r.pid); return 'records/' + (r.doc || (t ? `dt_${t.tid}_${sidOf(t.i)}` : `${P.get(r.pid).rid}${r.sl ? '~' + r.sl : ''}_${r.date}`)); };
   for (const r of gone) op(path(r), () => null);
   for (const r of puts) { const t = tst(r.pid), id = path(r).slice(8), done = r.status === 'done', p = t ? null : P.get(r.pid), test = t && b.DT.find(x => x.id === t.tid);
     const v = { id, date: r.date, status: r.status, unit: r.unit, total: done ? r.total ?? null : null, wrong: done ? r.wrong ?? null : null, page: (done && r.page) || null, retest: r.retest || null, at: r.n || env.at };
-    op('records/' + id, d => ({ ...(t ? { dt: true, tid: t.tid, pid: 'dt:' + t.tid, sid: sidOf(t.i), book: test ? test.book : r.book, range: test ? test.range || '' : r.range } : { sid: p.doc, pid: p.rid }), ...(d && d.id ? { sid: d.sid } : {}), ...v })); }
+    op('records/' + id, d => ({ ...(t ? { dt: true, tid: t.tid, pid: 'dt:' + t.tid, sid: sidOf(t.i), book: test ? test.book : r.book, range: test ? test.range || '' : r.range } : { sid: p.doc, pid: p.rid, ...(r.sl ? { sl: r.sl } : {}) }), ...(d && d.id ? { sid: d.sid } : {}), ...v })); }
 
   /* 과목 */
   const U = map(ST.flatMap(s => s.sb), u => u.id, u => u);
