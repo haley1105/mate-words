@@ -27,6 +27,9 @@ service cloud.firestore {
       allow write: if isTeacher() && request.auth.uid == uid;
     }
 
+    // Test·Mbest 기록(진도와 점수): 등록된 선생님 구글 계정만 읽고 쓰기. 학생은 볼 수 없어요
+    match /mate/{doc=**} { allow read, write: if signedIn() && isGoogleTeacher(); }
+
     // 방학·일정: 로그인한 사람은 읽기, 선생님만 쓰기
     match /holidays/{id} { allow read: if signedIn(); allow write: if isTeacher(); }
 

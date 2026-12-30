@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230043241';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230043241';
-import { readOld, planImport } from './roster.js?v=20261230043241';
-import { toBoard, snap, changes } from './records.js?v=20261230043241';
+import { createStore, teacherEmail } from './store.js?v=20261230044230';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230044230';
+import { readOld, planImport } from './roster.js?v=20261230044230';
+import { toBoard, snap, changes } from './records.js?v=20261230044230';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2249,7 +2249,7 @@ function lvSave() {
   LV.snap = snap(b); brd.index(); LV.busy = (LV.busy || 0) + 1;
   const seq = LV.seq, run = async () => {
     let bad = '';
-    for (let i = 0; i < C.ops.length; i += 8) await Promise.all(C.ops.slice(i, i + 8).map(([p, f]) => store.old.write(p, f).catch(e => { console.error(p, e); bad = e.message; })));
+    await store.old.writeAll(C.ops).catch(e => { bad = e.message; });
     if (seq !== LV.seq) return;
     if (!bad) for (const [uid, src, ids] of C.links) { const s = D.students.find(x => x.id === uid), l = (s && s.links) || {}; if (!s || ids.every(id => (l[src] || []).includes(id))) continue;
       const links = { ...l, [src]: [...new Set([...(l[src] || []), ...ids])] }; try { await store.update('students', uid, { links }); s.links = links; } catch (e) { console.error(e); } }
@@ -2258,7 +2258,7 @@ function lvSave() {
   };
   LV.chain = (LV.chain || Promise.resolve()).then(run);
 }
-addEventListener('beforeunload', e => { if (LV.busy) e.preventDefault(); }); // 저장하는 중에 닫으면 물어봐요
+addEventListener('beforeunload', e => { if (LV.busy || LV.st === 'move') e.preventDefault(); }); // 저장하는 중에 닫으면 물어봐요
 // 관리에서 지운 학생: 기록은 남기고 Test·Mbest 목록에서만 빼요
 async function lvGone(links) {
   if (!links || LV.st !== 'ok') return;
@@ -2278,9 +2278,14 @@ function lvWatch() {
   LV.stop = store.old.watch(raw => { LV.raw = raw; LV.st = 'ok'; lvDraw(); }, m => { LV.st = 'out'; LV.err = m; LV.stop = null; LV.raw = null; lvDraw(); });
 }
 async function lvStart(login) {
-  if (LV.st === 'wait' || LV.st === 'ok') return;
+  if (['wait', 'ok', 'move'].includes(LV.st)) return;
   LV.st = 'wait'; LV.err = ''; const me = LV.seq = (LV.seq || 0) + 1;
-  try { const who = login ? await store.old.login() : await store.old.ready(); if (me !== LV.seq) return; if (who) lvWatch(); else LV.st = 'out'; }
+  try {
+    let who = login ? await store.old.login() : ''; LV.home = await store.old.home(); // 팝업이 막히지 않게 로그인 창부터 열어요
+    if (!who) who = await store.old.ready(); if (me !== LV.seq) return;
+    if (who && LV.home === 'empty') { LV.st = 'move'; lvDraw(); await store.old.move(); if (me !== LV.seq) return; LV.home = 'new'; toast('예전 기록을 모두 가져왔어요'); }
+    if (who) lvWatch(); else LV.st = 'out';
+  }
   catch (e) { if (me !== LV.seq) return; LV.st = 'out'; LV.err = e.message; }
   lvDraw();
 }
@@ -2289,8 +2294,10 @@ function liveView(tab) {
   if (brd && LV.st === 'ok') { lvFill(); return brd.board(tab, D); }
   if (!LV.st) setTimeout(() => lvStart(false));
   const head = `<div class="band"><h1>${TABS.find(x => x[0] === tab)[1]}</h1>${brd ? brd.tabs(tab) : ''}</div>`;
+  if (LV.st === 'move') return head + '<div class="empty lvc" role="status"><b>예전 기록을 가져오는 중이에요</b><p>처음 한 번만 해요. 끝날 때까지 이 창을 닫지 말아 주세요.</p></div>';
   if (!brd || LV.st !== 'out') return head + '<div class="empty" role="status">기록을 불러오는 중이에요…</div>';
-  return head + `<div class="empty lvc"><b>Test·Mbest 기록을 불러올게요</b><p>진도표에 쓰던 Google 계정으로 한 번만 연결하면 Today, Test, Mbest에서 기록을 보고 적을 수 있어요.</p>${LV.err ? `<p class="err" role="alert">${esc(LV.err)}</p>` : ''}<button class="b k" data-a="lv-login">Google 계정으로 연결</button></div>`;
+  const one = LV.home === 'empty';
+  return head + `<div class="empty lvc"><b>${one ? '예전 기록을 가져올게요' : 'Test·Mbest 기록을 불러올게요'}</b><p>${one ? '진도표에 쓰던 Google 계정을 한 번만 골라 주세요. 다음부터는 묻지 않고 바로 나와요.' : '진도표에 쓰던 Google 계정으로 연결하면 Today, Test, Mbest에서 기록을 보고 적을 수 있어요.'}</p>${LV.err ? `<p class="err" role="alert">${esc(LV.err)}</p>` : ''}<button class="b k" data-a="lv-login">${one ? '예전 기록 가져오기' : 'Google 계정으로 연결'}</button></div>`;
 }
 
 /* 학생·반 */
@@ -2883,7 +2890,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230043241'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230044230'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2891,9 +2898,9 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230043241').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230044230').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     const setup = () => {
-      S.tab = demo ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
+      S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
       if (isTeacher()) { if (cats[0]) { S.open[cats[0].id] = true; const b = visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; } }
       else { cats.forEach(c => (S.open[c.id] = true)); const b = cats[0] && visibleBooks(cats[0].id)[0]; S.bookId = b ? b.id : null; }
