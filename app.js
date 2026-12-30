@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230060517';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230060517';
-import { toBoard, snap, changes } from './records.js?v=20261230060517';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230061854';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230061854';
+import { toBoard, snap, changes } from './records.js?v=20261230061854';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -1286,14 +1286,44 @@ async function pdfPaper() {
     toast('PDF를 만들지 못했어요. "인쇄하기"에서 "PDF로 저장"을 골라 주세요.');
   }
 }
-// 글과 표로 된 문서 하나를 A4 PDF로 받기
-async function pdfDoc(html, filename) {
+// Test·Mbest 기록을 A4 PDF로 받기 (Haley가 고른 시안 2). 내용은 demo.js의 testDoc·mbestDoc, 모양은 style.css의 .rpt
+// 줄을 하나씩 넣어 보고 넘치면 다음 쪽으로 보내요. 쪽마다 표의 맨 윗칸이 다시 나와요
+function recPages(box, d) {
+  const S2 = []; let cur, tb, seen;
+  const page = () => { cur = document.createElement('div'); cur.className = 'rpt'; cur.innerHTML = `<div class="rs"><div class="ph">${d.logo}<span>${S2.length ? `${d.name}, ${d.meta}, ` : ''}${d.title}</span></div>${S2.length ? '' : `<div class="who"><b>${d.name}</b><span>${d.meta}</span><i>${d.period}</i></div>${d.cards.length ? `<div class="sum">${d.cards.join('')}</div>` : ''}${d.rows.length ? '' : '<p>아직 기록이 없어요.</p>'}`}<div class="pf"><span>메이트영수</span><span></span></div></div>`; box.appendChild(cur); S2.push(cur); tb = null; };
+  const table = () => { cur.querySelector('.pf').insertAdjacentHTML('beforebegin', `<table>${d.cols}<thead style="background:${d.tint}">${d.head}</thead></table>`); tb = cur.querySelector('table'); seen = {}; };
+  // 책 이름은 그 쪽에서 처음 나오거나 바로 위와 책이 다를 때만 적어요
+  const put = r => { const g = document.createElement('tbody'); g.innerHTML = r; g.querySelectorAll('small[data-c]').forEach(e => { const c = e.dataset.c, t = e.textContent; if (seen[c] === t) e.remove(); seen[c] = t; }); tb.appendChild(g); return g; };
+  const over = () => tb.getBoundingClientRect().bottom > cur.querySelector('.pf').getBoundingClientRect().top - 14;
+  page();
+  for (const r of d.rows) {
+    if (!tb) table();
+    const g = put(r);
+    if (over() && (tb.tBodies.length > 1 || S2.length === 1)) { g.remove(); if (!tb.tBodies.length) tb.remove(); page(); table(); put(r); }
+  }
+  S2.forEach((s, n) => { s.querySelector('.pf span:last-child').textContent = `${n + 1} / ${S2.length}`; });
+  return S2;
+}
+// PDF로 그릴 때 SVG 로고가 까맣게 나와서 그림으로 바꿔 둬요
+async function logoImg() {
+  const d = document.createElement('div'); d.innerHTML = LOGO; const sv = d.querySelector('svg'); sv.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); sv.setAttribute('width', 1212); sv.setAttribute('height', 290); sv.setAttribute('color', '#1a1a1a');
+  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(sv)); await im.decode();
+  const c = document.createElement('canvas'); c.width = 1212; c.height = 290; c.getContext('2d').drawImage(im, 0, 0, 1212, 290);
+  return `<img class="lg" alt="MATE" src="${c.toDataURL('image/png')}">`;
+}
+async function pdfDoc(doc, filename) {
   toast('PDF를 만드는 중이에요…');
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;width:210mm';
   try {
-    const h2p = await loadHtml2Pdf(); try { await document.fonts.ready; } catch {}
-    await h2p().set({ margin: 12, filename, image: { type: 'jpeg', quality: 0.95 }, html2canvas: { scale: 2, backgroundColor: '#ffffff', scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'h2'] } }).from(html, 'string').save();
+    const h2p = await loadHtml2Pdf(); try { await Promise.all([400, 600].map(w => document.fonts.load(`${w} 14px "IBM Plex Sans KR"`, '가A1'))); await document.fonts.ready; } catch {}
+    document.body.appendChild(box);
+    const P = recPages(box, { ...doc, logo: await logoImg() }), opt = { margin: 0, filename: filename.replace(/[\\/:*?"<>|]/g, ' '), image: { type: 'jpeg', quality: .93 }, html2canvas: { scale: 2.5, backgroundColor: '#ffffff', scrollY: 0 }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: [] } };
+    let w = h2p().set(opt).from(P[0]).toPdf();
+    for (const p of P.slice(1)) w = w.get('pdf').then(pdf => { pdf.addPage(); }).from(p).toContainer().toCanvas().toPdf();
+    await w.save();
     toast('PDF 파일을 받았어요');
-  } catch { toast('이 화면에서는 PDF를 만들지 못했어요'); }
+  } catch (e) { console.error(e); toast('이 화면에서는 PDF를 만들지 못했어요'); }
+  box.remove();
 }
 function downloadPaper() {
   const pp = S.paper;
@@ -2934,7 +2964,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230060517'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230061854'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2942,7 +2972,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230060517').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230061854').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

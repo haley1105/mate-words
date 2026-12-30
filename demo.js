@@ -461,9 +461,37 @@ function stuRec() {
       ${g ? pg(g.pct, `진행${g.lap > 1 ? ` ${g.lap}회독` : ''}`, g.pct) : ''}
       ${rs.length ? `<table class="t rt"><thead><tr><th scope="col">날짜</th><th scope="col">범위</th><th scope="col">결과</th><th scope="col">정답률</th><th scope="col"><span class="sr">지우기</span></th></tr></thead><tbody>${rs.map(r => { const x = planOf(r) || p; return `<tr><th scope="row">${short(r.date)}</th><td>${r.retest ? '재시험 ' : ''}${esc(x.kind === 'dt' ? `${x.book} ${x.range}` : isBook(x) ? r.page || '-' : fmtU(x, r.unit))}</td><td><b class="num ${r.status === 'absent' ? 'absb' : ''}">${scTxt(x, r)}</b></td><td>${r.total ? pct(r.total - r.wrong, r.total) : ''}</td><td class="r"><button class="g" data-a="bd-delrec" data-v="${r.pid}_${r.date}" aria-label="${short(r.date)} 기록 지우기">지우기</button></td></tr>`; }).join('')}</tbody></table>` : '<div class="empty">아직 기록이 없어요.</div>'}` : '<div class="empty">아직 교재가 없어요. 진도 설정에서 교재를 추가해 주세요.</div>'}</section>`;
 }
-function reportHtml(i) { const s = ST[i], dt = stuRecs(i).filter(r => r.pid.startsWith('dt')).sort((a, b) => a.date.localeCompare(b.date));
-  const sec = (name, rs, pf) => { const m = rate(rs); return `<h2>${esc(name)}</h2><p>본 시험 ${rs.filter(r => r.status === 'done').length}번, 결석 ${rs.filter(r => r.status === 'absent').length}번${m.t ? `, 맞은 수 ${m.t - m.x}/${m.t}, 정답률 ${m.pct}` : ''}</p><table><tr><th>날짜</th><th>범위</th><th>결과</th><th>정답률</th></tr>${rs.map(r => { const p = pf(r); return `<tr><td>${short(r.date)}</td><td>${esc(p.kind === 'dt' ? `${p.book} ${p.range}` : isBook(p) ? r.page || '-' : fmtU(p, r.unit))}</td><td>${scTxt(p, r)}</td><td>${r.total ? pct(r.total - r.wrong, r.total) : ''}</td></tr>`; }).join('')}</table>`; };
-  return `<div class="rpt"><h1>${s.name} 학생 진도 기록</h1><p>${meta(s)}, ${long(NOW)}</p>${s.books.map(p => sec(`${p.book} (${KIND[p.kind]})${p.done ? ' 끝냄' : ''}`, recsOf(p.id), () => p)).join('')}${dt.length ? sec('일일테스트', dt, planOf) : ''}</div>`; }
+// 기록 PDF (Haley가 고른 시안 2: 날짜마다 한 줄). 쪽 나누기는 app.js의 pdfRec이 해요
+// 칸은 종류(단어·문장…)나 과목마다 하나. 같은 칸에 책이 여러 권이면 책 이름을 작게 같이 적어요
+const RK = [['word', '단어', '#cddafb'], ['sentence', '문장', '#ddd1f8'], ['book', '교재', '#ffd9b0'], ['dt', '일일테스트', '#e6e3dc']];
+const rCard = (k, c, name, L) => `<div><div class="r1"><span class="kd" style="background:${c}">${esc(k)}</span>${esc(name)}</div><div class="r2">${L.map(([a, b]) => `<span>${a}<b>${b}</b></span>`).join('')}</div></div>`;
+function recDoc(i, title, days, cards, cols, head, cells, tint) { // days: Map(날짜 → 기록들), cells(날짜, 기록들) → 줄마다 칸 글
+  const s = ST[i], ds = [...days.keys()].sort(), ys = new Set(ds.map(d => d.slice(0, 4))).size > 1, ms = new Set(ds.map(d => d.slice(0, 7))).size > 1, a = ds[0], z = ds[ds.length - 1], n = cols.length;
+  let last = ''; const rows = ds.map(d => { const L = cells(days.get(d)), m = d.slice(0, 7), mo = ms && m !== last ? `<tr class="mo"><td colspan="${n}">${ys ? m.slice(0, 4) + '년 ' : ''}${+m.slice(5)}월</td></tr>` : ''; last = m;
+    return mo + L.map((c, q) => `<tr>${q ? '' : `<td class="nw" rowspan="${L.length}">${short(d)}</td>`}${c}</tr>`).join(''); });
+  const sum = cols.reduce((x, y) => x + y, 0);
+  return { title, name: esc(s.name), meta: esc([gAt(s, NOW), s.cls].filter(Boolean).join(', ')), period: a ? `${+a.slice(0, 4)}년 ${short(a)}${z !== a ? ` ~ ${ys ? +z.slice(0, 4) + '년 ' : ''}${short(z)}` : ''}` : '', cards, cols: `<colgroup>${cols.map(w => `<col style="width:${(w / sum * 100).toFixed(2)}%">`).join('')}</colgroup>`, head, rows, tint };
+}
+const byDay = L => { const m = new Map(); for (const x of L) m.set(x.r.date, [...(m.get(x.r.date) || []), x]); return m; };
+function testDoc(i) {
+  const s = ST[i], dt = stuRecs(i).filter(r => r.pid.startsWith('dt')), L = [], cards = [], books = {};
+  for (const p of [...s.books].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || byName(a, b))) { const rs = recsOf(p.id); if (!rs.length && p.done) continue; const m = rate(rs), k = RK.find(k => k[0] === p.kind);
+    (books[p.kind] = books[p.kind] || []).push(p.id); rs.forEach(r => L.push({ k: p.kind, p, r }));
+    cards.push(rCard(k[1], k[2], p.book + (p.done ? ' (끝냄)' : ''), [['본 시험', rs.filter(r => r.status === 'done').length + '번'], ['결석', rs.filter(r => r.status === 'absent').length + '번'], ...(m.t ? [['맞은 수', `${m.t - m.x}/${m.t}`], ['정답률', m.pct]] : [])])); }
+  if (dt.length) { const m = rate(dt); dt.forEach(r => L.push({ k: 'dt', p: planOf(r), r })); cards.push(rCard(RK[3][1], RK[3][2], '', [['본 시험', dt.filter(r => r.status === 'done').length + '번'], ['결석', dt.filter(r => r.status === 'absent').length + '번'], ...(m.t ? [['맞은 수', `${m.t - m.x}/${m.t}`], ['정답률', m.pct]] : [])])); }
+  const G = RK.filter(k => L.some(x => x.k === k[0])), rt = G.length < 3, one = k => k === 'book' && !L.some(x => x.k === k && x.r.status === 'absent'), wd = k => (one(k) ? 1 : k !== 'book' && rt ? 3 : 2);
+  const head = `<tr class="up"><th rowspan="2">날짜</th>${G.map(k => `<th class="ln" colspan="${wd(k[0])}">${k[1]}</th>`).join('')}</tr><tr>${G.map(k => `<th class="ln">범위</th>${one(k[0]) ? '' : `<th>${k[0] === 'book' ? '' : '점수'}</th>`}${wd(k[0]) === 3 ? '<th>정답률</th>' : ''}`).join('')}</tr>`;
+  const cell = (k, x) => { const w = wd(k); if (!x) return '<td class="ln"></td>' + '<td></td>'.repeat(w - 1); const { p, r } = x, ab = r.status === 'absent', name = k === 'dt' ? p.book : (books[k] || []).length > 1 ? p.book : '';
+    return `<td class="ln">${r.retest ? '재시험 ' : ''}${esc(k === 'dt' ? p.range || '' : isBook(p) ? r.page || '' : r.unit ? fmtU(p, r.unit) : '')}${name ? `<small data-c="${k}">${esc(name)}</small>` : ''}</td>${w > 1 ? `<td>${ab ? '<span class="ab">결석</span>' : isBook(p) ? '' : `<b>${scTxt(p, r)}</b>`}</td>` : ''}${w > 2 ? `<td>${!ab && r.total ? pct(r.total - r.wrong, r.total) : ''}</td>` : ''}`; };
+  return recDoc(i, 'Test 기록', byDay(L), cards, [rt ? 1.15 : 1.3, ...G.flatMap(k => (one(k[0]) ? [2] : [k[0] === 'dt' ? 1.7 : 1.3, .9, .9].slice(0, wd(k[0]))))], head, xs => { const by = G.map(k => xs.filter(x => x.k === k[0])); return Array.from({ length: Math.max(...by.map(b => b.length)) }, (_, q) => G.map((k, g) => cell(k[0], by[g][q])).join('')); }, '#e9effd');
+}
+function mbestDoc(i) {
+  const L = ST[i].sb.filter(u => (!B.mu || u.id === B.mu) && mRecs(u.id).length), subs = [...new Set(L.map(u => u.sub))], col = u => (SJ[u] || ['#e6e3dc'])[0], X = L.flatMap(u => mRecs(u.id).map(r => ({ u, r }))), memo = X.some(x => x.r.memo);
+  const cards = L.map(u => { const r = mRate(u), rs = mRecs(u.id); return rCard(u.sub, col(u.sub), u.course + (u.done ? ' (끝냄)' : ''), [['수업', rs.filter(x => !x.abs).length + '번'], ['결석', rs.filter(x => x.abs).length + '번'], ...(r ? [['진도', `${r.n}/${cntU(u, u.total)}`], ['달성률', r.pct]] : [])]); });
+  const cell = ({ u, r }) => `<div class="mc">${r.abs ? '<span class="ab">결석</span>' : `<b>${esc(lecTxt(u, r.lec)) || '-'}</b>${['mem', 'prob'].filter(k => r[k]).map(k => ` <span class="ox">${esc(mkN(u, k))} ${r[k] === 'X' ? '<b class="x">X</b>' : esc(r[k])}</span>`).join('')}`}${L.filter(x => x.sub === u.sub).length > 1 ? `<small data-c="${esc(u.sub)}">${esc(u.course)}</small>` : ''}</div>`;
+  return recDoc(i, 'Mbest 기록', byDay(X), cards, [subs.length < 3 ? 1.1 : 1, ...subs.map(() => (subs.length < 3 ? 2.4 : 1.5)), ...(memo ? [subs.length < 3 ? 2.1 : 1.9] : [])], `<tr><th>날짜</th>${subs.map(n => `<th class="ln"><span class="kd" style="background:${col(n)}">${esc(n)}</span></th>`).join('')}${memo ? '<th class="ln">메모</th>' : ''}</tr>`,
+    xs => [subs.map(n => `<td class="ln">${xs.filter(x => x.u.sub === n).map(cell).join('')}</td>`).join('') + (memo ? `<td class="ln l">${xs.filter(x => x.r.memo).map(x => `<div>${subs.length > 1 ? `<b>${esc(x.u.sub)}</b> ` : ''}${esc(x.r.memo)}</div>`).join('')}</td>` : '')], '#ffecc2');
+}
 function csv(mon) { const S = ST.map((s, i) => [s, i, stuRecs(i).filter(r => r.date.startsWith(mon))]), ds = [...new Set(S.flatMap(x => x[2].map(r => r.date)))].sort(), q = v => (/[\n"\t]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   return [['', ...ds.map(short)], ...S.map(([s, , rs]) => [s.name, ...ds.map(d => rs.filter(r => r.date === d).map(r => { const p = planOf(r); return [p.kind === 'dt' ? '[일일]' : '', p.book, p.kind === 'dt' ? p.range : isBook(p) ? r.page : fmtU(p, r.unit), scTxt(p, r).replace(/ /g, '')].filter(Boolean).join(' '); }).join('\n'))])].map(r => r.map(q).join('\t')).join('\n'); }
 
@@ -545,8 +573,6 @@ function mHist(tabs) {
     ${ds.length ? `<table class="t fit"><thead><tr><th scope="col" style="width:15%">날짜</th>${C.map(u => `<th scope="col">${sjb(u.sub)}${C.filter(x => x.sub === u.sub).length > 1 ? ` <span class="sm">${esc(u.course)}</span>` : ''}</th>`).join('')}<th scope="col" style="width:30%">메모</th></tr></thead><tbody>${ds.map(d => { const memo = C.map(u => [u, mAt(u, d)]).filter(([, r]) => r && r.memo);
       return `<tr><th scope="row">${short(d)}</th>${C.map(u => { const r = mAt(u, d); return r ? `<td data-l="${esc(u.sub)}"><button class="tb1" data-a="bd-open" data-id="${B.who}" data-v="m${u.id}" data-d="${d}" aria-label="${short(d)} ${esc(u.sub)} 기록 고치기">${r.abs ? '<b class="absb">결석</b>' : `<b class="num">${esc(lecTxt(u, r.lec)) || '-'}</b>${oxs(u, r)}`}</button></td>` : '<td></td>'; }).join('')}${memo.length ? `<td data-l="메모"><div>${memo.map(([u, r]) => `<div class="sm">${C.length > 1 ? `<b>${u.sub}</b> ` : ''}${esc(r.memo)}</div>`).join('')}</div></td>` : '<td></td>'}</tr>`; }).join('')}</tbody></table>` : '<div class="empty">이달에는 기록이 없어요.</div>'}</div></div>`;
 }
-function mReport(i) { const s = ST[i], L = s.sb.filter(u => (!B.mu || u.id === B.mu) && mRecs(u.id).length);
-  return `<div class="rpt"><h1>${s.name} 학생 Mbest 진도 기록</h1><p>${s.grade}, ${long(NOW)}</p>${L.map(u => { const r = mRate(u), ks = ['mem', 'prob'].filter(k => u[k] || mRecs(u.id).some(x => x[k])); return `<h2>${u.sub} ${esc(u.course)}</h2><p>${r ? `달성률 ${r.pct} (${r.n} / ${u.total})` : ''}</p><table><tr><th>날짜</th><th>진도</th>${ks.map(k => `<th>${esc(mkN(u, k))}</th>`).join('')}<th>메모</th></tr>${mRecs(u.id).map(x => `<tr><td>${short(x.date)}</td><td>${x.abs ? '결석' : esc(lecTxt(u, x.lec))}</td>${ks.map(k => `<td>${x[k] || ''}</td>`).join('')}<td>${esc(x.memo)}</td></tr>`).join('')}</table>`; }).join('')}</div>`; }
 // 책 추가 창(여러 명에게)과 학생 진도 수정 창. B.st = { i, sub, L:[책마다 적고 있는 내용] }이면 학생 창이고, B.dl은 그중 보고 있는 책이에요
 const draftOf = u => ({ t: 'sub', sub: '수학', course: '', kind: 'l', total: '', unit: '강', mem: false, prob: false, memN: '', probN: '', who: [], days: [], ...(u ? { ...u, total: u.total || '', days: Object.keys(u.slots).map(Number), ...Object.fromEntries(Object.entries(u.slots).map(([q, t]) => ['t' + q, t])) } : {}) });
 const emptyD = k => !k.id && !k.course.trim() && !k.days.length && !k.total, inSub = v => B.st.L.filter(x => x.sub === v && !x.rm);
@@ -736,7 +762,7 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-mday') { B.mc = ds.v; if (ds.go) { B.sub.mbest = 0; B.grade = ''; } }
   if (a === 'bd-mm') B.mm = ds.v;
   if (a === 'bd-mu') B.mu = ds.v;
-  if (a === 'bd-mpdf') return pdf(mReport(B.who), `${ST[B.who].name} Mbest 진도 기록 ${NOW}.pdf`);
+  if (a === 'bd-mpdf') return pdf(mbestDoc(B.who), `${ST[B.who].name} Mbest 진도 기록 ${NOW}.pdf`);
   if (a === 'bd-sadds') { from = '[data-a="bd-sadds"]'; B.fresh = true; B.st = null; B.dl = { t: 'mwho' }; }
   if (a === 'bd-sadd') { from = '[data-a="bd-sadd"]'; B.fresh = true; B.st = null; B.dl = draftOf(); }
   if (a === 'bd-st') { from = B.dl && B.dl.t === 'mwho' ? '[data-a="bd-sadds"]' : `[data-a="bd-st"][data-v="${ds.v}"]${ds.u ? `[data-u="${ds.u}"]` : ''}`; B.fresh = true; const L = ST[+ds.v].sb.map(draftOf), x = L.find(k => k.id === ds.u) || (ds.u ? null : L.find(k => !k.done)); B.st = { i: +ds.v, sub: x ? x.sub : '', L, was: new Map(L.map(k => [k, JSON.stringify(k)])) }; B.dl = x || { ...draftOf(), none: true }; }
@@ -766,7 +792,7 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-delrec') return sure('이 기록을 지울까요? 지우면 진도도 그만큼 돌아가요.').then(ok => { if (ok) { delete R[ds.v]; render(); } });
   if (a === 'bd-redo') { p.done = false; toast('다시 진행 중인 교재로 옮겼어요'); }
   if (a === 'bd-csv') return copy(csv(ds.v)).then(ok => toast(ok ? '표를 복사했어요. 엑셀에 붙여 넣으세요' : '이 화면에서는 복사가 막혀 있어요'));
-  if (a === 'bd-pdf') return pdf(reportHtml(B.hs), `${ST[B.hs].name} 진도 기록 ${NOW}.pdf`);
+  if (a === 'bd-pdf') return pdf(testDoc(B.hs), `${ST[B.hs].name} 진도 기록 ${NOW}.pdf`);
   if (a === 'bd-dl') { from = `[data-a="bd-dl"][data-v="${ds.v}"]`; B.fresh = true; const t = DT.find(t => String(t.id) === ds.id);
     B.dl = ds.v === 'x' ? { t: 'x', i: Math.max(0, ST.findIndex((s, q) => xBooks(q).length)), pid: '', rt: '' } : ds.v === 'miss' ? { t: 'miss' } : { t: 'dt', book: '', range: '', date: B.cur, count: 30, ...t, who: t ? [...t.sids] : [] }; }
   if (a === 'bd-xsave') { const q = xBooks(+B.dl.i), x = q.find(v => v.id === B.dl.pid) || q[0]; XT.push({ pid: x.id, date: B.cur, rt: !!B.dl.rt }); toast('목록에 넣었어요. 결과를 기록해 주세요'); }
