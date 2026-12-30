@@ -870,3 +870,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .hwp{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 32px);max-height:min(360px,70vh);overflow:auto;padding:8px 14px;border:1px solid var(--line2);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.14);--u:104px;--lf:186px}.hwm.up .hwp{top:auto;bottom:calc(100% + 6px)}
 .hwh{display:flex;justify-content:space-between;align-items:center;padding:4px 0 6px;border-bottom:1px solid var(--line);font-size:15px}.hwh b{font-weight:600}.hwh span,.hwd{color:var(--sub);font-size:13px}.hwp .tc{min-height:36px;width:100%;max-width:100%}.hwp .lf{display:flex}
 @media (max-width:760px){.hwm summary{min-width:40px;height:34px}.hwm{bottom:5px;right:0}}
+
+/* 숙제 이름이 길면 칸 안에서 줄여요 (+n 버튼 자리는 늘 비워 둬요) */
+.k-hw .tc{width:100%;min-width:0;max-width:100%;grid-template-columns:20px minmax(0,auto) auto}.k-hw .lf{min-width:min(var(--lf),100%);overflow:hidden}.k-hw .lf b.num{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.k-hw .lf .nm{flex:none}.hwl.has>.tc:last-of-type{width:calc(100% - 46px)}
+.hwp .lf b.num{flex:1 1 auto}
+@media (min-width:761px) and (max-width:1200px){.k-hw .cs>.hwl .lf b.num{display:block}}
+.hn{display:flex;gap:4px;min-width:0}.hn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hn>i{flex:none;font-style:normal}.tdy .k-hw{--lf:112px}.hwp{--lf:170px}
