@@ -623,7 +623,7 @@ body:has(.m-card){background:var(--sel)}
 /* 세트 목록: 가로 한 줄에 두 세트 */
 .units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none}
 .urow{display:grid;grid-template-columns:minmax(72px,38%) minmax(0,1fr) 54px;text-align:center;align-items:center;gap:14px;min-height:56px;padding:6px 6px;border-bottom:1px solid var(--line)}
-.urow>.b{padding:0;width:100%}.urow .rowname{text-align:center}
+.urow>.b{padding:0;width:100%}.urow .un{margin-left:6px;font-size:14px;white-space:nowrap}.urow .rowname{text-align:center}
 @media (max-width:1023px){.units2{gap:0 18px}.urow{gap:10px;padding-left:2px;padding-right:2px}}
 @media (max-width:760px){.units2{grid-template-columns:minmax(0,1fr)}}
 /* 만든 시험지 */
