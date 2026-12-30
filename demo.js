@@ -318,7 +318,8 @@ const numIn = (v, ch, name, i, p) => (isBook(p) ? [['pg', '진도', '진도 쪽�
 const CK = '<span class="bx" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 5 5 9-11"/></svg></span>';
 const tcell = (go, on, abs, book, unit, res, say) => { const t = go ? 'button' : 'div';
   return `<${t} class="tc" data-s="${abs ? 'abs' : on ? 'on' : ''}" ${go ? `data-a="bd-open" ${go}` : 'role="group"'} aria-label="${say}">${CK}<span class="lf"><b class="num">${unit}</b><span class="nm">${esc(book)}</span></span><span class="rs num">${res}</span></${t}>`; };
-const tOf = s => ((D.classes || []).find(c => c.name === s.cls) || {}).teacher || (CLS.find(c => c[0] === s.cls) || [])[1] || '';
+const own = s => ((D.students || []).find(x => x.name === s.name) || {}).teacher || '';   // 관리에서 학생에게 따로 적은 선생님
+const tOf = s => own(s) || ((D.classes || []).find(c => c.name === s.cls) || {}).teacher || (CLS.find(c => c[0] === s.cls) || [])[1] || '';
 // 숙제: 선생님이 낸 Words 시험. 일주일 안에 낸 것과, 한 달 안에 냈는데 아직 안 본 것. 학생이 보면 저절로 체크돼요
 function homework(s) {
   const u = (D.students || []).find(x => x.name === s.name); if (!u) return [];
@@ -359,7 +360,7 @@ function testBoard() {
   return [dayView, planView, monthView][sub](tabs);
 }
 // 선생님 색: [선, 이름표 바탕]
-const TC = Object.fromEntries([...new Set(CLS.map(c => c[1]))].map((n, i) => [n, [['#f5cf3d', '#fdf0b8'], ['#86a6f0', '#d7e2fc'], ['#ad8fe6', '#e6dcfa']][i % 3]])), tcol = s => TC[(CLS.find(c => c[0] === s.cls) || [])[1]] || ['#a8a8a0', '#ecece8'];
+const TC = Object.fromEntries([...new Set(CLS.map(c => c[1]))].map((n, i) => [n, [['#f5cf3d', '#fdf0b8'], ['#86a6f0', '#d7e2fc'], ['#ad8fe6', '#e6dcfa']][i % 3]])), tcol = s => TC[own(s) || (CLS.find(c => c[0] === s.cls) || [])[1]] || ['#a8a8a0', '#ecece8'];
 // 1. 하루 시험
 function dayView(tabs) {
   const d = B.cur, L = allOn(d), G = dtRows(d), all = [...L, ...G.flatMap(g => g[1])], n = all.filter(([, , p]) => recAt(p, d)).length, off = offName(d), miss = missed().length;

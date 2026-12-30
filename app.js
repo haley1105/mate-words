@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230025846';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230025846';
-import { readOld, planImport } from './roster.js?v=20261230025846';
+import { createStore, teacherEmail } from './store.js?v=20261230030043';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230030043';
+import { readOld, planImport } from './roster.js?v=20261230030043';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -2138,6 +2138,8 @@ function teacherShell() {
 }
 
 /* 학생·반 */
+// 학생의 선생님: 학생에게 따로 적은 이름이 없으면 반의 담당 선생님
+const clsTeacher = id => ((clsOf(id) || {}).teacher || '').trim(), teacherOf = s => s.teacher || clsTeacher(s.classId);
 function peopleView() {
   const p = S.psub || 'students';
   return p === 'classes' ? peopleClasses() : p === 'holidays' ? peopleHolidays() : peopleStudents();
@@ -2148,26 +2150,26 @@ function peopleStudents() {
   const at = S.pStu, isNew = at === 'new', cur = isNew ? null : D.students.find(x => x.id === at) || null;
   const rows = L.map(s => { const tl = toolsOf(s), on = cur && cur.id === s.id, c = clsOf(s.classId);
     return `<tr class="${on ? 'sel' : ''}"><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button>${s.login === false ? '<span class="nopin">PIN 없음</span>' : ''}</th>
-      <td>${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td>${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td>${esc(s.time || '') || '<span class="mut">-</span>'}</td>
+      <td>${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td>${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td>${esc(teacherOf(s)) || '<span class="mut">-</span>'}</td>
       <td><div class="tags">${['test', 'words', 'mbest'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
   const form = (isNew || cur) ? studentForm(cur) : '';
   return `<div class="pgrid"><div class="pmain">
     <div class="tbar"><span class="push"></span><button class="b" data-a="im-open">예전 진도표에서 가져오기</button><button class="b k" data-a="p-new">학생 추가</button></div>
-    ${D.students.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:20%">이름</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:20%">반</th><th scope="col" style="width:11%">등원</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    ${D.students.length ? `<div class="tscroll"><table class="t"><thead><tr><th scope="col" style="width:20%">이름</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:20%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div>`
       : '<div class="empty">아직 학생이 없어요. 학생 추가를 눌러 주세요.</div>'}
-  </div>${form}</div>${gradeList()}`;
+  </div>${form}</div>${gradeList()}<datalist id="teacher-list">${[...new Set([...D.classes.map(c => (c.teacher || '').trim()), ...D.students.map(s => s.teacher || '')])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 }
 function studentForm(s) {
   const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false;
   const sw = (k, text) => `<label class="tool-row"><span class="tool-txt"><b>${TOOL[k]}</b><span class="mut sm">${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
-  const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(clsName(c))}</option>`).join('');
+  const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('');
   return `<section class="pform" aria-label="학생 정보"><form data-form="person-save" class="pf">
     <h2>${isNew ? '새 학생' : esc(s.name)}</h2>
     <div class="pf-grid">
       ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : noPin ? `<label>이름<input class="i" name="name" required autocomplete="off" value="${esc(s.name)}"></label>` : ''}
       <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
       <label>반<select class="i" name="classId">${opts}</select></label>
-      <label>등원 시간<input class="i" name="time" value="${esc(s ? s.time || '' : '')}" placeholder="예: 3:30" inputmode="numeric"></label>
+      <label>선생님<input class="i" name="teacher" list="teacher-list" value="${esc(s ? teacherOf(s) : '')}" maxlength="20" placeholder="비우면 반 선생님" autocomplete="off"></label>
       ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : ''}
     </div>
     ${isNew ? '' : noPin ? '<p class="mut sm">아직 로그인할 수 없는 학생이에요. PIN을 넣고 저장하면 로그인이 만들어지고 Words가 켜져요. 그 뒤에는 이름을 바꿀 수 없어요.</p>' : '<p class="mut sm">이름과 PIN은 로그인에 쓰여서 여기서 바꿀 수 없어요.</p>'}
@@ -2273,9 +2275,11 @@ async function mateForm(name, fd, form) {
   if (name === 'person-save') {
     const at = S.pStu, isNew = at === 'new', cur = isNew ? null : D.students.find(x => x.id === at);
     const tools = { test: fd.get('t_test') === 'on', mbest: fd.get('t_mbest') === 'on', words: fd.get('t_words') === 'on' };
-    const grade = cleanGrade(fd.get('grade')), classId = String(fd.get('classId') || ''), rawT = String(fd.get('time') || '').trim(), time = cleanTime(rawT);
-    if (rawT && !time) { S.formErr = '등원 시간은 3:30처럼 적어 주세요.'; render(); return true; }
+    const grade = cleanGrade(fd.get('grade')), classId = String(fd.get('classId') || ''), typed = String(fd.get('teacher') || '').trim();
+    // 반 선생님과 같거나, 반에서 온 이름을 그대로 둔 채 반만 바꾸면 비워 둬요 (반을 따라가게)
+    const teacher = typed === clsTeacher(classId) || (cur && !cur.teacher && typed === clsTeacher(cur.classId)) ? '' : typed;
     if (isNew) {
+      const time = (clsOf(classId) || {}).time || '';
       const sname = String(fd.get('name') || '').trim(), pin = String(fd.get('pin') || '').trim();
       if (!sname) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
       if (!/^\d{4}$/.test(pin)) { S.formErr = 'PIN을 숫자 4자리로 적어 주세요.'; render(); return true; }
@@ -2284,8 +2288,8 @@ async function mateForm(name, fd, form) {
       await guarded(async () => {
         try {
           const gy = { grade, gradeYear: schoolYear() }, id = await store.createStudent({ name: sname, pin, classId, ...gy });
-          await store.update('students', id, { time, tools });
-          D.students.push({ id, name: sname, classId, ...gy, time, tools, ...(store.mode === 'demo' ? { pin } : {}) });
+          await store.update('students', id, { time, teacher, tools });
+          D.students.push({ id, name: sname, classId, ...gy, time, teacher, tools, ...(store.mode === 'demo' ? { pin } : {}) });
           S.pStu = id; toast(`${sname} 학생을 추가했어요 (PIN ${pin})`);
         } catch (e) { S.formErr = e.message; }
         render();
@@ -2293,7 +2297,7 @@ async function mateForm(name, fd, form) {
       return true;
     }
     if (!cur) return true;
-    const up = { time, tools }; if (grade !== gradeNow(cur)) Object.assign(up, { grade, gradeYear: schoolYear() }); if (classId !== (cur.classId || '')) up.classId = classId;
+    const up = { teacher, tools }; if (grade !== gradeNow(cur)) Object.assign(up, { grade, gradeYear: schoolYear() }); if (classId !== (cur.classId || '')) up.classId = classId;
     if (cur.login === false) {
       const nm = String(fd.get('name') || '').trim(), pin = String(fd.get('pin') || '').trim();
       if (!nm) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
@@ -2642,13 +2646,44 @@ document.addEventListener('input', e => {
   }
 });
 
+// 고르기 칸(select): 컴퓨터에서는 우리 디자인의 목록을 칸 바로 아래에 펼쳐요. 값과 change는 원래 select 그대로라 다른 코드는 몰라도 돼요.
+// 휴대폰·태블릿은 손가락으로 고르기 편한 기기의 목록을 그대로 써요.
+(function niceSelect() {
+  let el = null, pop = null, at = 0, touch = false;
+  const close = () => { if (!pop) return; pop.remove(); pop = null; el.removeAttribute('aria-expanded'); el.removeAttribute('aria-activedescendant'); el = null; };
+  const go = (i, scroll = true) => { const L = pop.children; if (!L[i]) return; L[at].classList.remove('at'); at = i; L[i].classList.add('at'); el.setAttribute('aria-activedescendant', L[i].id); if (scroll) L[i].scrollIntoView({ block: 'nearest' }); };
+  const choose = i => { const s = el, o = s.options[i]; close(); s.focus({ preventScroll: true }); if (!o || o.disabled || s.selectedIndex === i) return; s.selectedIndex = i; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); };
+  const open = s => { close(); el = s; s.focus({ preventScroll: true }); let r = s.getBoundingClientRect();
+    if (innerHeight - r.bottom < 150) { s.scrollIntoView({ block: 'center' }); r = s.getBoundingClientRect(); }
+    const cs = getComputedStyle(s), room = innerHeight - r.bottom - 12, up = room < 110 && r.top > room; pop = document.createElement('div'); pop.className = 'npop'; pop.setAttribute('role', 'listbox'); pop.id = 'npop';
+    for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v));
+    pop.innerHTML = [...s.options].map((o, i) => `<div role="option" id="npop-${i}" data-i="${i}" aria-selected="${i === s.selectedIndex}" ${o.disabled ? 'aria-disabled="true"' : ''}>${esc(o.text)}</div>`).join('');
+    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
+    document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true'); at = 0; go(Math.max(0, s.selectedIndex)); };
+  document.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('mousedown', e => { const o = pop && e.target.closest('.npop');
+    if (o) { e.preventDefault(); return; }
+    const s = e.target.closest('select'), was = el; close();
+    if (!s || touch || e.button || s.disabled || s.multiple) return; e.preventDefault(); if (was !== s) open(s); else s.focus({ preventScroll: true }); }, true);
+  document.addEventListener('click', e => { const o = pop && e.target.closest('.npop [data-i]'); if (o) { e.stopPropagation(); choose(+o.dataset.i); } }, true);
+  document.addEventListener('mousemove', e => { const o = pop && e.target.closest('.npop [data-i]'); if (o && +o.dataset.i !== at) go(+o.dataset.i, false); });
+  document.addEventListener('keydown', e => { const s = e.target; if (s.tagName !== 'SELECT' || s.disabled || e.ctrlKey || e.metaKey) return; const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (!pop) { if (matchMedia('(hover:hover)').matches && [' ', 'Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) { stop(); open(s); } return; }
+    const n = s.options.length, to = { ArrowDown: Math.min(n - 1, at + 1), ArrowUp: Math.max(0, at - 1), Home: 0, End: n - 1 }[e.key];
+    if (to !== undefined) { stop(); go(to); } else if (e.key === 'Enter' || e.key === ' ') { stop(); choose(at); } else if (e.key === 'Escape') { stop(); close(); } else if (e.key === 'Tab') close();
+    else if (e.key.length === 1) { stop(); const L = [...s.options], q = e.key.toLowerCase(), hit = o => o.text.toLowerCase().startsWith(q); let i = L.findIndex((o, j) => j > at && hit(o)); if (i < 0) i = L.findIndex(hit); if (i >= 0) go(i); } }, true);
+  document.addEventListener('scroll', e => { if (pop && e.target !== pop) close(); }, true);
+  document.addEventListener('focusout', e => { if (e.target === el) close(); });
+  addEventListener('resize', close); addEventListener('blur', close);
+})();
+
 (function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
 })();
 let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230025846'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230030043'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
