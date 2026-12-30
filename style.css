@@ -785,7 +785,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 body:has(.swrap){--base:'Pretendard','Noto Sans KR',system-ui,sans-serif;--num:'Fredoka',var(--base)}
 
 /* 낸 시험 관리 */
-.gvbar{gap:6px 14px}.gvbar .optset{gap:4px}.gvbar .linkbtn{font-size:13px}.gvbar :is(.pickb,.b),.gvbt .b{min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px}.gvbar .b+.b{margin-left:-8px}
+.gvbar{gap:6px 14px}.gvbar .optset{gap:4px}.gvbar .linkbtn{font-size:13px}.gvbar :is(.pickb,.b),.gvbt .b{min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px}.gvact{display:flex;align-items:center;gap:6px}.gvact .linkbtn{margin-right:8px}
 .gvt td{font-size:15px}.gvt .ppn .nmb{font-size:15px;font-weight:600;min-height:26px!important}.gvbt{display:flex;justify-content:flex-end;gap:4px}.gvbt .tw{display:inline-grid;justify-items:center}
 .gvend{margin-left:6px;padding:1px 6px;border-radius:5px;background:var(--quiet);color:var(--sub);font-size:12.5px;font-weight:500}.gvt .end :is(td,.nmb){color:var(--sub)}
 .gvf .fl{margin-bottom:6px;font-size:14px}.gvf .gvs{margin-top:8px;padding-top:10px;border-top:1px solid var(--line)}.gvf .pickb small{margin-left:5px;color:var(--sub);font-size:12px;font-weight:400}.gvf p{margin:8px 0 0}.gvf .err{margin:0}
