@@ -1,18 +1,26 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261229182228';
+import * as CFG from './config.js?v=20261230040416';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
 const TEACHER_GOOGLE = (CFG.TEACHER_GOOGLE_EMAILS || []).map(e => String(e).trim().toLowerCase());
+
+// 예전 진도표(TEST·MBEST)가 쓰는 Firebase. 학생 명단을 가져올 때 읽기만 해요 (test/, mbest/ 의 설정값과 같아요)
+const OLD_CONFIG = {
+  apiKey: 'AIzaSyDnI33uhB-OzYSUyxoR1Je9BKShnxBPaqo', authDomain: 'mate-test-records.firebaseapp.com', projectId: 'mate-test-records',
+  storageBucket: 'mate-test-records.firebasestorage.app', messagingSenderId: '31996003016', appId: '1:31996003016:web:18e6e43a24a8bee10edbfd',
+};
 
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const PROFILE = 'mate-words-profile-';
 const STUDENT_DOMAIN = '@student.mate-words.com';
 
 // 학생 이름 → 로그인용 내부 이메일 (이름을 16진수로 바꿔서 사용)
-function studentEmail(name) {
+// 비밀번호는 본인만 바꿀 수 있어서, 새 PIN을 줄 때는 .2 .3 을 붙인 새 계정을 만들어요
+const LOGINS = 8, SAME_PIN = '지금 쓰는 PIN과 같아요. 다른 번호를 적어 주세요.';
+function studentEmail(name, n = 1) {
   const bytes = new TextEncoder().encode(name.trim());
-  return 's' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + STUDENT_DOMAIN;
+  return 's' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') + (n > 1 ? '.' + n : '') + STUDENT_DOMAIN;
 }
 // 선생님 이름 → 로그인용 내부 이메일
 const TEACHER_DOMAIN = '@teacher.mate-words.com';
@@ -107,7 +115,35 @@ function demoBackend() {
       return id;
     },
     async deleteStudent(uid) { delete col('students')[uid]; save(); },
+    // 로그인 없이 넣어 둔 학생에게 PIN을 만들어 줘요. 새 학생 id를 돌려줘요
+    async giveLogin(id, data, pin) {
+      if (Object.entries(col('students')).some(([k, s]) => k !== id && s.name === data.name && s.pin)) throw new Error('같은 이름으로 로그인하는 학생이 이미 있어요. 이름 뒤에 숫자를 붙여 주세요.');
+      col('students')[id] = JSON.parse(JSON.stringify({ ...data, pin: String(pin) })); save();
+      return id;
+    },
+    async renewPin(id, data, pin) {
+      if (String((col('students')[id] || {}).pin) === String(pin)) throw new Error(SAME_PIN);
+      col('students')[id] = JSON.parse(JSON.stringify({ ...data, pin: String(pin) })); save();
+      return id;
+    },
+    async dropOld() {},
+    // 데모용 예전 진도표: 모두 지어낸 학생이에요
+    old: { async ready() { return 'demo'; }, async login() { return 'demo'; }, async read() { return demoOld(Object.values(col('students'))[0]); } },
     async resetDemo() { ls(() => localStorage.removeItem(KEY)); ls(() => localStorage.removeItem(AUTH)); db = {}; user = null; listener(null); },
+  };
+}
+
+function demoOld(mine) {
+  const y = new Date().getMonth() >= 2 ? new Date().getFullYear() : new Date().getFullYear() - 1, next = new Date().getFullYear() + 1;
+  const plan = (...days) => [{ id: 'p', type: 'word', book: '예시 단어장', days }];
+  const t = (id, name, grade, cls, teacher, days) => ({ id, name, grade, gy: y, cls, teacher, plans: plan(...days) });
+  const m = (id, name, grade, a, more) => ({ id, name, grade, gy: y, subs: [{ id: 'eng', name: '영어', slots: a ? { 1: { a }, 3: { a } } : {} }], ...more });
+  const A = ['월수금반', '김민지', [1, 3, 5]], B = ['화목반', '이정훈', [2, 4]];
+  return {
+    test: { students: [t('dt1', '박지호', '중1', ...B), t('dt2', '이하은', '초6', ...A), t('dt3', '김서연', '중2', ...A), t('dt4', '김서연', '중3', ...B), t('dt5', '최도윤', '중2', ...A), t('dt6', '정유나', '중1', ...B),
+      ...(mine ? [t('dt7', mine.name, mine.grade || '', ...A)] : [])], classes: [], events: [{ id: 'e1', kind: 'vac', name: '봄방학', from: `${next}-02-22`, to: `${next}-02-26`, noTest: true }] },
+    mbest: { students: [m('dm1', '박지호', '중1', '15:30'), m('dm2', '김서연', '중2', '10:00'), m('dm3', '최도윤', '중3', '14:00'), m('dm4', '한지우', '중2', '16:00'), m('dm5', '오세훈', '중3', '', { hidden: true })],
+      breaks: [{ id: 'b1', name: '방학', from: `${next}-02-22`, to: `${next}-02-26` }] },
   };
 }
 
@@ -134,7 +170,7 @@ async function firebaseBackend() {
       const s = snap.data();
       return { uid: fbUser.uid, role: 'student', name: s.name, classId: s.classId };
     }
-    await A.signOut(auth);
+    if (auth.currentUser && auth.currentUser.uid === fbUser.uid) await A.signOut(auth);
     return null;
   }
 
@@ -156,7 +192,9 @@ async function firebaseBackend() {
           }).catch(() => {});
           return;
         }
-        user = await resolve(u);
+        const who = await resolve(u);
+        if (!auth.currentUser || auth.currentUser.uid !== u.uid) return; // 그 사이에 다른 계정으로 바뀌었으면 그쪽이 알려요
+        user = who;
         if (user) try { localStorage.setItem(key, JSON.stringify(user)); } catch {}
         cb(user);
       });
@@ -199,8 +237,16 @@ async function firebaseBackend() {
       try { localStorage.setItem(PROFILE + user.uid, JSON.stringify(user)); } catch {}
     },
     async loginStudent(name, pin) {
-      try { await A.signInWithEmailAndPassword(auth, studentEmail(name), studentPassword(pin)); }
-      catch (e) { throw new Error(friendlyError(e)); }
+      let err = null;
+      for (let n = 1; n <= LOGINS; n++) { // 새 PIN을 받은 학생은 .2 .3 계정에 있어요
+        try {
+          const cred = await A.signInWithEmailAndPassword(auth, studentEmail(name, n), studentPassword(pin));
+          if ((await F.getDoc(F.doc(fs, 'students', cred.user.uid))).exists()) return;
+          if (auth.currentUser && auth.currentUser.uid === cred.user.uid) await A.signOut(auth); // 예전 PIN으로 만든 계정
+          err = err || { code: 'auth/invalid-credential' };
+        } catch (e) { const c = e.code || ''; if (!err || c.includes('too-many')) err = e; if (!/credential|wrong-password|user-not-found|too-many/.test(c)) break; }
+      }
+      throw new Error(friendlyError(err));
     },
     async logout() { try { if (user) localStorage.removeItem(PROFILE + user.uid); } catch {} await A.signOut(auth); },
     async list(c, where) {
@@ -219,11 +265,16 @@ async function firebaseBackend() {
     async remove(c, id) { await F.deleteDoc(F.doc(fs, c, id)); },
     // 선생님 로그인이 풀리지 않도록 보조 앱 인스턴스로 학생 계정을 만듭니다.
     async createStudent({ name, pin, classId, grade = '', gradeYear = null }) {
+      return this.makeAccount(name, pin, { name: name.trim(), classId, grade, gradeYear, createdAt: Date.now() });
+    },
+    // 로그인 없이 넣어 둔 학생에게 계정을 만들어 줘요. 학생 id가 계정 번호로 바뀌어요 (예전 문서는 app.js가 마지막에 지워요)
+    async giveLogin(id, data, pin) { return this.makeAccount(data.name, pin, clean(data)); },
+    async makeAccount(name, pin, doc) {
       const helper = initializeApp(firebaseConfig, 'student-maker-' + Date.now());
       const hAuth = A.getAuth(helper);
       try {
         const cred = await A.createUserWithEmailAndPassword(hAuth, studentEmail(name), studentPassword(pin));
-        await F.setDoc(F.doc(fs, 'students', cred.user.uid), { name: name.trim(), classId, grade, gradeYear, createdAt: Date.now() });
+        await F.setDoc(F.doc(fs, 'students', cred.user.uid), doc);
         await A.signOut(hAuth);
         return cred.user.uid;
       } catch (e) {
@@ -232,7 +283,80 @@ async function firebaseBackend() {
         throw new Error(friendlyError(e));
       } finally { await deleteApp(helper).catch(() => {}); }
     },
+    // 새 PIN: 새 계정을 만들고, 그 계정으로 진도·시험·연습 기록을 옮겨 적은 뒤 학생 문서를 만들어요. 새 학생 id를 돌려줘요
+    // (기록은 본인만 쓸 수 있는 규칙이라 보조 앱이 새 학생으로 로그인해서 써요. 예전 것은 dropOld가 마지막에 지워요)
+    async renewPin(id, data, pin, tests = []) {
+      const helper = initializeApp(firebaseConfig, 'pin-maker-' + Date.now()), hAuth = A.getAuth(helper), hFs = F.getFirestore(helper), wrote = [];
+      let cred = null, made = false;
+      try {
+        for (let n = 1; n <= LOGINS && !cred; n++) {
+          const mail = studentEmail(data.name, n);
+          try { cred = await A.createUserWithEmailAndPassword(hAuth, mail, studentPassword(pin)); made = true; }
+          catch (e) {
+            if (!(e.code || '').includes('email-already-in-use')) throw e;
+            const old = await A.signInWithEmailAndPassword(hAuth, mail, studentPassword(pin)).catch(() => null); // 예전에 썼던 PIN이면 그 계정을 다시 써요
+            if (!old) continue;
+            if (old.user.uid === id) throw new Error(SAME_PIN);
+            if ((await F.getDoc(F.doc(fs, 'students', old.user.uid))).exists()) throw new Error('같은 이름으로 이 PIN을 쓰는 학생이 있어요. 다른 번호를 적어 주세요.');
+            cred = old;
+          }
+        }
+        if (!cred) throw new Error('이 학생은 PIN을 너무 여러 번 바꿨어요. Firebase 콘솔 Authentication에서 예전 계정을 지워 주세요.');
+        const uid = cred.user.uid, mine = [['uid', '==', id]];
+        for (const c of ['progress', 'submissions', 'results']) for (const { id: k, ...d } of await this.list(c, mine)) {
+          const to = k.includes(id) ? k.replace(id, uid) : uid + '_' + k;
+          await F.setDoc(F.doc(hFs, c, to), clean({ ...d, uid })); wrote.push([c, to]);
+        }
+        for (const t of tests) await this.update('tests', t.id, { studentIds: [...t.studentIds, uid] }); // 이 학생에게만 낸 시험도 따라가게
+        const { login, pin: _, ...doc } = data;
+        await F.setDoc(F.doc(fs, 'students', uid), clean(doc));
+        await A.signOut(hAuth).catch(() => {});
+        return uid;
+      } catch (e) {
+        for (const [c, k] of wrote) await F.deleteDoc(F.doc(fs, c, k)).catch(() => {});
+        if (made && cred) await cred.user.delete().catch(() => {});
+        throw new Error(e.code ? friendlyError(e) : e.message);
+      } finally { await deleteApp(helper).catch(() => {}); }
+    },
+    // 새 계정으로 옮긴 뒤 예전 학생 문서와 기록을 지워요
+    async dropOld(id) {
+      await F.deleteDoc(F.doc(fs, 'students', id));
+      for (const c of ['progress', 'submissions', 'results']) for (const d of await this.list(c, [['uid', '==', id]])) await F.deleteDoc(F.doc(fs, c, d.id)).catch(() => {});
+    },
     async deleteStudent(uid) { await F.deleteDoc(F.doc(fs, 'students', uid)); },
+    // 예전 진도표 읽기 전용 연결. 여기에는 쓰기·지우기 기능을 만들지 않아요
+    old: (() => {
+      let oApp, oAuth, oFs;
+      const open = () => { if (!oApp) { oApp = initializeApp(OLD_CONFIG, 'mate-old'); oAuth = A.getAuth(oApp); oFs = F.getFirestore(oApp); } };
+      return {
+        async ready() { open(); await oAuth.authStateReady(); return oAuth.currentUser ? oAuth.currentUser.email : ''; },
+        async login() {
+          open();
+          const p = new A.GoogleAuthProvider();
+          p.setCustomParameters(user && user.email && !user.email.endsWith(TEACHER_DOMAIN) ? { login_hint: user.email } : { prompt: 'select_account' });
+          try { return (await A.signInWithPopup(oAuth, p)).user.email; }
+          catch (e) {
+            const c = e.code || '';
+            if (c.includes('popup-closed') || c.includes('cancelled-popup')) throw new Error('구글 로그인 창이 닫혔어요. 다시 눌러 주세요.');
+            if (c.includes('popup-blocked')) throw new Error('브라우저가 팝업을 막았어요. 주소창 옆의 팝업 차단을 풀고 다시 눌러 주세요.');
+            if (c.includes('unauthorized-domain')) throw new Error('이 사이트 주소가 예전 진도표 Firebase(mate-test-records)의 승인된 도메인에 없어요.');
+            throw new Error(friendlyError(e));
+          }
+        },
+        // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
+        async read() {
+          const get = async path => (await F.getDocsFromServer(F.collection(oFs, path))).docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+          try {
+            const [students, classes, events, mStudents, breaks] = await Promise.all(['students', 'classes', 'events', 'embest/main/students', 'embest/main/breaks'].map(get));
+            return { test: { students, classes, events }, mbest: { students: mStudents, breaks } };
+          } catch (e) {
+            if ((e.code || '').includes('permission-denied')) { const who = oAuth.currentUser ? oAuth.currentUser.email : '이 계정'; await A.signOut(oAuth).catch(() => {}); throw new Error(`${who} 계정은 예전 진도표를 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.`); }
+            if ((e.code || '').includes('unavailable')) throw new Error('예전 진도표에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
+            throw new Error(friendlyError(e));
+          }
+        },
+      };
+    })(),
   };
 }
 

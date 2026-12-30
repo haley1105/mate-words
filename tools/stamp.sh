@@ -5,6 +5,9 @@ V=$(date +%Y%m%d%H%M%S)
 for d in "${@:-.}"; do
   sed -i -E "s#href=\"style\.css(\?v=[0-9]+)?\"#href=\"style.css?v=$V\"#; s#src=\"app\.js(\?v=[0-9]+)?\"#src=\"app.js?v=$V\"#" "$d/index.html"
   sed -i -E "s#from '\./store\.js(\?v=[0-9]+)?'#from './store.js?v=$V'#" "$d/app.js"
+  sed -i -E "s#from '\./roster\.js(\?v=[0-9]+)?'#from './roster.js?v=$V'#" "$d/app.js"
+  sed -i -E "s#from '\./order\.js(\?v=[0-9]+)?'#from './order.js?v=$V'#" "$d/app.js"
+  sed -i -E "s#import\('\./demo\.js(\?v=[0-9]+)?'\)#import('./demo.js?v=$V')#" "$d/app.js"
   sed -i -E "s#from '\./config\.js(\?v=[0-9]+)?'#from './config.js?v=$V'#" "$d/store.js"
 done
 echo $V
