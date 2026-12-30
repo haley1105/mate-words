@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230033312';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230033312';
-import { readOld, planImport } from './roster.js?v=20261230033312';
+import { createStore, teacherEmail } from './store.js?v=20261230033637';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230033637';
+import { readOld, planImport } from './roster.js?v=20261230033637';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1547,7 +1547,7 @@ async function createWrongTests() {
 const addDay = (s, n) => { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); };
 const ended = t => (t.until ? today() > t.until : !!t.closed), soon = t => !!t.from && today() < t.from;
 const mdDay = s => { const [y, m, d] = s.split('-').map(Number); return `${m}/${d} (${DOW[new Date(y, m - 1, d).getDay()]})`; };
-const spanOf = t => `${mdDay(fromOf(t))} ~ ${t.until ? mdDay(t.until) : ended(t) ? '마감' : '정하지 않음'}`;
+const spanOf = t => `${mdDay(fromOf(t))} ~${t.until ? ' ' + mdDay(t.until) : ''}`;
 const fromOf = t => t.from || ymd(new Date(t.createdAt || Date.now()));
 const whenOf = () => S.when || { from: today(), until: addDay(today(), 7) };
 const whenFields = (w = whenOf(), ch = 'when', c = 'input') => `<label>시험 보는 날<input class="${c}" type="date" name="from" data-ch="${ch}" value="${w.from || ''}"></label><label>마감 날짜<input class="${c}" type="date" name="until" data-ch="${ch}" value="${w.until || ''}" min="${w.from || ''}"></label>`;
@@ -1564,15 +1564,17 @@ const pickClasses = (id, ch, on) => `<details class="dd keep" id="${id}"><summar
 const testGroups = list => { const rows = []; list.forEach(t => { const g = t.wrong && rows.find(r => r[0].wrong && r[0].title === t.title && r[0].classIds[0] === t.classIds[0]); if (g) g.push(t); else rows.push([t]); }); return rows; };
 const gvS = () => (S.gv = S.gv || { cls: '', st: 'all', sel: [], ed: null });
 const shortName = s => s.replace(/\s*테스트\s*/g, ' ').trim().replace(/\s*시험$/, '') || s;
-const gvClass = t => {
-  const names = t.classIds.map(id => (clsOf(id) || { name: '없어진 반' }).name), some = !t.wrong && (t.studentIds || []).length;
-  if (!names.length) return '-';
-  return `<details class="dd gvc"><summary aria-label="배정된 반 보기: ${esc(names.join(', '))}"><span>${esc(names[0])}</span>${names.length > 1 ? `<i>외 ${names.length - 1}</i>` : ''}</summary><div class="ddl"><b>배정된 반</b><ul>${t.classIds.map((id, i) => `<li>${esc(names[i])}<span>${inTest(t).filter(s => s.classId === id).length}명</span></li>`).join('')}</ul>${some ? `<p>고른 학생만: ${inTest(t).map(s => esc(s.name)).join(', ')}</p>` : ''}</div></details>`;
+// 반 칸: 반 하나는 이름, 여럿은 "3개 반". 누르면 그 줄 아래에 반마다 본 학생·안 본 학생
+const gvClass = (t, on) => {
+  const n = t.classIds.length; if (!n) return '-';
+  return `<button class="b gvc" data-a="gv-open" data-id="${t.id}" aria-expanded="${on}">${n > 1 ? `${n}개 반` : esc((clsOf(t.classIds[0]) || { name: '없어진 반' }).name)}</button>`;
 };
+const gvClassRow = (t, L) => `<tr class="gvx"><td colspan="7"><ul>${t.classIds.map(id => { const M = L.filter(x => x[0].classId === id), wait = M.filter(x => !x[1]);
+  return `<li><b>${esc((clsOf(id) || { name: '없어진 반' }).name)}</b><span>본 학생 ${M.length - wait.length} / ${M.length}</span><span class="mut">${!M.length ? '받은 학생이 없어요' : wait.length ? `안 본 학생: ${wait.map(x => esc(x[0].name)).join(', ')}` : '모두 봤어요'}</span></li>`; }).join('')}</ul></td></tr>`;
 const inTest = t => targetsOf(t, D.students.filter(s => t.classIds.includes(s.classId)));
 const shut = g => g.every(ended), yet = g => !shut(g) && g.every(soon), stOf = g => (shut(g) ? 'shut' : yet(g) ? 'soon' : 'open');
 const gvRows = () => { const v = gvS(); return testGroups(D.tests.filter(t => !v.cls || t.classIds.includes(v.cls))); };
-const gvShown = () => { const v = gvS(); return gvRows().filter(g => v.st === 'all' || stOf(g) === v.st); };
+const gvShown = () => { const v = gvS(); return gvRows().filter(g => v.st === 'all' || stOf(g) === v.st).sort((a, b) => shut(a) - shut(b)); };
 const gvPicked = () => gvShown().filter(g => gvS().sel.includes(g[0].id));
 const gvGroup = id => testGroups(D.tests).find(g => g.some(t => t.id === id));
 function givenView() {
@@ -1584,14 +1586,14 @@ function givenView() {
   return `<h1 class="sr">낸 시험</h1><div class="tbar gvbar"><select class="i gvcls" data-ch="gv-cls" aria-label="반 고르기">${classOpts(v.cls, '전체 반')}</select>
     <div class="optset" role="group" aria-label="보기">${[['all', '모두', all.length], ['open', '진행 중', cnt('open')], ['soon', '예정', cnt('soon')], ['shut', '마감', cnt('shut')]].map(([k, n, c]) => btn('gv-st', k, `${n} ${c}`, v.st)).join('')}</div>
     <span class="push"></span><div class="gvact"><button class="linkbtn" data-a="gv-all">모두 선택</button><button class="b" data-a="gv-dels" ${off}>삭제</button>${D.classes.length ? '<button class="b k" data-a="ct-new">시험 내기</button>' : ''}</div></div>
-  ${rows.length ? `<table class="t fit gvt"><thead><tr><th scope="col" style="width:27%">시험</th><th scope="col" style="width:12%">반</th><th scope="col" style="width:17%">시험 보는 날 ~ 마감</th><th scope="col" style="width:8%">본 학생</th><th scope="col" style="width:8%">평균</th><th scope="col">안 본 학생</th><th scope="col" style="width:68px"><span class="sr">관리</span></th></tr></thead><tbody>
+  ${rows.length ? `<table class="t fit gvt"><thead><tr><th scope="col" class="gvn">시험</th><th scope="col" style="width:110px">반</th><th scope="col" style="width:200px">시험 보는 날 ~ 마감</th><th scope="col" style="width:84px">본 학생</th><th scope="col" style="width:76px">평균</th><th scope="col">안 본 학생</th><th scope="col" style="width:68px"><span class="sr">관리</span></th></tr></thead><tbody>
     ${rows.map(g => { const t = g[0], end = shut(g), L = g.flatMap(q => inTest(q).map(s => [s, subOf(q.id, s.id)])), done = L.filter(x => x[1]), wait = L.filter(x => !x[1]).map(x => x[0].name), avg = done.length ? Math.round(done.reduce((n, [, x]) => n + pct(x.score, x.total), 0) / done.length) : null;
       return `<tr class="${end ? 'end' : ''}"><th scope="row"><div class="ppn"><input type="checkbox" data-ch="gv-pick" data-id="${t.id}" ${pick.includes(g) ? 'checked' : ''} aria-label="${esc(t.title)} 고르기"><div><button class="g nmb" data-a="${t.wrong ? 'gv-edit' : 'report-open'}" data-id="${t.id}" title="${t.wrong ? '학생마다 결과 보기' : '결과 보기'}: ${esc(t.title)}">${esc(shortName(t.title))}</button><div class="mut sm">${t.wrong ? '학생마다 다른 문제' : `${t.items.length}문항`}${end ? '<span class="gvend">마감</span>' : yet(g) ? '<span class="gvend">예정</span>' : ''}</div></div></div></th>
-        <td data-l="반">${gvClass(t)}</td>
+        <td data-l="반">${gvClass(t, v.open === t.id)}</td>
         <td data-l="날짜"><span class="gvd">${spanOf(t)}</span></td>
         <td data-l="본 학생">${done.length} / ${L.length}</td><td data-l="평균"><b class="num">${avg == null ? '-' : avg + '%'}</b></td>
         <td data-l="안 본 학생"><span class="sm">${!L.length ? '<span class="mut">받은 학생이 없어요</span>' : wait.length ? `${wait.slice(0, 6).map(esc).join(', ')}${wait.length > 6 ? ` 외 ${wait.length - 6}명` : ''}` : '<span class="mut">모두 봤어요</span>'}</span></td>
-        <td class="r"><div class="gvbt"><button class="b" data-a="gv-edit" data-id="${t.id}" aria-label="${esc(t.title)} 수정">수정</button></div></td></tr>`; }).join('')}</tbody></table>`
+        <td class="r"><div class="gvbt"><button class="b" data-a="gv-edit" data-id="${t.id}" aria-label="${esc(t.title)} 수정">수정</button></div></td></tr>${v.open === t.id ? gvClassRow(t, L) : ''}`; }).join('')}</tbody></table>`
     : `<div class="empty">${v.st === 'shut' ? '마감한 시험이 없어요.' : v.st === 'open' ? '진행 중인 시험이 없어요.' : v.st === 'soon' ? '예정된 시험이 없어요.' : '이 반에 낸 시험이 없어요.'}</div>`}${v.ed ? givenDialog(v.ed) : ''}`;
 }
 // 수정 창. 같은 시험을 다른 반에도 내려면 반을 더 고르면 돼요
@@ -1621,6 +1623,7 @@ async function givenAction(a, ds) {
   const v = gvS(), e = v.ed, flip = (L, x) => (L.includes(x) ? L.filter(y => y !== x) : [...L, x]);
   switch (a) {
     case 'gv-st': v.st = ds.v; v.sel = []; return render();
+    case 'gv-open': v.open = v.open === ds.id ? '' : ds.id; return render();
     case 'gv-all': v.sel = flipAll(v.sel, gvShown().map(g => g[0].id)); return render();
     case 'gv-dels': return gvDel(gvPicked());
     case 'gv-del': { const g = gvGroup(ds.id); return g && gvDel([g]); }
@@ -2701,7 +2704,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230033312'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230033637'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

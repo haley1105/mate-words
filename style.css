@@ -828,7 +828,11 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .gvf .dd .ddl{position:static;margin-top:4px;max-height:190px;box-shadow:none}.gvf .dd .ddl label{flex-direction:row;justify-content:flex-start}.gvf .dd .ddl input{width:16px;height:16px}
 /* 시험 목록: 이름 한 줄 + 문항·마감 한 줄, 칸마다 세로선 */
 .gvt .ppn>div{min-width:0;flex:1 1 0}.gvt .ppn .nmb{display:block;max-width:100%;font-size:14px;min-height:24px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gvt .ppn .mut{font-size:13px;white-space:nowrap}
-.gvc summary{justify-content:flex-start;min-height:30px;padding:0 4px;border:0;border-radius:7px;font-size:14px}.gvc summary i{flex:none;margin-left:5px;font-style:normal;color:var(--sub)}.gvc summary::after{width:6px;height:6px;margin-left:8px}
-.gvc .ddl{right:auto;min-width:190px;padding:10px 12px;font-size:14px;color:var(--text)}.gvc .ddl b{font-size:13px;font-weight:600}.gvc ul{margin:4px 0 0;padding:0;list-style:none}.gvc li{display:flex;justify-content:space-between;gap:16px;padding:4px 0}.gvc li span,.gvc .ddl p{color:var(--sub)}.gvc .ddl p{margin:4px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
-@media (hover:hover){.gvc summary:hover{background:var(--sel)}}
+.gvc[aria-expanded=true]{background:var(--sel)}
+.gvt .gvx td{padding:12px 16px;border-left:0}.gvx ul{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}.gvx li{display:grid;gap:2px;min-width:180px;max-width:340px;padding:8px 14px;border:1px solid var(--line2);border-radius:10px;font-size:14px;text-align:center}.gvx li b{font-weight:600}.gvx .mut{font-size:13px}
 @media (min-width:761px){.gvt :is(th,td)+:is(th,td){border-left:1px solid #dcdcd6}.gvt :is(th,td):not(:first-child){padding-left:12px}.gvt :is(th,td):not(:last-child){padding-right:12px}}
+@media (min-width:761px){.t.fit.gvt{table-layout:auto}.gvt .gvn{width:1%}.gvt .ppn .nmb{max-width:300px;margin-inline:auto;text-align:center}.gvt td,.gvt .ppn>div{text-align:center}.gvt .gvbt{justify-content:center}}
+@media (min-width:761px) and (max-width:1180px){.gvt .ppn .nmb{max-width:200px}}
+.gvt .b.gvc{min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:600}.gvx li{align-content:start}
+@media (min-width:761px){.gvt .ppn{padding-right:28px}}
+@media (max-width:760px){.gvt .b.gvc{justify-self:start;min-height:36px;height:36px}}
