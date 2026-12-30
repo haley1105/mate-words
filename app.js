@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230131854';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230131854';
-import { toBoard, snap, changes } from './records.js?v=20261230131854';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230132429';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230132429';
+import { toBoard, snap, changes } from './records.js?v=20261230132429';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2385,7 +2385,7 @@ function lvSave() {
   };
   LV.chain = (LV.chain || Promise.resolve()).then(run);
 }
-addEventListener('beforeunload', e => { if (LV.busy || LV.st === 'move') e.preventDefault(); }); // 저장하는 중에 닫으면 물어봐요
+addEventListener('beforeunload', e => { if (LV.busy || (hold && hold.list.length) || LV.st === 'move') e.preventDefault(); }); // 저장하는 중에 닫으면 물어봐요
 // 관리에서 지운 학생: 기록은 남기고 Test·Mbest 목록에서만 빼요
 async function lvGone(links) {
   if (!links || LV.st !== 'ok') return;
@@ -3146,7 +3146,7 @@ setTimeout(keepFonts, 8000);
 // 로그인 화면에 있는 동안 다음 화면에 쓸 파일을 미리 받아 둬요
 function warmNext(who) {
   if (demo) return; const add = (rel, href) => { if (document.querySelector(`link[href="${href}"]`)) return; const l = document.createElement('link'); l.rel = rel; if (rel === 'preload') { l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; } l.href = href; document.head.appendChild(l); };
-  if (who === 'teacher') { if (store.warm) store.warm(); import('./demo.js?v=20261230131854').catch(() => {}); }
+  if (who === 'teacher') { if (store.warm) store.warm(); import('./demo.js?v=20261230132429').catch(() => {}); }
   else for (const f of ['Pretendard-Regular.0', 'Pretendard-Medium.0', 'Pretendard-SemiBold.0', 'NanumSquareRoundEB.0']) add('preload', `fonts/split/${f}.woff2`);
 }
 let writes = 0;
@@ -3164,6 +3164,24 @@ const progIn = (d, id) => Object.values(d.prog).find(p => id === `${p.uid}_${p.s
 function newHold(cached, uid) {
   const h = { uid, base: JSON.parse(JSON.stringify(cached)), list: [] }; h.wait = new Promise((ok, no) => { h.open = ok; h.fail = no; }); h.wait.catch(() => {}); return h;
 }
+// 기다리는 동안 창을 닫아도 사라지지 않게, 진도·시험·연습 결과는 이 기기에 적어 두었다가 저장되면 지워요. 남아 있으면 다음에 열 때 보내요
+const waitKey = uid => 'mate-words-wait-' + uid;
+const waits = (uid, fn) => { let L = []; try { L = JSON.parse(localStorage.getItem(waitKey(uid))) || []; } catch {} if (!fn) return L; L = fn(L); try { L.length ? localStorage.setItem(waitKey(uid), JSON.stringify(L)) : localStorage.removeItem(waitKey(uid)); } catch {} return L; };
+const keepWait = (h, m, a) => { if (!['progress', 'submissions', 'results'].includes(a[0]) || !['set', 'add'].includes(m)) return null;
+  const k = a[0] === 'progress' ? a[1] : Date.now() + '-' + Math.random(), base = a[0] === 'progress' ? progIn(h.base, a[1]) : undefined, t = Math.random();
+  waits(h.uid, L => { const was = L.find(x => x.k === k); return [...L.filter(x => x.k !== k), { k, t, m, a, base: was ? was.base : base }]; }); return () => waits(h.uid, L => L.filter(x => x.k !== k || x.t !== t)); };
+// 지난번에 보내지 못한 것을 보내고, 보낸 진도를 최신 자료에 넣어요
+async function sendWaits(uid, now, old, raw) {
+  for (const x of old) {
+    const [c, id, v] = x.a;
+    try {
+      if (c === 'progress') { const cur = progIn(now, id), p = cur ? merge3(x.base, v, cur) : v; await raw.set(c, id, p); now.prog[p.setId] = p; }
+      else if (c === 'submissions') { if (!now.subs.some(s => s.id === id)) { await raw.set(c, id, v); now.subs.push({ id, ...v }); } }
+      else await raw.add(c, id);
+      waits(uid, L => L.filter(y => y.t !== x.t));
+    } catch (e) { console.error(e); }
+  }
+}
 async function heldWrite(h, m, f, a) {
   const now = await h.wait, changed = () => { throw new Error('다른 기기에서 먼저 바뀐 내용이 있어요. 새 내용을 불러왔으니 다시 해 주세요'); };
   if ((m === 'set' || m === 'update') && a[0] === 'progress') { const cur = progIn(now, a[1]); return f.call(store, a[0], a[1], cur ? merge3(progIn(h.base, a[1]), a[2], cur) : a[2]); }
@@ -3176,15 +3194,16 @@ async function heldWrite(h, m, f, a) {
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230131854'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230132429'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
-  for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; const h = hold; if (!h) return f.apply(store, a); const p = heldWrite(h, m, f, JSON.parse(JSON.stringify(a))); if (a[0] !== 'progress') h.list.push(p); return p; }; }
+  const raw = { set: store.set.bind(store), add: store.add.bind(store) };
+  for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; const h = hold; if (!h) return f.apply(store, a); const b = JSON.parse(JSON.stringify(a)), done = keepWait(h, m, b), p = heldWrite(h, m, f, b); if (done) p.then(done, () => {}); if (a[0] !== 'progress') h.list.push(p); return p; }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq; let prev = hold; hold = null; if (prev && (!u || u.uid !== prev.uid)) { prev.fail(new Error('로그인이 풀렸어요. 다시 로그인해 주세요')); prev = null; }
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) { HWA.seq++; HWA.busy = false; HWA.at = 0; lvEnd(); setTimeout(() => { if (!store.user) warmNext('student'); }, 600); } render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230131854').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest', 'hw'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230132429').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest', 'hw'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
@@ -3195,21 +3214,24 @@ async function heldWrite(h, m, f, a) {
       restoreSnap();
       if (!isTeacher() && S.view === 'tests' && !D.tests.length) { S.view = 'sets'; S.screen = 'list'; S.study = null; }
     };
-    const cached = readDataCache(u.uid);
+    const cached = readDataCache(u.uid), old = waits(u.uid);
+    if (cached) for (const x of old) if (x.a[0] === 'progress') { const v = x.a[2]; cached.prog[v.setId] = cached.prog[v.setId] ? merge3(x.base, v, cached.prog[v.setId]) : v; } // 지난번에 보내지 못한 진도도 화면에
     const me = cached && (hold = newHold(cached, u.uid)), live = () => { if (!demo && isTeacher() && ['today', 'wtest', 'mbest', 'hw'].includes(S.tab)) lvStart(false); }; // Test·Mbest 기록도 기다리지 않고 함께 받기 시작해요
     if (cached) { Object.assign(D, cached); setup(); render(); live(); }
     else $app().innerHTML = '<div class="loading">불러오는 중…</div>';
     if (!cached && !demo && isTeacher()) { S.tab = ''; lvStart(false); }
     let w0 = writes, fresh;
     try { fresh = await loadAll(); }
-    catch (e) { console.error(e); if (prev) prev.fail(new Error('인터넷 연결을 확인하고 새로고침해 주세요')); if (me) { me.fail(new Error('인터넷 연결을 확인하고 새로고침해 주세요')); if (hold === me) hold = null; if (seq === authSeq) toast('최신 내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요'); return; } if (!cached && seq === authSeq) $app().innerHTML = `<div class="loading">데이터를 불러오지 못했어요: ${esc(e.message)}<br>firestore.rules 설정을 확인해 주세요.</div>`; return; }
+    catch (e) { console.error(e); if (prev) prev.fail(new Error('인터넷 연결을 확인하고 새로고침해 주세요')); if (me) { me.fail(new Error('인터넷 연결을 확인하고 새로고침해 주세요')); if (hold === me) hold = null; if (seq === authSeq && await Promise.resolve(store.sure).then(() => false, () => true)) { S.study = null; $app().innerHTML = '<div class="loading">인터넷 연결이 불안정해서 불러오지 못했어요.<br>잠시 뒤 새로고침해 주세요.</div>'; return; } if (seq === authSeq) toast('최신 내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요'); return; } if (!cached && seq === authSeq) $app().innerHTML = `<div class="loading">데이터를 불러오지 못했어요: ${esc(e.message)}<br>firestore.rules 설정을 확인해 주세요.</div>`; return; }
     if (seq !== authSeq || !store.user || store.user.uid !== u.uid) return;
+    if (old.length && !demo) { await sendWaits(u.uid, fresh, old, raw); if (seq !== authSeq) return; }
     if (prev) prev.open(JSON.parse(JSON.stringify(fresh)));
     if (me) {
-      const mix = N => { for (const [k, p] of Object.entries(D.prog)) { const b = me.base.prog[k]; if (!same2(b, p) && Object.keys({ ...p.known, ...p.star, ...p.review, ...p.miss }).length) N.prog[k] = N.prog[k] ? merge3(b, p, N.prog[k]) : p; } return N; }; // 화면에 먼저 표시한 내 진도를 얹어요
-      me.open(JSON.parse(JSON.stringify(fresh))); if (hold === me) hold = null; w0 = writes;
-      if (me.list.length) { await Promise.allSettled(me.list); try { fresh = await loadAll(); } catch (e) { console.error(e); return; } if (seq !== authSeq || !store.user || store.user.uid !== u.uid) return; }
-      mix(fresh);
+      // 화면에 먼저 표시한 내 진도를 최신 자료에 얹어요. was: 화면이 그 진도에서 시작한 자료
+      const copy = v => JSON.parse(JSON.stringify(v)), mix = (N, was) => { for (const [k, p] of Object.entries(D.prog)) { const b = was[k]; if (!same2(b, p) && (b || Object.keys({ ...p.known, ...p.star, ...p.review, ...p.miss }).length)) N.prog[k] = N.prog[k] ? merge3(b, p, N.prog[k]) : p; } return N; };
+      const got = copy(fresh); mix(fresh, me.base.prog); D.prog = fresh.prog; // 이 뒤로 저장하는 진도에는 다른 기기의 진도가 들어 있어요
+      me.open(got); if (hold === me) hold = null; w0 = writes;
+      if (me.list.length) { const from = copy(D.prog); await Promise.allSettled(me.list); try { fresh = await loadAll(); } catch (e) { console.error(e); return; } if (seq !== authSeq || !store.user || store.user.uid !== u.uid) return; mix(fresh, from); }
     }
     if (cached && writes !== w0) { if (isTeacher()) checkImports(); return; } // 그 사이에 고친 게 있으면 지금 화면을 그대로 둬요
     writeDataCache(u.uid, fresh);
