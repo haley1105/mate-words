@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230043241';
+import * as CFG from './config.js?v=20261230044230';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -324,12 +324,55 @@ async function firebaseBackend() {
       for (const c of ['progress', 'submissions', 'results']) for (const d of await this.list(c, [['uid', '==', id]])) await F.deleteDoc(F.doc(fs, c, d.id)).catch(() => {});
     },
     async deleteStudent(uid) { await F.deleteDoc(F.doc(fs, 'students', uid)); },
-    // Test·Mbest 기록이 저장된 곳(예전 진도표와 같은 자리). 쓰는 길은 write 하나뿐이에요
+    // Test·Mbest 기록이 저장된 곳. 예전 Firebase(mate-test-records)에 있던 기록을 이 사이트의 mate/main 아래로 한 번 옮겨 와요(move).
+    // 옮긴 뒤에는 이 사이트 로그인만으로 읽고 써요. 예전 기록은 지우지 않고 그대로 둬요
     old: (() => {
-      let oApp, oAuth, oFs;
+      let oApp, oAuth, oFs, moved = false;
+      const PATHS = { students: 'students', records: 'records', dtests: 'dtests', classes: 'classes', events: 'events', mStudents: 'embest/main/students', logs: 'embest/main/logs', breaks: 'embest/main/breaks' };
+      const MAIN = ['mate', 'main'], inNew = (...q) => [fs, ...MAIN, ...q];
+      const cut = path => { const i = path.lastIndexOf('/'); return [Object.keys(PATHS).find(k => PATHS[k] === path.slice(0, i)), path.slice(i + 1)]; };
+      const dayOf = new Map(), rows = q => q.docs.map(d => ({ ...d.data(), id: d.data().id || d.id })); // dayOf: 시험 기록 → 담긴 날. 옮긴 곳에서는 시험 기록을 하루에 문서 하나로 모아 둬요(읽는 횟수를 아끼려고)
+      const flat = docs => docs.flatMap(d => Object.entries(d.data().e || {}).map(([id, r]) => { dayOf.set(id, d.id); return { ...r, id }; }));
+      const same = (a, b) => { const o = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, o(v[k])])) : Array.isArray(v) ? v.map(o) : v); return JSON.stringify(o(a)) === JSON.stringify(o(b)); };
+      const why = e => { const c = e.code || ''; return new Error(c.includes('permission-denied') ? '이 계정은 기록을 고칠 수 없어요' : c.includes('resource-exhausted') ? '오늘 저장할 수 있는 횟수를 다 썼어요' : c ? '인터넷 연결을 확인해 주세요' : e.message); };
       const open = () => { if (!oApp) { oApp = initializeApp(OLD_CONFIG, 'mate-old'); oAuth = A.getAuth(oApp); oFs = F.getFirestore(oApp); } };
       return {
-        async ready() { open(); await oAuth.authStateReady(); return oAuth.currentUser ? oAuth.currentUser.email : ''; },
+        // 기록이 지금 어디 있는지: new 이 사이트, empty 아직 옮기지 않음, locked 보안 규칙이 아직 없거나 볼 수 없는 계정
+        async home() {
+          if (moved) return 'new';
+          try { const s = await F.getDocFromServer(F.doc(fs, ...MAIN)); moved = !!(s.exists() && s.data().at); return moved ? 'new' : 'empty'; }
+          catch (e) { if ((e.code || '').includes('permission-denied')) return 'locked'; throw why(e); }
+        },
+        // 예전 기록을 이 사이트로 옮겨 와요. 다시 읽어서 하나도 빠지지 않았을 때만 "옮김" 표시를 해요. 중간에 멈춰도 다시 하면 이어져요
+        async move() {
+          const me = String(Math.random()), mark = F.doc(fs, ...MAIN);
+          try {
+            await F.runTransaction(fs, async t => { const s = await t.get(mark), d = s.exists() ? s.data() : {};
+              if (d.at) { moved = true; return; }
+              if (d.moving && Date.now() - d.moving < 18e4) throw new Error('다른 화면에서 기록을 가져오는 중이에요. 3분 뒤에 새로고침해 주세요');
+              t.set(mark, { moving: Date.now(), by: me }); });
+            if (moved) return;
+            const want = {}, names = Object.keys(PATHS);
+            const src = await Promise.all(names.map(k => F.getDocsFromServer(F.collection(oFs, PATHS[k]))));
+            names.forEach((k, i) => { if (k !== 'records') { want[k] = new Map(src[i].docs.map(d => [d.data().id || d.id, d.data()])); return; }
+              want.days = new Map(); for (const d of src[i].docs) { const r = d.data(), id = r.id || d.id, day = String(r.date || 'x').replace(/\//g, '-'); if (!want.days.has(day)) want.days.set(day, { e: {} }); want.days.get(day).e[id] = r; } });
+            const have = async k => new Map((await F.getDocsFromServer(F.collection(...inNew(k)))).docs.map(d => [d.id, d.data()])), cols = Object.keys(want);
+            const todo = []; // 이미 옮긴 것은 건너뛰어요
+            for (const [k, old] of await Promise.all(cols.map(async k => [k, await have(k)]))) {
+              for (const [id, v] of want[k]) if (!old.has(id) || !same(old.get(id), v)) todo.push([k, id, v]);
+              for (const id of old.keys()) if (!want[k].has(id)) todo.push([k, id, null]);
+            }
+            for (let i = 0; i < todo.length; i += 200) { const b = F.writeBatch(fs); for (const [k, id, v] of todo.slice(i, i + 200)) { const ref = F.doc(...inNew(k, id)); if (v) b.set(ref, v); else b.delete(ref); } await b.commit(); }
+            for (const [k, got] of await Promise.all(cols.map(async k => [k, await have(k)]))) if (got.size !== want[k].size || [...want[k]].some(([id, v]) => !same(got.get(id), v))) throw new Error('가져온 기록이 예전 기록과 달라서 멈췄어요');
+            await F.runTransaction(fs, async t => { const s = await t.get(mark); if (!s.exists() || s.data().by !== me) throw new Error('다른 화면에서 기록을 가져오는 중이에요. 3분 뒤에 새로고침해 주세요');
+              t.set(mark, { at: Date.now(), n: Object.fromEntries(cols.map(k => [k, want[k].size])) }); });
+            moved = true;
+          } catch (e) {
+            if (!moved) await F.runTransaction(fs, async t => { const s = await t.get(mark); if (s.exists() && s.data().by === me) t.delete(mark); }).catch(() => {});
+            throw why(e);
+          }
+        },
+        async ready() { if (moved || (await this.home().catch(() => '')) === 'new') return user ? user.email : ''; open(); await oAuth.authStateReady(); return oAuth.currentUser ? oAuth.currentUser.email : ''; },
         async login() {
           open();
           const p = new A.GoogleAuthProvider();
@@ -343,40 +386,52 @@ async function firebaseBackend() {
             throw new Error(friendlyError(e));
           }
         },
-        // 문서 하나를 최신 내용으로 읽어서 고쳐요. fn이 null을 돌려주면 지워요. 같은 때 다른 사람이 적으면 다시 읽고 고쳐요
-        async write(path, fn) {
+        // 문서를 최신 내용으로 읽어서 고쳐요. fn이 null을 돌려주면 지워요. 같은 때 다른 사람이 적으면 다시 읽고 고쳐요
+        async write(path, fn) { return this.writeAll([[path, fn]]); },
+        async writeAll(ops) {
           if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('인터넷이 끊겼어요');
-          const ref = F.doc(oFs, ...path.split('/'));
-          try {
-            await F.runTransaction(oFs, async t => { const s = await t.get(ref), was = s.exists() ? s.data() : null, v = fn(was); if (v) t.set(ref, v); else if (was) t.delete(ref); });
-          } catch (e) { throw new Error((e.code || '').includes('permission-denied') ? '이 계정은 기록을 고칠 수 없어요' : (e.code || '').includes('resource-exhausted') ? '오늘 저장할 수 있는 횟수를 다 썼어요' : e.code ? '인터넷 연결을 확인해 주세요' : e.message); }
+          if (!moved && (await this.home()) === 'new') { moved = false; throw new Error('기록이 새 자리로 옮겨졌어요. 새로고침해 주세요'); }
+          const jobs = [], days = new Map();
+          for (const [path, fn] of ops) {
+            const [k, id] = cut(path);
+            if (moved && k === 'records') { const n = dayOf.get(id) || (fn(null) || {}).date; if (!n) continue; if (!days.has(n)) days.set(n, []); days.get(n).push([id, fn]); continue; }
+            const db = moved ? fs : oFs, ref = moved ? F.doc(...inNew(k, id)) : F.doc(oFs, ...path.split('/'));
+            jobs.push(() => F.runTransaction(db, async t => { const s = await t.get(ref), was = s.exists() ? s.data() : null, v = fn(was); if (v) t.set(ref, v); else if (was) t.delete(ref); }));
+          }
+          for (const [n, L] of days) jobs.push(async () => { const ref = F.doc(...inNew('days', n));
+            await F.runTransaction(fs, async t => { const s = await t.get(ref), e = { ...(s.exists() ? s.data().e : {}) };
+              for (const [id, fn] of L) { const v = fn(e[id] || null); if (v) e[id] = v; else delete e[id]; }
+              if (Object.keys(e).length) t.set(ref, { e }); else if (s.exists()) t.delete(ref); });
+            L.forEach(([id]) => dayOf.set(id, n)); });
+          let bad = null;
+          for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(f => f().catch(e => { console.error(e); bad = e; })));
+          if (bad) throw why(bad);
         },
         async logout() { if (oApp) await A.signOut(oAuth).catch(() => {}); },
         // 기록까지 이어서 지켜봐요. 모두 한 번씩 서버에서 받은 뒤부터 next를 불러요. 돌려주는 함수를 부르면 멈춰요
         watch(next, bad) {
-          const PATHS = { students: 'students', records: 'records', dtests: 'dtests', classes: 'classes', events: 'events', mStudents: 'embest/main/students', logs: 'embest/main/logs', breaks: 'embest/main/breaks' };
           const got = {}, names = Object.keys(PATHS); let t = 0, dead = false; const offs = [];
           const stop = () => { dead = true; clearTimeout(t); clearTimeout(slow); offs.forEach(f => { try { f(); } catch {} }); };
           const fail = m => { if (dead) return; stop(); bad(m); };
-          const slow = setTimeout(() => fail('예전 진도표에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'), 25000);
-          for (const k of names) offs.push(F.onSnapshot(F.collection(oFs, PATHS[k]), { includeMetadataChanges: true }, s => {
+          const slow = setTimeout(() => fail('기록을 불러오지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'), 25000);
+          for (const k of names) offs.push(F.onSnapshot(moved ? F.collection(...inNew(k === 'records' ? 'days' : k)) : F.collection(oFs, PATHS[k]), { includeMetadataChanges: true }, s => {
             if (dead || (s.metadata.fromCache && !got[k])) return;
             if (got[k] && !s.docChanges().length) return;
-            got[k] = s.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+            got[k] = moved && k === 'records' ? flat(s.docs) : rows(s);
             if (names.some(n => !got[n])) return;
             clearTimeout(slow); clearTimeout(t);
             t = setTimeout(() => { if (!dead) next({ test: { students: got.students, records: got.records, dtests: got.dtests, classes: got.classes, events: got.events }, mbest: { students: got.mStudents, logs: got.logs, breaks: got.breaks } }); }, 60);
-          }, e => fail((e.code || '').includes('permission-denied') ? `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 기록을 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
+          }, e => fail((e.code || '').includes('permission-denied') ? moved ? '이 계정은 기록을 볼 수 없어요. 등록된 구글 계정으로 로그인해 주세요.' : `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 기록을 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
           return stop;
         },
         // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
         async read() {
-          const get = async path => (await F.getDocsFromServer(F.collection(oFs, path))).docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+          const get = async k => rows(await F.getDocsFromServer(moved ? F.collection(...inNew(k)) : F.collection(oFs, PATHS[k])));
           try {
-            const [students, classes, events, mStudents, breaks] = await Promise.all(['students', 'classes', 'events', 'embest/main/students', 'embest/main/breaks'].map(get));
+            const [students, classes, events, mStudents, breaks] = await Promise.all(['students', 'classes', 'events', 'mStudents', 'breaks'].map(get));
             return { test: { students, classes, events }, mbest: { students: mStudents, breaks } };
           } catch (e) {
-            if ((e.code || '').includes('permission-denied')) { const who = oAuth.currentUser ? oAuth.currentUser.email : '이 계정'; await A.signOut(oAuth).catch(() => {}); throw new Error(`${who} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.`); }
+            if ((e.code || '').includes('permission-denied')) { if (moved) throw new Error('이 계정은 기록을 볼 수 없어요.'); const who = oAuth.currentUser ? oAuth.currentUser.email : '이 계정'; await A.signOut(oAuth).catch(() => {}); throw new Error(`${who} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.`); }
             if ((e.code || '').includes('unavailable')) throw new Error('예전 진도표에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
             throw new Error(friendlyError(e));
           }
