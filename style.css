@@ -705,7 +705,6 @@ body:has(.m-card){background:var(--sel)}
 .flash .a,.flash .hint{flex-direction:column;min-height:calc(var(--ln,1)*34px);line-height:34px}.flash .q>span{display:block}
 /* "뜻 → 단어": 크게 나오는 한글을 영어 단어(Fredoka)와 닮은 둥근 글꼴로 */
 /* 세트·시험 이름의 한글: Dongle(SIL OFL)을 영어 글씨 크기에 맞춰 키우고 자주 쓰는 글자만 남긴 것 */
-@font-face{font-family:'MateRoundKR';font-weight:400 700;font-display:swap;src:url('fonts/MateRoundKR.woff2') format('woff2')}
 @font-face{font-family:'NanumSquareRound';font-weight:600 800;font-display:swap;src:url('fonts/NanumSquareRoundEB.woff2') format('woff2')}
 .swrap.swrap .q.ko,.study .q.ko{font-family:'NanumSquareRound',var(--base)}.flash .q.ko~.a{font-family:var(--num);font-weight:500}
 /* 학생 세트 화면: 세트 이름과 교재 이름을 한 줄에(길면 아래로) */
@@ -891,7 +890,7 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 /* Today 표 제목은 칸 가운데 (Haley). 내용은 왼쪽 그대로 */
 @media (min-width:761px){.tdy thead tr>:is(th,th:first-child,th:not(.lane,:first-child),th.lane){padding-inline:0;text-align:center}.tdy thead .hd{margin-left:0}}
 /* 학생 화면의 유닛 이름: 둥근 글씨체 (영어·숫자 Fredoka, 한글 나눔스퀘어라운드, Haley) */
-.swrap.swrap :is(.setrow b.num,.donerow b.num,.todo h2.num,.ph h1.num){font-family:'Fredoka','MateRoundKR','NanumSquareRound',var(--base);font-weight:600;font-synthesis:none}
+.swrap.swrap :is(.setrow b.num,.donerow b.num,.todo h2.num,.ph h1.num){font-family:'Fredoka','NanumSquareRound',var(--base);font-weight:600;font-synthesis:none}
 .lvc{display:grid;justify-items:center;gap:10px}.lvc p{margin:0;max-width:44ch}.lvc b{font-size:17px;font-weight:600}.lvc .err{color:#c8281e}
 /* 선생님 이름·로그아웃: 탭 줄 오른쪽, 색 띠 바로 위 */
 .tabline{display:flex;align-items:flex-end;justify-content:space-between;gap:0 12px}.tabline .tabs{flex:0 1 auto;min-width:0}.mme{flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 4px 0}
