@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230051218';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230051218';
-import { readOld, planImport } from './roster.js?v=20261230051218';
-import { toBoard, snap, changes } from './records.js?v=20261230051218';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230052646';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230052646';
+import { readOld, planImport } from './roster.js?v=20261230052646';
+import { toBoard, snap, changes } from './records.js?v=20261230052646';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -38,7 +38,7 @@ const fmtDate = ts => { if (!ts) return '—'; const d = new Date(ts); return `$
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2400);
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), msg.length > 45 ? 6500 : 2400);
 }
 /* ───────── 발음 ─────────
    1) 한 단어면 사전의 실제 원어민 녹음(미국식)을 먼저 틀어요.
@@ -345,9 +345,28 @@ function render() {
 function renderInner() {
   const app = $app();
   if (!store.user) { app.innerHTML = `<main class="lwrap"><div class="lhead"><h1>${LOGO}</h1><p>메이트 국영수 학원</p></div>${loginView()}</main>`; afterRender(); return; }
-  if (isTeacher()) { app.innerHTML = teacherShell(); afterRender(); return; }
+  if (isTeacher()) { app.innerHTML = teacherShell(); commaLines(app); afterRender(); return; }
   app.innerHTML = studentShell();
   afterRender();
+}
+// 표와 목록의 글이 두 줄이 되면 쉼표(,)나 빗금(/) 바로 뒤에서만 줄이 바뀌어요
+// 28/30, Day 9/10, 12 / 30강처럼 숫자 사이의 빗금은 나누지 않아요. 한 토막이 칸보다 길 때만 그 안에서 띄어쓰기로 나눠요
+const splitLines = t => t.split(/(?<=,)\s+|(?<=,)(?=[^\s\d])|(?<=\/)(?<!\d\s*\/)\s*(?=\S)|(?<=\/)\s*(?=[^\s\d])/).filter(Boolean);
+function commaLines(root) {
+  const L = [];
+  for (const c of root.querySelectorAll('td,th,.bk1 .bkn,.tsw h2,.tsw b,.calrow span,.gvc li,.ddl label')) {
+    const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode; if (/[,/]\s*\S/.test(n.data)) L.push(n); }
+  }
+  for (const n of new Set(L)) {
+    const p = n.parentElement; if (!p || p.closest('x-l,option,textarea,.sr,.again') || getComputedStyle(p).whiteSpace === 'nowrap') continue;
+    const box = document.createElement('x-l'), t = n.data;
+    if (/^\s/.test(t)) box.append(' ');
+    let rest = t.trim();
+    for (const part of splitLines(rest)) { const x = document.createElement('x-s'); x.textContent = part.trim(); rest = rest.slice(rest.indexOf(part) + part.length); box.append(x); if (/^\s/.test(rest)) box.append(' '); }
+    if (/\s$/.test(t)) box.append(' ');
+    n.replaceWith(box);
+  }
 }
 // 미리보기: A4 시험지 전체가 화면 폭 안에 들어오도록 축소해서 보여 줘요
 function fitPaperPreview() {
@@ -586,7 +605,7 @@ function unitsView(book) {
   const sets = hasSen ? all.filter(x => (x.type === 'sentence') === (kind === 'sentence')) : all;
   const avgOf = s => { const ps = D.students.filter(x => s.classIds.includes(x.classId)).map(x => pct(knownCount(s, D.allProg.find(p => p.uid === x.id && p.setId === s.id) || null), s.words.length)); return ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null; };
   const rows = sets.map(s => { const v = avgOf(s);
-    return `<li class="urow"><div><button class="rowname num" data-a="open-set" data-id="${s.id}">${esc(s.title)}</button></div>
+    return `<li class="urow"><div><button class="rowname num" data-a="open-set" data-id="${s.id}">${esc(s.title)}</button> <span class="mut un">${s.words.length}개</span></div>
       <div>${v == null ? '<span class="mut sm">배정된 학생 없음</span>' : pgBar(v, 100, '', `<b>${v}%</b>`, 'thin')}</div>
       <button class="b" data-a="set-edit" data-id="${s.id}" aria-label="${esc(s.title)} 수정">수정</button></li>`; });
   return `<div class="tbar"><h2 class="ph2">${esc(cat ? cat.name + ' ' : '')}${esc(bkFull(book))}</h2>
@@ -2236,7 +2255,7 @@ function lvDraw() { clearTimeout(lvT); if (!lvShown()) return; if (LV.st === 'ok
 const lvCls = c => (!c ? '' : D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name);
 function lvFill() {
   if (!brd || !LV.raw || (LV.used && (LV.busy || brd.isOpen()))) return;
-  const now = { students: D.students.map(s => { const c = clsOf(s.classId); return { id: s.id, name: s.name, grade: gradeNow(s), cls: lvCls(c), teacher: teacherOf(s), time: s.time || (c && c.time) || '', days: daysOf(c).filter(d => d > 0 && d < 6).map(d => d - 1), tools: toolsOf(s), links: s.links }; }), classes: D.classes.map(c => ({ name: lvCls(c), teacher: c.teacher })), holidays: D.holidays };
+  const now = { students: D.students.map(s => { const c = clsOf(s.classId); return { id: s.id, name: s.name, grade: gradeNow(s), g0: s.grade || '', gy0: s.gradeYear || 0, cls: lvCls(c), teacher: teacherOf(s), time: s.time || (c && c.time) || '', days: daysOf(c).filter(d => d > 0 && d < 6).map(d => d - 1), tools: toolsOf(s), links: s.links }; }), classes: D.classes.map(c => ({ name: lvCls(c), teacher: c.teacher })), holidays: D.holidays };
   const key = JSON.stringify(now); if (LV.key === key && LV.used === LV.raw) return;
   brd.live(toBoard(LV.raw, now, { schoolYear, nextGrade, cleanGrade, iso: d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })); LV.key = key; LV.used = LV.raw; LV.snap = snap(brd.now());
 }
@@ -2313,13 +2332,29 @@ function pFilter() {
   $app().querySelectorAll('tr[data-st]').forEach(r => { const s = D.students.find(x => x.id === r.dataset.st); r.hidden = !(s && pShow(s)); });
   document.getElementById('p-n').textContent = pCount(); document.getElementById('p-none').hidden = D.students.some(pShow);
 }
+// 학년 순서: 초1 … 고3, 졸업, 그 밖의 글자, 학년 없음
+const gradeAt = s => { const g = gradeNow(s), i = GRADES.indexOf(g); return i >= 0 ? i : g ? 90 : 99; };
+// PIN은 선생님 화면에서만 보여요. D.pins: 받아 온 PIN (null이면 볼 수 없는 계정이거나 보안 규칙이 아직 없음). 기기에는 저장하지 않아요
+const pinOf = s => (demo ? s.pin : D.pins && D.pins[s.id]) || '';
+const pinTag = s => `<span class="nopin">${s.login === false ? 'PIN 없음' : pinOf(s) ? `PIN ${esc(pinOf(s))}` : 'PIN 있음'}</span>`;
+async function loadPins(uid) {
+  let p = null; try { p = await store.pins(); } catch {}
+  if (!store.user || store.user.uid !== uid) return;
+  D.pins = p; if (S.tab === 'people' && !S.pStu && !S.imp && !/^(INPUT|SELECT)$/.test((document.activeElement || {}).tagName)) render();
+}
+// 정한 PIN을 적어 둬요. 못 적으면 알림 글을 돌려줘요 (학생 로그인은 이미 만들어졌어요)
+async function keepPin(id, pin, old) {
+  if (demo) return '';
+  try { await store.keepPin(id, pin, old); if (D.pins) { delete D.pins[old]; D.pins[id] = pin; } return ''; }
+  catch { return '. 목록에는 PIN을 적어 두지 못했으니 따로 적어 주세요'; }
+}
 function peopleStudents() {
   if (S.imp) return importView();
-  const L = [...D.students].sort((a, b) => byOrder(clsOf(a.classId) || { order: 999 }, clsOf(b.classId) || { order: 999 }) || a.name.localeCompare(b.name, 'ko'));
+  const L = [...D.students].sort((a, b) => gradeAt(a) - gradeAt(b) || a.name.localeCompare(b.name, 'ko')); // 학년순, 같은 학년은 가나다순
   const at = S.pStu, isNew = at === 'new', cur = isNew ? null : D.students.find(x => x.id === at) || null;
   if (S.pcls && S.pcls !== 'none' && !clsOf(S.pcls)) S.pcls = '';
   const rows = L.map(s => { const tl = toolsOf(s), on = cur && cur.id === s.id, c = clsOf(s.classId);
-    return `<tr class="${on ? 'sel' : ''}" data-st="${s.id}" ${pShow(s) ? '' : 'hidden'}><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button>${s.login === false ? '<span class="nopin">PIN 없음</span>' : ''}</th>
+    return `<tr class="${on ? 'sel' : ''}" data-st="${s.id}" ${pShow(s) ? '' : 'hidden'}><th scope="row"><button class="rowname" data-a="p-pick" data-id="${s.id}" aria-pressed="${!!on}">${esc(s.name)}</button>${pinTag(s)}</th>
       <td data-l="학년">${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td data-l="반">${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td data-l="선생님">${esc(teacherOf(s)) || '<span class="mut">-</span>'}</td>
       <td data-l="쓰는 메뉴"><div class="tags">${['test', 'words', 'mbest'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
   const form = (isNew || cur) ? studentForm(cur) : '';
@@ -2330,7 +2365,7 @@ function peopleStudents() {
   </div>${form}</div>${gradeList()}<datalist id="teacher-list">${[...new Set([...D.classes.map(c => (c.teacher || '').trim()), ...D.students.map(s => s.teacher || '')])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 }
 function studentForm(s) {
-  const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false;
+  const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false, askPin = !demo && !!s && !!D.pins && !pinOf(s);
   const sw = (k, text) => `<label class="tool-row"><span class="tool-txt"><b>${TOOL[k]}</b><span class="mut sm">${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
   const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('');
   return `<section class="pform" aria-label="학생 정보"><form data-form="person-save" class="pf">
@@ -2340,7 +2375,7 @@ function studentForm(s) {
       <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
       <label>반<select class="i" name="classId">${opts}</select></label>
       <label>선생님<input class="i" name="teacher" list="teacher-list" value="${esc(s ? teacherOf(s) : '')}" maxlength="20" autocomplete="off"><span class="mut sm">비우면 반 선생님</span></label>
-      ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : `<label>새 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"><span class="mut sm">PIN을 잊었을 때만</span></label>`}
+      ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : `<label>${askPin ? 'PIN' : '새 PIN'} (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"><span class="mut sm">${askPin ? '지금 PIN을 적으면 목록에 보여요' : 'PIN을 바꿀 때만'}</span></label>`}
     </div>
     ${isNew ? '' : noPin ? '<p class="mut sm">아직 로그인할 수 없는 학생이에요. PIN을 넣고 저장하면 로그인이 만들어지고 Words가 켜져요. 그 뒤에는 이름을 바꿀 수 없어요.</p>' : '<p class="mut sm">이름은 로그인에 쓰여서 바꿀 수 없어요.</p>'}
     ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('words', '반에 배정된 Words 세트로 공부해요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}
@@ -2423,7 +2458,7 @@ async function mateAction(a, ds) {
     case 'p-cancel': S.pStu = null; S.formErr = ''; render(); return true;
     case 'p-del': { const s = D.students.find(x => x.id === ds.id); if (!s) return true;
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
-      await guarded(async () => { await store.deleteStudent(s.id); await lvGone(s.links); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
+      await guarded(async () => { await store.deleteStudent(s.id); if (D.pins && D.pins[s.id]) { await store.keepPin(s.id, '').catch(() => {}); delete D.pins[s.id]; } await lvGone(s.links); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
     case 'c-edit': S.pCls = ds.id; render(); return true;
     case 'c-cancel': S.pCls = null; render(); return true;
     case 'c-del': { const c = D.classes.find(x => x.id === ds.id); if (!c) return true;
@@ -2463,7 +2498,7 @@ async function mateForm(name, fd, form) {
           const gy = { grade, gradeYear: schoolYear() }, id = await store.createStudent({ name: sname, pin, classId, ...gy });
           await store.update('students', id, { time, teacher, tools });
           D.students.push({ id, name: sname, classId, ...gy, time, teacher, tools, ...(store.mode === 'demo' ? { pin } : {}) });
-          S.pStu = id; toast(`${sname} 학생을 추가했어요 (PIN ${pin})`);
+          S.pStu = id; toast(`${sname} 학생을 추가했어요 (PIN ${pin})${await keepPin(id, pin)}`);
         } catch (e) { S.formErr = e.message; }
         render();
       });
@@ -2479,7 +2514,8 @@ async function mateForm(name, fd, form) {
       if (pin) { S.formErr = ''; await guarded(() => makeLogin(cur, up, pin)); return true; }
     } else { const pin = String(fd.get('pin') || '').trim();
       if (pin && !/^\d{4}$/.test(pin)) { S.formErr = 'PIN을 숫자 4자리로 적어 주세요.'; render(); return true; }
-      if (pin) { if (!await sure(`${cur.name} 학생의 PIN을 바꿀까요? 새 PIN: ${pin}. 예전 PIN으로는 못 들어와요. 공부 기록과 시험 점수는 그대로 남아요.`)) return true;
+      if (pin) { const ask = !demo && D.pins && !pinOf(cur) ? `${cur.name} 학생의 PIN을 ${pin}로 할까요? 지금 쓰는 PIN과 같으면 목록에 보이기만 하고, 다르면 이 번호로 바뀌어요. 공부 기록과 시험 점수는 그대로 남아요.` : `${cur.name} 학생의 PIN을 바꿀까요? 새 PIN: ${pin}. 예전 PIN으로는 못 들어와요. 공부 기록과 시험 점수는 그대로 남아요.`;
+        if (!await sure(ask)) return true;
         S.formErr = ''; await guarded(() => changePin(cur, up, pin)); return true; }
     }
     S.formErr = '';
@@ -2519,13 +2555,13 @@ async function makeLogin(cur, up, pin) {
       await store.remove('students', id);
     }
     D.students = D.students.map(x => (x === cur ? { id: nid, ...doc, ...(store.mode === 'demo' ? { pin } : {}) } : x));
-    S.pStu = nid; toast(`${doc.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})`);
+    S.pStu = nid; toast(`${doc.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})${await keepPin(nid, pin, id)}`);
   } catch (e) { S.formErr = e.message; }
   render();
 }
 // PIN을 잊은 학생에게 새 PIN 주기. 실제 사이트에서는 로그인 계정이 새로 생겨서 기록도 새 번호로 옮겨요 (store.renewPin)
 async function changePin(cur, up, pin) {
-  const { id, ...rest } = cur, doc = { ...rest, ...up }; toast('PIN을 바꾸는 중이에요');
+  const { id, ...rest } = cur, doc = { ...rest, ...up }; toast('PIN을 확인하는 중이에요');
   try {
     const mine = D.tests.filter(t => (t.studentIds || []).includes(id)), nid = await store.renewPin(id, doc, pin, mine);
     if (nid !== id) {
@@ -2535,8 +2571,13 @@ async function changePin(cur, up, pin) {
       if (S.resStu === id) S.resStu = nid;
     }
     D.students = D.students.map(x => (x === cur ? { id: nid, ...doc, ...(store.mode === 'demo' ? { pin } : {}) } : x));
-    S.pStu = nid; toast(`${doc.name} 학생의 PIN을 바꿨어요 (새 PIN ${pin})`);
-  } catch (e) { S.formErr = e.message; }
+    S.pStu = nid; toast(`${doc.name} 학생의 PIN을 바꿨어요 (새 PIN ${pin})${await keepPin(nid, pin, id)}`);
+  } catch (e) {
+    // 지금 쓰는 PIN을 그대로 적었으면 맞는 번호라는 뜻이라, 목록에 보이게만 해요
+    if (e.message === SAME_PIN && !demo && D.pins && !pinOf(cur)) {
+      try { await store.update('students', id, up); Object.assign(cur, up); toast(`${cur.name} 학생이 지금 쓰는 PIN이 맞아요${await keepPin(id, pin) || '. 이제 목록에 보여요'}`); } catch (x) { S.formErr = x.message; }
+    } else S.formErr = e.message;
+  }
   render();
 }
 const importPlan = () => planImport(S.imp.old, { students: D.students, classes: D.classes, holidays: D.holidays, today: today(), gradeNow }, S.imp);
@@ -2731,7 +2772,7 @@ async function onForm(name, fd, form) {
         const cid = String(fd.get('classId') || ''), grade = cleanGrade(fd.get('grade')), gy = { grade, gradeYear: schoolYear() };
         const id = await store.createStudent({ name: sname, pin, classId: cid, ...gy });
         D.students.push({ id, name: sname, classId: cid, ...gy, ...(store.mode === 'demo' ? { pin } : {}) });
-        toast(`${sname} 학생을 추가했어요 (PIN ${pin})`); S.stuNameFocus = true;
+        toast(`${sname} 학생을 추가했어요 (PIN ${pin})${await keepPin(id, pin)}`); S.stuNameFocus = true;
       } catch (e) { S.formErr = e.message; }
       render();
     });
@@ -2883,21 +2924,54 @@ document.addEventListener('input', e => {
   addEventListener('resize', close); addEventListener('blur', close);
 })();
 
+// 추천이 뜨는 글 칸(학년·선생님·책 이름): 컴퓨터에서는 추천 목록도 우리 디자인으로 칸 아래에 펼쳐요. 직접 적어도 돼요
+(function niceInput() {
+  let el = null, pop = null, at = -1, touch = false;
+  const mine = t => t && t.tagName === 'INPUT' && (t.hasAttribute('list') || t.dataset.list);
+  const close = () => { if (!pop) return; pop.remove(); pop = null; el.setAttribute('aria-expanded', 'false'); el.removeAttribute('aria-activedescendant'); el = null; };
+  const go = i => { const L = pop.children; if (L[at]) L[at].classList.remove('at'); at = i; if (!L[i]) return; L[i].classList.add('at'); el.setAttribute('aria-activedescendant', L[i].id); L[i].scrollIntoView({ block: 'nearest' }); };
+  const choose = i => { const s = el, v = pop.children[i].textContent; close(); s.value = v; s.focus({ preventScroll: true }); skip = true; s.dispatchEvent(new Event('input', { bubbles: true })); skip = false; s.dispatchEvent(new Event('change', { bubbles: true })); };
+  let skip = false;
+  const open = (s, q) => { close(); const src = document.getElementById(s.dataset.list), n = t => t.replace(/\s/g, '').toLowerCase();
+    const L = [...(src ? src.options : [])].map(o => o.value).filter(v => !q || n(v).includes(n(q))); if (!L.length || (q && L.length === 1 && L[0] === s.value)) return;
+    const r = s.getBoundingClientRect(), cs = getComputedStyle(s), room = innerHeight - r.bottom - 12, up = room < 150 && r.top > room; el = s; at = -1; pop = document.createElement('div'); pop.className = 'npop'; pop.id = 'nlist'; pop.setAttribute('role', 'listbox');
+    for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v));
+    pop.innerHTML = L.map((v, i) => `<div role="option" id="nlist-${i}" data-i="${i}" aria-selected="${v === s.value.trim()}">${esc(v)}</div>`).join('');
+    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
+    document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true'); s.setAttribute('aria-controls', 'nlist'); const on = pop.querySelector('[aria-selected=true]'); if (on) on.scrollIntoView({ block: 'nearest' }); };
+  // 기기 기본 목록 대신 쓰려고 list 속성을 옮겨 둬요. 손가락으로 누르는 기기는 기본 목록 그대로
+  const take = s => { if (!s.hasAttribute('list')) return; s.dataset.list = s.getAttribute('list'); s.removeAttribute('list'); s.setAttribute('role', 'combobox'); s.setAttribute('aria-autocomplete', 'list'); s.setAttribute('aria-expanded', 'false'); s.autocomplete = 'off'; };
+  document.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('focusin', e => { if (mine(e.target) && !touch && matchMedia('(hover:hover)').matches) take(e.target); });
+  document.addEventListener('mousedown', e => { if (pop && e.target.closest('.npop')) { e.preventDefault(); return; }
+    const s = e.target, was = el; close(); if (touch || e.button || !mine(s) || s.disabled) return; take(s); if (was !== s) open(s); }, true);
+  document.addEventListener('click', e => { const o = pop && e.target.closest('#nlist [data-i]'); if (o) { e.stopPropagation(); choose(+o.dataset.i); } }, true);
+  document.addEventListener('mousemove', e => { const o = pop && e.target.closest('#nlist [data-i]'); if (o && +o.dataset.i !== at) go(+o.dataset.i); });
+  document.addEventListener('input', e => { if (!skip && e.target.dataset && e.target.dataset.list) open(e.target, e.target.value.trim()); });
+  document.addEventListener('keydown', e => { const s = e.target; if (!s.dataset || !s.dataset.list || e.isComposing) return; const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); if (!pop) open(s); if (pop) { const n = pop.children.length; go(e.key === 'ArrowDown' ? Math.min(n - 1, at + 1) : Math.max(0, at - 1)); } }
+    else if (!pop) return; else if (e.key === 'Enter' && at >= 0) { stop(); choose(at); } else if (e.key === 'Escape') { stop(); close(); } else if (e.key === 'Tab' || e.key === 'Enter') close(); }, true);
+  document.addEventListener('scroll', e => { if (pop && e.target !== pop && e.target !== el) close(); }, true);
+  document.addEventListener('focusout', e => { if (e.target === el) close(); });
+  addEventListener('resize', close); addEventListener('blur', close);
+})();
+
 (function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
 })();
 let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230051218'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230052646'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq;
-    if (!u) { D.sets = []; if (!demo) lvEnd(); render(); return; }
+    if (!u) { D.sets = []; D.pins = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230051218').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230052646').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
