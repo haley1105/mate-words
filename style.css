@@ -775,7 +775,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 @media (max-width:760px){.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people) .tbar :is(.pickb,.b){min-height:34px;height:34px;padding:0 9px}}
 
 /* 커서를 올린 버튼: 회색 대신 탭 색 */
-.folder :is(.b:not(.k),.small-btn,.outline,.pickb,.tsok):hover:not(:disabled){border-color:var(--edge);background:color-mix(in srgb,var(--mark) 55%,#fff)}
+.folder :is(.b:not(.k),.small-btn:not(.primary-sm),.outline,.pickb,.tsok):hover:not(:disabled){border-color:var(--edge);background:color-mix(in srgb,var(--mark) 55%,#fff)}
 .folder.tab-people td .b{min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px}
 @media (max-width:760px){.folder.tab-people td .b{min-height:34px;height:34px}}
 /* 칸을 고르면 나오는 테두리: 파랑 대신 그 탭의 색 */
