@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230033637';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230033637';
-import { readOld, planImport } from './roster.js?v=20261230033637';
+import { createStore, teacherEmail } from './store.js?v=20261230034022';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230034022';
+import { readOld, planImport } from './roster.js?v=20261230034022';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -632,10 +632,10 @@ function dropPick(label, act, list, cur) {
   return `<details class="dd"><summary aria-label="${label}: ${on[1]}" data-dd="${act}">${on[1]}</summary><div class="ddl" role="group" aria-label="${label}">${list.map(([v, n]) => `<button type="button" data-a="${act}" data-v="${v}" aria-pressed="${v === cur}">${n}</button>`).join('')}</div></details>`;
 }
 // 문항 수: 고른 단어보다 많은 수는 보여 주지 않고 "전체 (16문항)"으로 (max: 고른 단어 수, 모르면 0)
-const pickCount = (sen, max = 0) => { const cur = sen ? S.opt.scount : S.opt.count, L = (sen ? ['10', '15', '20'] : ['50', '100']).filter(n => !max || +n < max);
-  return dropPick('문항 수', sen ? 'opt-scount' : 'opt-count', [...L.map(n => [n, n + '문항']), ['all', max ? `전체 (${max}문항)` : '전체']], L.includes(cur) ? cur : 'all'); };
+const pickCount = (sen, max = 0, all = '') => { const cur = sen ? S.opt.scount : S.opt.count, L = (sen ? ['10', '15', '20'] : ['50', '100']).filter(n => !max || +n < max);
+  return dropPick('문항 수', sen ? 'opt-scount' : 'opt-count', [...L.map(n => [n, n + '문항']), ['all', all || max ? all || `전체 (${max}문항)` : '전체']], L.includes(cur) ? cur : 'all'); };
 const itemCount = (sen, n) => { const c = sen ? S.opt.scount : S.opt.count; return c === 'all' ? n : Math.min(+c, n); };
-const pickRow = (sen, count = true, max = 0) => `${count ? `<div><div class="field-label">문항 수</div>${pickCount(sen, max)}</div>` : ''}${sen ? '' : `<div><div class="field-label">유형</div>${pickType()}</div>`}`;
+const pickRow = (sen, count = true, max = 0, all = '') => `${count ? `<div><div class="field-label">문항 수</div>${pickCount(sen, max, all)}</div>` : ''}${sen ? '' : `<div><div class="field-label">유형</div>${pickType()}</div>`}`;
 const pickType = () => dropPick('유형', 'opt-qtype', [['mc', '객관식'], ['sub', '주관식 (뜻)'], ['mix', '객관식 + 주관식']], S.opt.qtype);
 // 복습의 "시험 설정"은 안에서 여러 개를 고르니 다시 그려도 열려 있게 기억해요 (S.wr.cfg)
 const ddShut = d => { d.open = false; if (d.id === 'wr-cfg') wrState().cfg = false; };
@@ -722,27 +722,34 @@ async function eachPapers() {
     catch (e) { console.error(e); toast(`${ids.length}개만 만들었어요. 다시 눌러 주세요`); }
     S.quiz.pp = ids; const done = sets.slice(0, ids.length).map(x => x.id); S.quiz.sel = S.quiz.sel.filter(id => !done.includes(id)); render(); });
 }
+// 세트마다 시험을 하나씩 내요. 낸 세트 id를 done에 모아서, 중간에 끊기면 남은 세트만 다시 낼 수 있어요
+async function sendEach(sets, to, done) {
+  const at = Date.now();
+  for (const set of sets) {
+    const sen = set.type === 'sentence', qt = sen ? 'order' : S.opt.qtype, src = { ...set, words: set.words.map(w => ({ ...w, sid: set.id })) }, picked = shuffle(src.words).slice(0, assignCount(src));
+    const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
+    const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
+    // 앞 세트가 목록에서 위에 오도록 시간을 조금씩 다르게 적어요
+    const doc = { title: eachName(set), ...to, setIds: [set.id], kind: sen ? 'sentence' : 'word', dir: S.opt.dir, qtype: qt, items, createdAt: at - done.length, by: store.user.name, ...whenOf() };
+    const id = await store.add('tests', doc); D.tests.push({ id, ...doc }); done.push(set.id);
+  }
+}
+const eachName = set => `${sheetTitle(bookOf(set.bookId), [set]) || set.title} 시험`;
+const newestFirst = () => D.tests.sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
 async function createEachTests() {
-  const sets = quizSets().filter(x => x.words.length), classIds = quizClasses(), book = bookOf(S.quiz.bookId), sen = S.quiz.kind === 'sentence', qt = sen ? 'order' : S.opt.qtype;
+  const sets = quizSets().filter(x => x.words.length), classIds = quizClasses();
   if (!sets.length || !classIds.length) return;
   const bad = whenErr(whenOf()); if (bad) return toast(bad);
   await guarded(async () => {
-    const at = Date.now(); let made = 0;
+    const done = [];
     try {
-      for (const set of sets) {
-        const src = { ...set, words: set.words.map(w => ({ ...w, sid: set.id })) }, picked = shuffle(src.words).slice(0, assignCount(src));
-        const types = qt === 'mix' ? shuffle(picked.map((_, i) => (i % 2 ? 'sub' : 'mc'))) : picked.map(() => qt);
-        const items = picked.map((w, i) => ({ en: w.en, ko: w.ko, sid: w.sid, ...orderPart(w), type: types[i], ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
-        // 앞 세트가 목록에서 위에 오도록 시간을 조금씩 다르게 적어요
-        const doc = { title: `${sheetTitle(book, [set]) || set.title} 시험`, classIds: [...classIds], setIds: [set.id], kind: sen ? 'sentence' : 'word', dir: S.opt.dir, qtype: qt, items, createdAt: at - made, by: store.user.name, ...whenOf() };
-        const id = await store.add('tests', doc); D.tests.push({ id, ...doc }); made++;
-      }
-      S.quiz.sel = []; S.quiz.cls = null; toast(`시험 ${made}개를 냈어요. 시험 메뉴에서 볼 수 있어요`);
+      await sendEach(sets, { classIds: [...classIds] }, done);
+      S.quiz.sel = []; S.quiz.cls = null; toast(`시험 ${done.length}개를 냈어요. 시험 메뉴에서 볼 수 있어요`);
     } catch (e) { // 중간에 끊기면 이미 낸 세트는 골라 둔 것에서 빼서, 다시 눌러도 두 번 나가지 않아요
-      S.quiz.cls = classIds; const sent = sets.slice(0, made).map(x => x.id); S.quiz.sel = S.quiz.sel.filter(id => !sent.includes(id));
-      console.error(e); toast(`${made}개만 냈어요. 남은 세트는 다시 눌러 주세요`);
+      S.quiz.cls = classIds; S.quiz.sel = S.quiz.sel.filter(id => !done.includes(id));
+      console.error(e); toast(`${done.length}개만 냈어요. 남은 세트는 다시 눌러 주세요`);
     }
-    D.tests.sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)); render();
+    newestFirst(); render();
   });
 }
 
@@ -1380,12 +1387,14 @@ function testReportView() {
 
 
 /* ───────── 반에서 테스트 내기 ───────── */
+const ctSets = () => D.sets.filter(x => S.ct.sel.includes(x.id)).sort(byOrder);
+const ctEach = () => !!S.ct.each && S.ct.sel.length > 1; // 세트마다 시험을 따로 (세트가 하나면 똑같아서 그냥 하나)
 function ctSource() {
-  const ct = S.ct, sets = D.sets.filter(x => ct.sel.includes(x.id)).sort(byOrder);
+  const sets = ctSets();
   if (!sets.length) return null;
   const book = bookOf(sets[0].bookId);
   const range = rangeTitle(sets);
-  return { id: '__ct', bookId: sets[0].bookId, type: ct.kind, title: sheetTitle(book, sets) || range, words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
+  return { id: '__ct', bookId: sets[0].bookId, type: S.ct.kind, title: sheetTitle(book, sets) || range, words: sets.flatMap(x => x.words.map(w => ({ ...w, sid: x.id }))) };
 }
 function classTestView() {
   const ct = S.ct, c = D.classes.find(x => x.id === ct.classId), o = S.opt, sen = ct.kind === 'sentence';
@@ -1397,7 +1406,7 @@ function classTestView() {
   const bk = books.find(x => x.id === ct.book);
   const all = bk ? mine(bk.id) : [], hasSen = all.some(x => x.type === 'sentence'), hasWord = all.some(x => x.type !== 'sentence');
   const list = all.filter(x => (x.type === 'sentence') === sen);
-  const src = ctSource(), n = src ? assignCount(src) : 0;
+  const src = ctSource(), n = src ? assignCount(src) : 0, each = !!src && ctEach();
   const chip = (a, v, label, on) => `<button type="button" class="chip sq ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" style="flex:1;text-align:center;white-space:nowrap" aria-pressed="${on}">${label}</button>`;
   return `<div><button class="linkbtn" data-a="ct-close" style="font-size:14px">← ${ct.gv ? '시험 목록으로' : esc(clsName(c)) + '으로'}</button></div>
   <div class="ph" style="margin-top:-12px"><h1>${ct.gv ? '' : esc(clsName(c)) + ' '}시험 내기</h1></div>
@@ -1408,10 +1417,10 @@ function classTestView() {
     <div><div class="field-label" style="margin-bottom:6px">책</div>${cat ? `<div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="ct-book" data-id="${x.id}">${esc(bkName(x))}</button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
     ${bk ? `<div class="row" style="margin:16px 0 8px;justify-content:space-between"><div class="row" style="gap:10px"><span class="field-label">세트</span>
         ${hasSen && hasWord ? `<div class="segs compact"><button class="seg ${!sen ? 'on' : ''}" data-a="ct-kind" data-v="word">단어 세트</button><button class="seg ${sen ? 'on' : ''}" data-a="ct-kind" data-v="sentence">문장 세트</button></div>` : ''}</div>
-        <span><button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button></span></div>
+        <div class="cteach"><div class="segs" role="group" aria-label="시험 만드는 방법"><button class="seg ${ct.each ? '' : 'on'}" data-a="ct-each" data-v="" aria-pressed="${!ct.each}">시험 하나로</button><button class="seg ${ct.each ? 'on' : ''}" data-a="ct-each" data-v="1" aria-pressed="${!!ct.each}">세트마다 따로</button></div><button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button></div></div>
       <div class="classgrid">${list.map(x => { const on = ct.sel.includes(x.id);
         return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="ct-set" data-id="${x.id}" ${on ? 'checked' : ''}>${esc(x.title)}</label>`; }).join('')}</div>` : ''}
-    ${src ? `<div class="help" style="margin-top:12px">${ct.sel.length}세트 · ${src.words.length}${sen ? '문장' : '단어'} 선택됨</div>` : ''}` : '<div class="help">이 반에 배정된 세트가 없어요. 결과의 "반 설정"에서 먼저 세트를 배정해 주세요.</div>'}
+    ${src ? `<div class="help" style="margin-top:12px">${ct.sel.length}세트 · ${src.words.length}${sen ? '문장' : '단어'} 선택됨${each ? ` · 시험 ${ct.sel.length}개로 따로 나가요` : ''}</div>` : ''}` : '<div class="help">이 반에 배정된 세트가 없어요. 결과의 "반 설정"에서 먼저 세트를 배정해 주세요.</div>'}
     <div class="help" style="margin-top:10px">이 반에 배정된 세트만 보여요.</div>
   </section>
   <section class="box"><div class="row" style="gap:12px;margin-bottom:12px"><h2>대상 학생</h2>
@@ -1421,18 +1430,16 @@ function classTestView() {
       <div class="help" style="margin-top:10px">${(ct.stu || []).length}명 선택됨 · 선택한 학생에게만 이 시험이 보여요.</div>` : '<div class="help">이 반에 학생이 없어요.</div>')
       : `<div class="help">이 반 학생 ${classStudents.length}명 모두에게 시험이 나가요.</div>`}
   </section>
-  <section class="box settings" aria-label="시험 설정">
-    ${sen ? '' : `<div class="lb">문제 방향</div>
-    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">단어 → 뜻</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">뜻 → 단어</button></div>`}
-    <div class="lb">문항 수</div>
-    ${pickCount(sen, src ? src.words.length : 0)}
-    ${sen ? '' : `<div class="lb">유형</div>
-    ${pickType()}`}
+  <section class="box ctset" aria-label="시험 설정">
+    ${sen ? '' : `<div><div class="field-label">문제 방향</div>
+    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">단어 → 뜻</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">뜻 → 단어</button></div></div>`}
+    ${pickRow(sen, true, !src ? 0 : each ? Math.max(...ctSets().map(x => x.words.length)) : src.words.length, each ? '세트마다 전체' : '')}
   </section>
   <form class="form" data-form="ct-create">
-    <label>시험 이름<input class="input" name="title" required maxlength="60" value="${esc(src ? src.title + ' 시험' : '')}" placeholder="세트를 고르면 자동으로 채워져요"></label>
+    ${each ? `<div class="ctnames"><div class="field-label">시험 이름 <span class="help">나중에 "수정"에서 바꿀 수 있어요</span></div><ul>${ctSets().map(x => `<li>${esc(eachName(x))}</li>`).join('')}</ul></div>`
+      : `<label>시험 이름<input class="input" name="title" required maxlength="60" value="${esc(src ? src.title + ' 시험' : '')}" placeholder="세트를 고르면 자동으로 채워져요"></label>`}
     <div class="err">${esc(S.formErr)}</div>
-    <div class="row"><button class="primary" type="submit" style="height:44px" ${src ? '' : 'disabled'}>${ct.target === 'pick' ? `선택한 학생 ${(ct.stu || []).length}명에게` : esc(clsName(c)) + '에'} 시험 내기${src ? ` (${n}문항)` : ''}</button>
+    <div class="row"><button class="primary" type="submit" style="height:44px" ${src ? '' : 'disabled'}>${ct.target === 'pick' ? `선택한 학생 ${(ct.stu || []).length}명에게` : esc(clsName(c)) + '에'} 시험 ${each ? `${ct.sel.length}개 ` : ''}내기${src && !each ? ` (${n}문항)` : ''}</button>
       <button class="small-btn" type="button" data-a="ct-close" style="height:44px">취소</button></div>
     <div class="help">같은 반 학생들은 모두 같은 문제를 풀고, 여러 번 다시 볼 수 있어요.</div>
   </form>`;
@@ -1447,7 +1454,17 @@ async function createClassTest(fd) {
     ...(types[i] === 'mc' ? { options: makeOptions(w, src, S.opt.dir) } : {}) }));
   if (whenErr(whenOf())) { S.formErr = whenErr(whenOf()); return render(); }
   if (S.ct.target === 'pick' && !(S.ct.stu || []).length) { S.formErr = '시험을 낼 학생을 한 명 이상 골라 주세요.'; return render(); }
-  const doc = { title: String(fd.get('title')).trim() || src.title + ' 시험', classIds: [S.ct.classId], ...(S.ct.target === 'pick' ? { studentIds: [...S.ct.stu] } : {}), setIds: [...S.ct.sel], kind: sen ? 'sentence' : 'word',
+  const to = { classIds: [S.ct.classId], ...(S.ct.target === 'pick' ? { studentIds: [...S.ct.stu] } : {}) };
+  if (ctEach()) {
+    S.formErr = '';
+    return guarded(async () => {
+      const done = [];
+      try { await sendEach(ctSets(), to, done); S.ct = null; toast(`시험 ${done.length}개를 냈어요`); }
+      catch (e) { S.ct.sel = S.ct.sel.filter(id => !done.includes(id)); console.error(e); toast(`${done.length}개만 냈어요. 남은 세트는 다시 눌러 주세요`); }
+      newestFirst(); render();
+    });
+  }
+  const doc = { title: String(fd.get('title')).trim() || src.title + ' 시험', ...to, setIds: [...S.ct.sel], kind: sen ? 'sentence' : 'word',
     dir: S.opt.dir, qtype: qt, items, createdAt: Date.now(), by: store.user.name, ...whenOf() };
   S.formErr = '';
   await guarded(async () => {
@@ -2007,6 +2024,7 @@ async function act(a, ds) {
       if (!all.some(x => (x.type === 'sentence') === (S.ct.kind === 'sentence'))) { S.ct.kind = S.ct.kind === 'sentence' ? 'word' : 'sentence'; S.ct.sel = []; }
       return render(); }
     case 'ct-kind': if (S.ct.kind !== ds.v) { S.ct.kind = ds.v; S.ct.sel = []; } return render();
+    case 'ct-each': S.ct.each = !!ds.v; return render();
     case 'ct-all': S.ct.sel = flipAll(S.ct.sel, setsOfBook(S.ct.book).filter(x => x.classIds.includes(S.ct.classId)).filter(x => (x.type === 'sentence') === (S.ct.kind === 'sentence')).map(x => x.id)); return render();
     case 'report-open': S.reportTestId = ds.id; window.scrollTo({ top: 0 }); return render();
     case 'report-close': S.reportTestId = null; return render();
@@ -2704,7 +2722,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230033637'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230034022'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

@@ -836,3 +836,8 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .gvt .b.gvc{min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px;font-weight:600}.gvx li{align-content:start}
 @media (min-width:761px){.gvt .ppn{padding-right:28px}}
 @media (max-width:760px){.gvt .b.gvc{justify-self:start;min-height:36px;height:36px}}
+/* 시험 내기의 시험 설정: 맨 위 반·날짜 줄과 같은 폭으로 한 줄 */
+.ctset{display:grid;grid-template-columns:260px 170px 190px;gap:14px;align-items:end}.ctset .field-label{margin-bottom:6px;line-height:20px}.ctset .segs{flex-wrap:nowrap}.ctset .seg{flex:1 1 0;height:38px;padding:0 6px;font-size:14px;text-align:center}.ctset .dd summary{height:38px}
+@media (max-width:760px){.ctset{grid-template-columns:1fr 1fr}.ctset>div:first-child:nth-last-child(3){grid-column:1/-1}}
+.cteach{display:flex;align-items:center;gap:14px}.cteach .segs{flex-wrap:nowrap}.cteach .seg{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
+.ctnames ul{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}.ctnames li{padding:7px 12px;border:1px solid var(--line2);border-radius:8px;font-size:14px}.ctnames .help{margin-left:6px;font-weight:400}
