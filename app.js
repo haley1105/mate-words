@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230053132';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230053132';
-import { readOld, planImport } from './roster.js?v=20261230053132';
-import { toBoard, snap, changes } from './records.js?v=20261230053132';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230053254';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230053254';
+import { readOld, planImport } from './roster.js?v=20261230053254';
+import { toBoard, snap, changes } from './records.js?v=20261230053254';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2968,13 +2968,52 @@ document.addEventListener('input', e => {
   addEventListener('resize', close); addEventListener('blur', close);
 })();
 
+// 날짜 칸: 컴퓨터에서는 기기의 작은 달력 대신 큰 달력을 칸 아래에 펼쳐요. 숫자로 직접 적어도 돼요. 휴대폰은 기기 달력 그대로
+(function niceDate() {
+  let el = null, pop = null, cur = '', touch = false;
+  const mine = t => t && t.tagName === 'INPUT' && t.type === 'date' && !t.disabled && !t.readOnly;
+  const day = v => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+  const move = (v, n) => { const d = day(v); d.setDate(d.getDate() + n); return ymd(d); };
+  const month = (v, n) => { const d = day(v), q = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(q, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return ymd(d); };
+  const off = v => (el.min && v < el.min) || (el.max && v > el.max);
+  const close = () => { if (!pop) return; pop.remove(); pop = null; el.removeAttribute('aria-expanded'); el = null; };
+  const choose = v => { const s = el; if (v && off(v)) return; close(); s.focus({ preventScroll: true }); if (s.value === v) return; s.value = v; s.dispatchEvent(new Event('input', { bubbles: true })); s.dispatchEvent(new Event('change', { bubbles: true })); };
+  const draw = () => { const d = day(cur), y = d.getFullYear(), m = d.getMonth(), today = ymd(new Date()), first = move(ymd(new Date(y, m, 1)), -new Date(y, m, 1).getDay()), empty = el.value && el.name === 'to';
+    pop.innerHTML = `<div class="dph"><button type="button" tabindex="-1" data-m="-1" aria-label="이전 달">‹</button><b aria-live="polite">${y}년 ${m + 1}월</b><button type="button" tabindex="-1" data-m="1" aria-label="다음 달">›</button></div>
+      <div class="dpg">${['일', '월', '화', '수', '목', '금', '토'].map(w => `<i>${w}</i>`).join('')}${Array.from({ length: 42 }, (_, i) => { const v = move(first, i), x = day(v);
+        return `<button type="button" tabindex="-1" data-d="${v}" class="${x.getMonth() === m ? '' : 'out'}${v === today ? ' now' : ''}${v === cur ? ' at' : ''}" aria-label="${x.getMonth() + 1}월 ${x.getDate()}일" aria-pressed="${v === el.value}" ${off(v) ? 'disabled' : ''}>${x.getDate()}</button>`; }).join('')}</div>
+      <div class="dpf"><button type="button" tabindex="-1" data-d="${today}" ${off(today) ? 'disabled' : ''}>오늘</button>${empty ? '<button type="button" tabindex="-1" data-d="">비우기</button>' : ''}</div>`; };
+  const open = s => { close(); el = s; s.focus({ preventScroll: true }); cur = s.value || ymd(new Date()); if (off(cur)) cur = s.min && cur < s.min ? s.min : s.max;
+    const cs = getComputedStyle(s); pop = document.createElement('div'); pop.className = 'dpop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', '날짜 고르기');
+    for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v)); pop.style.fontFamily = cs.fontFamily;
+    draw(); document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true');
+    const r = s.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, below = innerHeight - r.bottom - 12 >= h;
+    pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    pop.style.top = (below ? r.bottom + 4 : r.top - 12 >= h ? r.top - h - 4 : Math.max(8, innerHeight - h - 8)) + 'px'; };
+  document.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('mousedown', e => { if (pop && e.target.closest('.dpop')) { e.preventDefault(); return; }
+    const s = e.target, was = el; if (!mine(s) || touch || e.button) return close(); if (was === s) { e.preventDefault(); return close(); } open(s); }, true);
+  document.addEventListener('click', e => { const p = pop && e.target.closest('.dpop');
+    if (p) { e.preventDefault(); e.stopPropagation(); const b = e.target.closest('button'); if (!b || b.disabled) return; if (b.dataset.m) { cur = month(cur, +b.dataset.m); draw(); } else choose(b.dataset.d); return; }
+    if (mine(e.target) && !touch && e.detail) e.preventDefault(); }, true); // 기기의 작은 달력이 함께 뜨지 않게
+  document.addEventListener('input', e => { if (pop && e.target === el && el.value) { cur = el.value; draw(); } });
+  document.addEventListener('keydown', e => { const s = e.target; if (!mine(s) || e.ctrlKey || e.metaKey) return; const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (!pop) { if (e.key === ' ' || (e.altKey && e.key === 'ArrowDown')) { stop(); open(s); } return; }
+    const n = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (n) { stop(); cur = move(cur, n); draw(); } else if (e.key === 'PageUp' || e.key === 'PageDown') { stop(); cur = month(cur, e.key === 'PageUp' ? -1 : 1); draw(); }
+    else if (e.key === 'Enter' || e.key === ' ') { stop(); choose(cur); } else if (e.key === 'Escape') { stop(); close(); } else if (e.key === 'Tab') close(); }, true);
+  document.addEventListener('scroll', () => close(), true);
+  document.addEventListener('focusout', e => { if (e.target === el) close(); });
+  addEventListener('resize', close); addEventListener('blur', close);
+})();
+
 (function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
 })();
 let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230053132'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230053254'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2982,7 +3021,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230053132').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230053254').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
