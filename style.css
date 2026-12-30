@@ -679,6 +679,10 @@ body:has(.m-card){background:var(--sel)}
 /* Mbest 진도: 빈 칸은 올려놓으면 + */
 .adde button{display:block;width:100%;min-height:42px;border:1px dashed transparent;border-radius:8px;background:none;color:transparent;font-size:16px;cursor:pointer}.adde button:is(:hover,:focus-visible){border-color:var(--line2);color:var(--sub)}
 @media (max-width:760px){.t.fit.mwk .adde{display:none}}
+/* Mbest 진도: 같은 책은 요일이 달라도 같은 줄에. 기록하기 전에도 두 줄 높이로 두고 위에서 맞춰서, 옆 요일과 줄이 맞고 기록해도 움직이지 않아요 */
+.mwk .ml+tr>*{border-top-color:transparent!important}.mwk td .bk1{min-height:48px;align-content:start}
+@media (min-width:761px){.mwk td{vertical-align:top}.mwk .ml>*{padding-bottom:3px}.mwk .ml>[rowspan]{padding-bottom:9px}.mwk .ml+tr>td{padding-top:3px}.t.dts.mwk .ml+tr>td:first-child{border-left:1px solid #d6d6cf}.mwk .adde{vertical-align:middle}}
+@media (max-width:760px){.mwk .ml+tr{border-top:0!important;padding-top:0!important}.mwk .ml{padding-bottom:0!important}.mwk td .bk1{min-height:42px}}
 /* Mbest 수업 시간표: 요일 칸 폭을 똑같이 */
 .mtm .tb1{gap:4px 6px;margin-left:0}@media (min-width:761px){.t.mtm{table-layout:fixed}.t.mtm tbody tr>*{border-top-color:var(--line)}}
 /* Mbest 기록 창: 암기·문제를 한 줄에 */

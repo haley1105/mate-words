@@ -536,9 +536,17 @@ function mProg(tabs) {
   const go = (v, t, c) => `<button class="wkb" data-a="bd-week" data-v="${v}" aria-label="${t}">${c}</button>`;
   const G = grades(days[3]), pick = G.includes(B.grade) ? B.grade : '', gr = s => gAt(s, days[3]); // 학년도 주차 이름처럼 목요일 날짜로 정해요
   const own = ST.map((s, i) => [s, i]).filter(([s]) => (!pick || gr(s) === pick) && (s.sb.some(u => !u.done) || days.some(q => mOn(s, q).length))).sort(([a], [b]) => gRank(gr(a)) - gRank(gr(b)) || a.name.localeCompare(b.name, 'ko'));
-  const cell = (s, i, q) => { const L = mOn(s, q); return L.length ? `<td data-l="${pd(q).getDate()}일 (${DOW[dow(q) + 1]})" ${q === NOW ? 'data-now' : ''}><div class="stack">${L.map(u => mChip(s, i, u, q)).join('')}</div></td>` : offName(q, 'm') ? '<td></td>' : `<td class="adde"><button data-a="bd-open" data-id="${i}" data-v="m" data-d="${q}" aria-label="${s.name} ${short(q)} 기록 넣기">+</button></td>`; };
+  // 한 학생 안에서 같은 책은 요일이 달라도 같은 줄에 와요(Haley). 요일이 겹치지 않는 책끼리는 줄을 같이 써서 칸이 길어지지 않게 해요
+  const rows = (s, i) => {
+    const D = days.map(q => mOn(s, q)), lanes = [];
+    for (const u of s.sb.filter(u => D.some(L => L.includes(u)))) { const on = days.map((_, n) => D[n].includes(u)); let l = lanes.find(l => on.every((x, n) => !x || !l[n])); if (!l) lanes.push(l = days.map(() => null)); on.forEach((x, n) => { if (x) l[n] = u; }); }
+    if (!lanes.length) lanes.push(days.map(() => null)); const n = lanes.length;
+    const td = (q, k, r) => (!D[k].length ? (r ? '' : offName(q, 'm') ? `<td rowspan="${n}"></td>` : `<td class="adde" rowspan="${n}"><button data-a="bd-open" data-id="${i}" data-v="m" data-d="${q}" aria-label="${s.name} ${short(q)} 기록 넣기">+</button></td>`)
+      : lanes[r][k] ? `<td data-l="${pd(q).getDate()}일 (${DOW[dow(q) + 1]})" ${q === NOW ? 'data-now' : ''}><div class="stack">${mChip(s, i, lanes[r][k], q)}</div></td>` : '<td></td>');
+    return lanes.map((_, r) => `<tr class="${r < n - 1 ? 'ml' : ''}">${r ? '' : `<th scope="row" rowspan="${n}">${stName(s, i)}${pick ? '' : `<div class="mut sm">${gr(s)}</div>`}</th>`}${days.map((q, k) => td(q, k, r)).join('')}</tr>`).join('');
+  };
   const body = own.length ? `<div class="tscroll"><table class="t fit dts mwk"><thead><tr><th scope="col" style="width:11%">학생</th>${days.map(q => `<th scope="col" style="width:17.8%">${pd(q).getDate()}일 (${DOW[dow(q) + 1]})${q === NOW ? ' <b class="now">오늘</b>' : ''}${offName(q, 'm') ? `<div class="sm badt">${esc(offName(q, 'm'))}</div>` : ''}</th>`).join('')}</tr></thead><tbody>
-      ${own.map(([s, i]) => `<tr><th scope="row">${stName(s, i)}${pick ? '' : `<div class="mut sm">${gr(s)}</div>`}</th>${days.map(q => cell(s, i, q)).join('')}</tr>`).join('')}</tbody></table></div>` : '<div class="empty">Mbest를 하는 학생이 없어요.</div>';
+      ${own.map(([s, i]) => rows(s, i)).join('')}</tbody></table></div>` : '<div class="empty">Mbest를 하는 학생이 없어요.</div>';
   return `<div class="band"><div class="wknav wkn">${go(-7, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, !wk)}</h1>${go(7, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
       <p role="status">${home(`${dl(pd(days[0]))} ~ ${dl(pd(days[4]))}`, !wk, 1)}${left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
     <div class="tbar"><div class="optset" role="group" aria-label="학년">${['', ...G].map(g => `<button class="pickb" data-a="bd-grade" data-v="${g}" aria-pressed="${pick === g}">${g || '전체'}</button>`).join('')}</div></div>${body}`;
