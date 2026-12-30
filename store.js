@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230080346';
+import * as CFG from './config.js?v=20261230102509';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -331,6 +331,7 @@ async function firebaseBackend() {
       const PATHS = { students: 'students', records: 'records', dtests: 'dtests', classes: 'classes', events: 'events', mStudents: 'embest/main/students', logs: 'embest/main/logs', breaks: 'embest/main/breaks' };
       const MAIN = ['mate', 'main'], inNew = (...q) => [fs, ...MAIN, ...q];
       const cut = path => { const i = path.lastIndexOf('/'); return [Object.keys(PATHS).find(k => PATHS[k] === path.slice(0, i)), path.slice(i + 1)]; };
+      const want = new Map(); // 방금 저장한 문서의 마지막 내용
       const dayOf = new Map(), rows = q => q.docs.map(d => ({ ...d.data(), id: d.data().id || d.id })); // dayOf: 시험 기록 → 담긴 날. 옮긴 곳에서는 시험 기록을 하루에 문서 하나로 모아 둬요(읽는 횟수를 아끼려고)
       const flat = docs => docs.flatMap(d => Object.entries(d.data().e || {}).map(([id, r]) => { dayOf.set(id, d.id); return { ...r, id }; }));
       const same = (a, b) => { const o = v => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map(k => [k, o(v[k])])) : Array.isArray(v) ? v.map(o) : v); return JSON.stringify(o(a)) === JSON.stringify(o(b)); };
@@ -396,18 +397,26 @@ async function firebaseBackend() {
             const [k, id] = cut(path);
             if (moved && k === 'records') { const n = dayOf.get(id) || (fn(null) || {}).date; if (!n) continue; if (!days.has(n)) days.set(n, []); days.get(n).push([id, fn]); continue; }
             const db = moved ? fs : oFs, ref = moved ? F.doc(...inNew(k, id)) : F.doc(oFs, ...path.split('/'));
-            jobs.push(() => F.runTransaction(db, async t => { const s = await t.get(ref), was = s.exists() ? s.data() : null, v = fn(was); if (v) t.set(ref, v); else if (was) t.delete(ref); }));
+            jobs.push(() => F.runTransaction(db, async t => { const s = await t.get(ref), was = s.exists() ? s.data() : null, v = fn(was); if (v) t.set(ref, v); else if (was) t.delete(ref); return v; }).then(v => want.set(k + '/' + id, [k, id, v])));
           }
           for (const [n, L] of days) jobs.push(async () => { const ref = F.doc(...inNew('days', n));
-            await F.runTransaction(fs, async t => { const s = await t.get(ref), e = { ...(s.exists() ? s.data().e : {}) };
-              for (const [id, fn] of L) { const v = fn(e[id] || null); if (v) e[id] = v; else delete e[id]; }
-              if (Object.keys(e).length) t.set(ref, { e }); else if (s.exists()) t.delete(ref); });
+            const put = await F.runTransaction(fs, async t => { const s = await t.get(ref), out = [], e = { ...(s.exists() ? s.data().e : {}) };
+              for (const [id, fn] of L) { const v = fn(e[id] || null); if (v) e[id] = v; else delete e[id]; out.push(['records', id, v]); }
+              if (Object.keys(e).length) t.set(ref, { e }); else if (s.exists()) t.delete(ref); return out; });
+            for (const [k, id, v] of put) want.set(k + '/' + id, [k, id, v]);
             L.forEach(([id]) => dayOf.set(id, n)); });
           let bad = null;
           for (let i = 0; i < jobs.length; i += 8) await Promise.all(jobs.slice(i, i + 8).map(f => f().catch(e => { console.error(e); bad = e; })));
           if (bad) throw why(bad);
         },
-        async logout() { if (oApp) await A.signOut(oAuth).catch(() => {}); },
+        // 저장한 것이 받아 온 기록에 다 들어왔는지. 들어온 것은 목록에서 빼요
+        landed(raw) {
+          const at = { students: raw.test.students, records: raw.test.records, dtests: raw.test.dtests, classes: raw.test.classes, events: raw.test.events, mStudents: raw.mbest.students, logs: raw.mbest.logs, breaks: raw.mbest.breaks };
+          for (const [key, [k, id, v]] of want) { const x = (at[k] || []).find(x => x.id === (v && v.id && k !== 'records' ? v.id : id)); if (v ? x && same(x, { ...v, id: x.id }) : !x) want.delete(key); }
+          return !want.size;
+        },
+        forget() { want.clear(); },
+        async logout() { want.clear(); if (oApp) await A.signOut(oAuth).catch(() => {}); },
         // 기록까지 이어서 지켜봐요. 모두 한 번씩 서버에서 받은 뒤부터 next를 불러요. 돌려주는 함수를 부르면 멈춰요
         watch(next, bad) {
           const got = {}, names = Object.keys(PATHS); let t = 0, dead = false; const offs = [];

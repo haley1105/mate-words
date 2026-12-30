@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230080346';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230080346';
-import { toBoard, snap, changes } from './records.js?v=20261230080346';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102509';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102509';
+import { toBoard, snap, changes } from './records.js?v=20261230102509';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -612,7 +612,7 @@ function unitsView(book) {
     ${hasSen ? `<div class="optset" role="group" aria-label="세트 종류">
       <button class="pickb" data-a="unit-kind" data-v="word" aria-pressed="${kind === 'word'}">단어 세트</button>
       <button class="pickb" data-a="unit-kind" data-v="sentence" aria-pressed="${kind === 'sentence'}">문장 세트</button></div>` : ''}
-    <span class="push hbtns">${sets.length ? `<button class="b" data-a="quiz-open">${kind === 'sentence' ? '문장' : '단어'} 시험 내기</button>` : ''}<button class="b k" data-a="set-new">새 세트</button></span></div>
+    <span class="push hbtns">${sets.length ? `<button class="b" data-a="quiz-open">시험 내기</button>` : ''}<button class="b k" data-a="set-new">새 세트</button></span></div>
   ${sets.length ? `<div><ul class="units2" aria-label="세트, 학생들이 외운 정도">${rows.join('')}</ul></div>`
     : '<div class="empty">이 책에는 아직 세트가 없어요. 새 세트를 눌러 단어를 넣어 주세요.</div>'}`;
 }
@@ -709,7 +709,7 @@ const ddShut = d => { d.open = false; if (d.id === 'wr-cfg') wrState().cfg = fal
 document.addEventListener('click', e => { document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { if (!d.contains(e.target)) ddShut(d); }); const s = e.target.closest('#wr-cfg>summary'); if (s) wrState().cfg = !s.parentElement.open; });
 // Today 숙제 창: 아래 자리가 모자라면 위로 펼쳐요
 document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.hwm')) { d.classList.remove('up'); const r = d.querySelector('.hwp').getBoundingClientRect(); if (r.bottom > innerHeight - 8 && d.getBoundingClientRect().top > r.height + 8) d.classList.add('up'); } }, true);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); e.stopImmediatePropagation(); }); }); // 펼친 목록만 닫고 창은 그대로 둬요
 function quizView() {
   const q = S.quiz, book = bookOf(q.bookId), cat = catOf(book.categoryId), o = S.opt, sen = q.kind === 'sentence';
   const sets = setsOfBook(q.bookId).filter(x => (x.type === 'sentence') === sen);
@@ -717,8 +717,9 @@ function quizView() {
   const PER = 16, pages = Math.ceil(sets.length / PER), page = Math.min(q.page || 0, Math.max(0, pages - 1));
   const pageSets = sets.slice(page * PER, page * PER + PER);
   const chip = (a, v, label, on) => `<button class="chip sq ${on ? 'on' : ''}" data-a="${a}" data-v="${v}" style="flex:1;text-align:center" aria-pressed="${on}">${label}</button>`;
-  return `<div><button class="linkbtn" data-a="quiz-close" style="font-size:14px">← 세트 목록</button></div>
-  <div class="ph" style="margin-top:-12px"><h1>${esc(cat ? cat.name + ' / ' : '')}${esc(bkFull(book))} · ${sen ? '문장' : '단어'} 시험</h1></div>
+  // 책 이름은 세트 목록과 같은 자리에 있고, 돌아가기는 그 아래에 있어요 (Haley)
+  return `<div class="qzh"><div class="tbar"><h1 class="ph2">${esc(cat ? cat.name + ' ' : '')}${esc(bkFull(book))}</h1><span class="mut">시험 내기</span></div>
+    <button class="linkbtn" data-a="quiz-close">← 세트 목록</button></div>
   <section class="box">
     <div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>시험 범위 <span class="help">${q.sel.length}세트 · ${total}${sen ? '문장' : '단어'}</span></h2>
       <span><button class="linkbtn" data-a="quiz-all" style="font-size:13px">모두 선택</button></span></div>
@@ -1122,10 +1123,10 @@ function wordPages(pp) {
 }
 // 문장 시험지: 문제마다 실제 높이를 재서 쪽 사이에서 잘리지 않게 나누고, 단 안에서는 문제 사이 간격을 똑같이 벌려요
 function sentenceLayout(pp, cell, head1, headN, ans = false) {
-  const key = `v15${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
+  const key = `v17${window.__nsrReady ? 'f' : ''}|${ans ? 'a' : 'q'}|${pp.cols}|${pp.items.length}`;
   pp._layouts = pp._layouts || {};
   if (pp._layouts[key]) return pp._layouts[key];
-  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = 13, MAX_GAP = 30, cols = pp.cols;
+  const MM = 96 / 25.4, PAGE_H = 297 * MM, PAD_V = 9.5 * MM, MIN_GAP = pp.cols === 2 ? 14 : 9, MAX_GAP = 30, cols = pp.cols;
   const box = document.createElement('div');
   box.className = 'paper'; box.style.cssText = 'position:absolute;left:-10000px;top:0;width:210mm;visibility:hidden';
   box.innerHTML = `<section class="sheet sen page" style="height:auto">${head1(ans)}<div class="cols c${cols}"><div class="col">${pp.items.map((_, i) => cell(i, ans)).join('')}</div></div></section>
@@ -1178,12 +1179,12 @@ function paperPages(pp, part = S.paperPart) { // part: 'q' 문제지만, 'a' 답
     <div class="info"><span>반</span><span>이름</span><span>날짜</span><span>점수<em>/ ${total}</em></span></div></header>`;
   const headN = (ans, pi) => `<header class="cont"><div class="hrow">${PAPER_BRAND}${title(ans, pi + 1)}</div></header>`;
   if (pp.sentence) {
-    const per = pp.cols === 2 ? 6 : 13; // 답 한 줄에 손으로 쓸 수 있는 낱말 수
+    const per = pp.cols === 2 ? 47 : 92; // 답 한 줄에 들어가는 글자 수. 낱말이 잘리지 않게 채워 보고 꼭 필요한 만큼만 줄을 그어요(Haley: 줄이 너무 많지 않게)
+    const linesOf = s => { let n = 1, w = 0; for (const x of s.split(' ')) { if (w && w + 1 + x.length > per) { n++; w = x.length; } else w += (w ? 1 : 0) + x.length; } return n; };
     const cell = (i, ans) => { const w = pp.items[i], og = groupsOf(w), groups = Array.isArray(w.scr[0]) ? w.scr : [w.scr];
-      const n = Math.max(1, Math.ceil(String(w.en).trim().split(/\s+/).length / per));
       const full = groups.length > 1 && og.length === groups.length ? og.map(g => g.t.join(' ') + g.p).join(' / ') + (String(w.en).trim().match(/[.!?]+$/) || [''])[0] : String(w.en).replace(/\s*\/\s*/g, ' ').replace(/\s+/g, ' ').trim();
       return `<div class="cell"><span class="n">${i + 1}</span><div class="ko">${esc(w.ko)}</div><div class="scr">${groups.map((g, k) => `(&nbsp;${g.map(esc).join(' / ')}&nbsp;)${og.length === groups.length ? og[k].p : ''}`).join(' ')}</div>
-        <div class="wls">${'<i></i>'.repeat(n)}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
+        <div class="wls">${'<i></i>'.repeat(linesOf(full))}${ans ? `<span>${esc(full).replace(/ \/ /g, ' <b class="sl">/</b> ')}</span>` : ''}</div></div>`; };
     const pages = ans => sentenceLayout(pp, cell, head, headN, ans).map((pg, pi) => `<section class="sheet sen page${ans ? ' answers' : ''}">${pi === 0 ? head(ans) : headN(ans, pi)}
       <div class="cols c${pp.cols}">${pg.cols.map(c => `<div class="col" style="gap:${c.gap.toFixed(1)}px">${c.items.map(i => cell(i, ans)).join('')}</div>`).join('')}</div></section>`).join('');
     return `${want(false) ? pages(false) : ''}${want(true) ? pages(true) : ''}`;
@@ -1214,8 +1215,8 @@ const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-displa
 .paper .stack{column-gap:5mm}.paper .stack .wr{display:grid;grid-template-columns:6mm minmax(0,1fr) 6mm;grid-template-rows:minmax(6mm,auto) minmax(0,1fr);align-items:center;border-top:.35mm solid #111}.paper .stack .wr:first-child{border-top:0}
 .paper .stack .q{padding:.4mm 0;overflow-wrap:anywhere}.paper .stack .an{grid-column:1/-1;border-left:0;border-top:.2mm solid #b5b9c2;justify-content:center;text-align:center}
 .paper .cols{flex:1;min-height:0;display:grid;column-gap:8mm;align-items:start}.paper .cols.c1{grid-template-columns:minmax(0,1fr)}.paper .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.paper .col{display:flex;flex-direction:column;min-width:0}
-.paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
-.paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
+.paper .sen.sheet{padding-inline:8mm}.paper .sen .cols{column-gap:6mm}.paper .sen .top{border-bottom:.45mm solid #111;padding-bottom:4mm}
+.paper .cell{display:grid;grid-template-columns:8mm minmax(0,1fr);break-inside:avoid}.paper .cell>:not(.n){grid-column:2}.paper .cell>.wls{grid-column:1/-1}.paper .cell .n{font-size:11pt;font-weight:600;color:#111;text-align:left;grid-row:1}
 .paper .ko{font-size:11pt;font-weight:500}.paper .scr{font-size:10.5pt;color:#333;margin-top:.6mm}.paper .c2 .ko{font-size:10.5pt}.paper .c2 .scr{font-size:10pt}
 .paper .wls{position:relative}.paper .wls>i{display:block;height:9.5mm;box-sizing:border-box;border-bottom:.3mm solid #555}.paper .wls>span{position:absolute;left:1mm;right:0;top:1mm;font-size:11.5pt;line-height:9.5mm;color:#1f3fae}.paper .c2 .wls>span{font-size:10.5pt}.paper .sl{color:#c0392b;font-weight:400}
 .paper.pdf .sheet{margin:0;height:296mm}
@@ -1223,20 +1224,24 @@ const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-displa
 `;
 function paperView() {
   const pp = S.paper;
-  return `<div class="study-top"><button class="linkbtn" data-a="paper-close" style="font-size:14px">← ${pp.back === 'quiz' ? '시험 화면으로' : '세트로'} 돌아가기</button>
-    <div class="row">${pp.saved ? '' : '<button class="small-btn" data-a="paper-new">셔플</button>'}<button class="small-btn" data-a="paper-pdf">PDF</button>
-      <div class="segs compact" role="group" aria-label="인쇄할 쪽"><button class="seg ${S.paperPart === 'q' ? 'on' : ''}" data-a="paper-part" data-v="q" aria-pressed="${S.paperPart === 'q'}">문제지</button><button class="seg ${S.paperPart === 'a' ? 'on' : ''}" data-a="paper-part" data-v="a" aria-pressed="${S.paperPart === 'a'}">답지</button></div>
-      <button class="primary" data-a="paper-print" data-autofocus style="height:40px;font-size:14px;padding:0 14px;border-radius:10px">인쇄하기</button></div></div>
+  return `<div class="study-top paptop"><button class="linkbtn" data-a="paper-close" style="font-size:14px">← ${pp.back === 'quiz' ? '시험 화면으로' : '세트로'} 돌아가기</button>
+    <div class="papbtns">${pp.saved ? '' : '<button class="b" data-a="paper-new">셔플</button>'}<button class="b" data-a="paper-pdf">PDF</button>${[['q', '문제지'], ['a', '답지']].map(([v, n]) => `<button class="pickb" data-a="paper-part" data-v="${v}" aria-pressed="${S.paperPart === v}">${n}</button>`).join('')}<button class="b k" data-a="paper-print" data-autofocus>인쇄하기</button></div></div>
   <div class="paper paper-preview">${paperPages(pp)}</div>`;
 }
 const remix = (items, sentence) => { let out = shuffle(items); for (let k = 0; k < 9 && items.length > 1 && out[0] === items[0]; k++) out = shuffle(items);
   return sentence ? out.map(w => ({ ...w, scr: scrambleGroups(w) })) : out; };
+// 만든 시험지는 열 때마다 새로 섞어서 보여 줘요(Haley). 섞은 순서는 인쇄하거나 PDF로 받을 때만 저장해요.
+// 보기만 했을 때는 마지막에 뽑은 문제지와 목록의 "답지 인쇄"가 그대로 맞아요. fresh: 아직 문제지로 뽑지 않은, 지금 보이는 순서
+const mixOpen = pp => { for (const x of papersOf(pp)) Object.assign(x, { items: remix(x.items, x.sentence), _layouts: {} }); pp.fresh = true; return pp; };
+async function keepMix(pp) { if (pp.fresh) try { await Promise.all(papersOf(pp).map(savePaper)); saveSnap(); } catch (e) { console.error(e); toast('섞은 순서를 저장하지 못했어요. 문제지와 답지를 지금 함께 뽑아 주세요'); } }
 async function printPaper(pp = S.paper, part = S.paperPart) {
   await loadPaperFonts(); try { await document.fonts.ready; } catch {}
   // 문제지를 인쇄할 때마다 문제 순서(문장은 배열 순서도)를 새로 섞고 저장해요. 답지만 인쇄할 때는 안 섞어서 마지막에 뽑은 문제지와 맞아요
   let saving = null;
-  if (part !== 'a') {
-    papersOf(pp).forEach(x => { x.items = remix(x.items, x.sentence); x._layouts = {}; });
+  if (part === 'a') { if (pp.fresh) saving = Promise.all(papersOf(pp).map(savePaper)); if (saving) saving.catch(() => {}); }
+  else {
+    if (!pp.fresh) papersOf(pp).forEach(x => { x.items = remix(x.items, x.sentence); x._layouts = {}; }); // 방금 연 시험지는 보이는 그대로 한 번
+    pp.fresh = false;
     saving = Promise.all(papersOf(pp).map(savePaper));
     saving.catch(() => {});
     if (S.screen === 'paper') render();
@@ -1261,6 +1266,7 @@ function loadHtml2Pdf() {
 }
 async function pdfPaper() {
   const pp = S.paper; if (!pp) return;
+  keepMix(pp);
   toast('PDF를 만드는 중이에요…');
   try {
     const h2p = await loadHtml2Pdf(); try { await document.fonts.ready; } catch {}
@@ -2088,8 +2094,8 @@ async function act(a, ds) {
       pp.savedId = old.savedId; S.paper = pp; render(); try { await savePaper(pp); saveSnap(); } catch (e) { console.error(e); toast('시험지를 저장하지 못했어요. 인쇄는 할 수 있어요'); } return; }
     case 'paper-each': return eachPapers();
     case 'pp-all': S.quiz.pp = flipAll(S.quiz.pp || [], quizPapers().map(t => t.id)); return render();
-    case 'pp-view': return showPaper(pickedPapers());
-    case 'pp-open': return showPaper(openPaper(D.papers.find(t => t.id === ds.id)));
+    case 'pp-view': return showPaper(mixOpen(pickedPapers()));
+    case 'pp-open': return showPaper(mixOpen(openPaper(D.papers.find(t => t.id === ds.id))));
     case 'pp-print': return printPaper(pickedPapers(), ds.v);
     case 'pp-del': { const t = D.papers.find(x => x.id === ds.id); if (!t || Date.now() - (S.ppAt || 0) < 350) return; S.ppAt = Date.now(); // 묻지 않고 바로 지워요 (Haley). 두 번 눌려도 다음 줄까지 지우지 않아요
       return guarded(async () => { await store.remove('tests', t.id); D.papers = D.papers.filter(x => x.id !== t.id); S.quiz.pp = (S.quiz.pp || []).filter(x => x !== t.id); toast('시험지를 삭제했어요'); render(); }); }
@@ -2291,8 +2297,12 @@ const LV = { st: '', err: '', raw: null, stop: null, key: '' };
 const lvShown = () => isTeacher() && !demo && brd && ['today', 'wtest', 'mbest'].includes(S.tab);
 // 다른 기기에서 적은 것이 들어오면 다시 그려요. 숫자를 적는 중이거나 창이 열려 있으면 끝날 때까지 기다려요
 const lvTyping = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && e.closest('.folder')); };
-let lvT = 0;
-function lvDraw() { clearTimeout(lvT); if (!lvShown()) return; if (LV.st === 'ok' && LV.used && (LV.busy || lvTyping() || brd.isOpen())) { lvT = setTimeout(lvDraw, 500); return; } if (LV.st !== 'ok' || LV.used !== LV.raw) render(); }
+let lvT = 0, lvPress = false;
+// 버튼을 누르고 있는 사이에 화면을 다시 그리면 그 누름이 사라져요. 손을 뗄 때까지 기다려요
+document.addEventListener('pointerdown', () => { lvPress = true; }, true);
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => setTimeout(() => { lvPress = false; }), true);
+addEventListener('blur', () => { lvPress = false; });
+function lvDraw() { clearTimeout(lvT); if (!lvShown()) return; if (LV.st === 'ok' && LV.used && (LV.busy || lvPress || lvTyping() || brd.isOpen())) { lvT = setTimeout(lvDraw, lvPress ? 80 : 500); return; } if (LV.st !== 'ok' || LV.used !== LV.raw) render(); }
 // 반 이름이 같은 반이 둘이면 선생님 이름을 붙여요
 const lvCls = c => (!c ? '' : D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name);
 function lvFill() {
@@ -2308,13 +2318,14 @@ function lvSave() {
   if (!C.ops.length) return;
   LV.snap = snap(b); brd.index(); LV.busy = (LV.busy || 0) + 1;
   const seq = LV.seq, run = async () => {
-    let bad = '';
-    await store.old.writeAll(C.ops).catch(e => { bad = e.message; });
+    let bad = ''; await store.old.writeAll(C.ops).catch(e => { bad = e.message; });
     if (seq !== LV.seq) return;
     if (!bad) for (const [uid, src, ids] of C.links) { const s = D.students.find(x => x.id === uid), l = (s && s.links) || {}; if (!s || ids.every(id => (l[src] || []).includes(id))) continue;
       const links = { ...l, [src]: [...new Set([...(l[src] || []), ...ids])] }; try { await store.update('students', uid, { links }); s.links = links; } catch (e) { console.error(e); } }
-    // 방금 저장한 것이 돌아올 때까지 잠깐 기다렸다가 새로 받은 기록으로 맞춰요
-    setTimeout(() => { if (seq !== LV.seq) return; LV.busy--; if (bad) { LV.used = null; toast(`저장하지 못했어요. ${bad}. 저장된 내용으로 되돌렸어요`); } lvDraw(); }, bad ? 0 : 400);
+    // 방금 저장한 것이 받아 온 기록에 들어올 때까지 기다렸다가 맞춰요. 먼저 그리면 방금 누른 결석이나 기록이 잠깐 풀려 보여요
+    const t0 = Date.now(), settle = () => { if (seq !== LV.seq) return; if (!bad && LV.raw && !store.old.landed(LV.raw)) { if (Date.now() - t0 < 5000) return setTimeout(settle, 150); store.old.forget(); }
+      LV.busy--; if (bad) { LV.used = null; toast(`저장하지 못했어요. ${bad}. 저장된 내용으로 되돌렸어요`); } lvDraw(); };
+    setTimeout(settle, bad ? 0 : 200);
   };
   LV.chain = (LV.chain || Promise.resolve()).then(run);
 }
@@ -2437,12 +2448,48 @@ function peopleClasses() {
     const n = D.students.filter(s => s.classId === c.id).length, sets = D.sets.filter(s => (s.classIds || []).includes(c.id)).length;
     if (edit === c.id) return classEditRow(c);
     return `<tr><th scope="row"><b class="sname">${esc(c.name)}</b></th><td data-l="선생님">${esc(c.teacher || '') || '<span class="mut">-</span>'}</td><td data-l="요일">${daysOf(c).length ? daysLabel(daysOf(c)) : '<span class="mut">정하지 않음</span>'}</td>
-      <td data-l="등원">${esc(c.time || '') || '<span class="mut">-</span>'}</td><td data-l="학생">${n}명</td><td data-l="Words 세트">${sets}개</td><td class="r pe"><button class="b" data-a="c-edit" data-id="${c.id}">수정</button></td></tr>`;
+      <td data-l="등원">${esc(c.time || '') || '<span class="mut">-</span>'}</td><td data-l="학생">${n}명</td><td data-l="Words 세트">${sets}개</td><td class="r pe"><div class="cbt"><button class="b" data-a="c-in" data-id="${c.id}" aria-expanded="${edit === 'in:' + c.id}" aria-label="${esc(c.name)}에 학생 넣기">학생 넣기</button><button class="b" data-a="c-edit" data-id="${c.id}" aria-label="${esc(c.name)} 수정">수정</button></div></td></tr>${edit === 'in:' + c.id ? classInRow(c) : ''}`;
   };
   return `<div class="tbar"><span class="push"></span>${newBtn('c-edit', 'data-id="new"', edit === 'new', '반 만들기')}</div>
-  <div class="tscroll"><table class="t fit mng"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">Words 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
+  <div class="tscroll"><table class="t fit mng"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:12%">선생님</th><th scope="col" style="width:21%">요일</th><th scope="col" style="width:10%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">Words 세트</th><th scope="col"><span class="sr">학생 넣기, 수정</span></th></tr></thead>
   <tbody>${D.classes.map(row).join('')}${edit === 'new' ? classEditRow(null) : ''}</tbody></table></div>
   ${!D.classes.length && edit !== 'new' ? '<div class="empty">아직 반이 없어요. 반 만들기를 눌러 주세요.</div>' : ''}`;
+}
+/* 학생 여러 명을 한 번에 반에 넣기. S.pIn = {id: 반, sel: 고른 학생(지금 반 학생은 처음부터 골라져 있음), q: 이름 찾기, none: 반 없는 학생만}
+   고를 때는 다시 그리지 않고 숫자만 바꿔요 */
+const inList = c => D.students.filter(s => s.classId === c.id || gradeNow(s) !== '졸업').sort((a, b) => gradeAt(a) - gradeAt(b) || a.name.localeCompare(b.name, 'ko'));
+const inShow = (s, c) => (!S.pIn.none || !clsOf(s.classId) || s.classId === c.id) && s.name.replace(/\s/g, '').includes(S.pIn.q.replace(/\s/g, ''));
+function inDiff(c) { const L = inList(c), on = s => S.pIn.sel.includes(s.id); return { add: L.filter(s => on(s) && s.classId !== c.id), out: L.filter(s => !on(s) && s.classId === c.id) }; }
+function inNote(c) {
+  const { add, out } = inDiff(c), mv = add.filter(s => clsOf(s.classId)).length;
+  return [add.length ? `새로 넣는 학생 ${add.length}명${mv ? ` (다른 반에서 옮겨 오는 학생 ${mv}명)` : ''}` : '', out.length ? `반에서 빼는 학생 ${out.length}명` : ''].filter(Boolean).join(', ') || '넣을 학생을 눌러 고르세요. 학년을 누르면 그 학년을 모두 골라요.';
+}
+function classInRow(c) {
+  const L = inList(c), gs = [...new Set(L.map(s => gradeNow(s) || ''))];
+  return `<tr class="sel"><td colspan="7"><section class="cin" aria-label="${esc(c.name)}에 학생 넣기">
+    <div class="tbar"><input class="i pfil" id="c-in-q" type="search" placeholder="이름 찾기" aria-label="학생 이름 찾기" autocomplete="off" value="${esc(S.pIn.q)}"><label class="cin-none"><input type="checkbox" data-ch="c-in-none" ${S.pIn.none ? 'checked' : ''}>반 없는 학생만</label></div>
+    ${gs.map(g => { const G = L.filter(s => (gradeNow(s) || '') === g); return `<div class="cin-g" ${G.some(s => inShow(s, c)) ? '' : 'hidden'}><button class="b" data-a="c-in-all" data-v="${esc(g)}" title="보이는 학생을 모두 고르거나 풀어요">${esc(g) || '학년 없음'}</button><div class="cin-l">${G.map(s => { const o = s.classId !== c.id && clsOf(s.classId); return `<label class="cin-s" data-in="${s.id}" ${inShow(s, c) ? '' : 'hidden'}><input type="checkbox" data-ch="c-in" data-id="${s.id}" ${S.pIn.sel.includes(s.id) ? 'checked' : ''}><span>${esc(s.name)}</span>${o ? `<small>${esc(o.name)}</small>` : ''}</label>`; }).join('')}</div></div>`; }).join('')}
+    <div class="empty" id="c-in-0" ${L.some(s => inShow(s, c)) ? 'hidden' : ''}>찾는 학생이 없어요.</div>
+    <div class="cin-f"><span class="sm" id="c-in-n" role="status">${inNote(c)}</span><button class="b" data-a="c-cancel">취소</button><button class="b k" data-a="c-in-save">저장</button></div>
+  </section></td></tr>`;
+}
+function inFilter() {
+  const c = clsOf(S.pIn.id), box = $app().querySelector('.cin'); if (!c || !box) return;
+  box.querySelectorAll('[data-in]').forEach(l => { const s = D.students.find(x => x.id === l.dataset.in); l.hidden = !(s && inShow(s, c)); l.querySelector('input').checked = S.pIn.sel.includes(l.dataset.in); });
+  box.querySelectorAll('.cin-g').forEach(g => { g.hidden = !g.querySelector('[data-in]:not([hidden])'); });
+  document.getElementById('c-in-0').hidden = !!box.querySelector('.cin-g:not([hidden])'); document.getElementById('c-in-n').textContent = inNote(c);
+}
+async function classInSave() {
+  const c = clsOf(S.pIn.id); if (!c) return;
+  const { add, out } = inDiff(c); if (!add.length && !out.length) { S.pCls = null; return render(); }
+  await guarded(async () => {
+    const jobs = [...add.map(s => [s, c.id]), ...out.map(s => [s, ''])];
+    const done = await Promise.allSettled(jobs.map(async ([s, id]) => { await store.update('students', s.id, { classId: id }); s.classId = id; }));
+    const bad = jobs.filter((_, i) => done[i].status === 'rejected').map(([s]) => s.name);
+    if (bad.length) toast(`${bad.join(', ')} 학생은 저장하지 못했어요. 저장을 다시 눌러 주세요`);
+    else { S.pCls = null; toast(`${c.name} 반을 저장했어요 (학생 ${D.students.filter(s => s.classId === c.id).length}명)`); }
+    render();
+  });
 }
 function classEditRow(c) {
   const ds = daysOf(c);
@@ -2510,6 +2557,10 @@ async function mateAction(a, ds) {
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
       await guarded(async () => { await store.deleteStudent(s.id); if (D.pins && D.pins[s.id]) { await store.keepPin(s.id, '').catch(() => {}); delete D.pins[s.id]; } await lvGone(s.links); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
     case 'c-edit': S.pCls = S.pCls === ds.id ? null : ds.id; render(); return true;
+    case 'c-in': { const k = 'in:' + ds.id, open = S.pCls !== k; S.pCls = open ? k : null; if (open) S.pIn = { id: ds.id, sel: D.students.filter(s => s.classId === ds.id).map(s => s.id), q: '', none: false }; render(); return true; }
+    case 'c-in-all': { const c = clsOf(S.pIn.id), ids = inList(c).filter(s => (gradeNow(s) || '') === ds.v && inShow(s, c)).map(s => s.id), all = ids.every(i => S.pIn.sel.includes(i));
+      S.pIn.sel = all ? S.pIn.sel.filter(i => !ids.includes(i)) : [...new Set([...S.pIn.sel, ...ids])]; inFilter(); return true; }
+    case 'c-in-save': await classInSave(); return true;
     case 'c-cancel': if (S.pCls === 'new') delete newDraft['class-save']; S.pCls = null; render(); return true;
     case 'c-del': { const c = D.classes.find(x => x.id === ds.id); if (!c) return true;
       if (D.students.some(s => s.classId === c.id)) { toast('반에 있는 학생을 먼저 다른 반으로 옮겨 주세요'); return true; }
@@ -2747,6 +2798,8 @@ function keepText(form) {
 }
 
 async function onChange(name, el) {
+  if (name === 'c-in') { const id = el.dataset.id; S.pIn.sel = el.checked ? [...S.pIn.sel, id] : S.pIn.sel.filter(x => x !== id); return inFilter(); }
+  if (name === 'c-in-none') { S.pIn.none = el.checked; return inFilter(); }
   if (name === 'p-cls') { S.pcls = el.value; return pFilter(); }
   if (name.startsWith('bd-')) return brd.change(name, el, render);
   if (name === 'wr-stu') { wrState().stu[el.dataset.id] = el.checked; return render(); }
@@ -2817,12 +2870,26 @@ async function onChange(name, el) {
 }
 
 /* ───────── 시작 ───────── */
+let absAt = -1e4;
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el || !$app().contains(el) || el.disabled) return;
   e.preventDefault();
+  if (el.dataset.a === 'bd-absl') { if (e.timeStamp - absAt < 350) return; absAt = e.timeStamp; } // 빠르게 두 번 눌러서 결석이 바로 풀리지 않게
   act(el.dataset.a, el.dataset);
 });
+// Test·Mbest의 추가·수정·기록 창: Enter를 누르면 바로 저장해요(Haley). 버튼과 고르기 칸은 스페이스로 눌러요.
+// 펼친 목록에서 고르는 중이거나 취소·삭제 같은 버튼에 있을 때는 그 일을 그대로 해요
+addEventListener('keydown', e => {
+  const el = e.target, box = $app().querySelector('.dlg'); if (e.key !== 'Enter' || !box || !box.contains(el) || !el.matches('input,select,[aria-pressed],.dlg')) return;
+  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-save"]:not([data-v])'); };
+  if (!find()) return; const typing = el.tagName === 'INPUT' && el.type !== 'date';
+  if (document.querySelector('.dpop') || document.querySelector(typing ? '.npop .at' : '.npop')) return;
+  e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
+  const go = () => { const b = find(); if (!b) return; const ks = ['a', 'k', 'b', 'id', 'v'].filter(k => el.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join(''); el.blur(); b.click();
+    const n = $app().querySelector('.dlg'); if (n) { const f = (ks && n.querySelector(ks)) || n; f.focus({ preventScroll: true }); } }; // 저장이 안 되면 적던 칸으로 돌아와요
+  e.isComposing || e.keyCode === 229 ? setTimeout(go, 60) : go(); // 한글은 글자가 확정된 뒤에
+}, true);
 // 데모의 기록 창과 일정 추가 창: Esc로 닫고, Tab은 창 안에서만 돌아요
 document.addEventListener('keydown', e => {
   const box = $app().querySelector('.dlg'); if (!box) return;
@@ -2848,6 +2915,7 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-ch
 document.addEventListener('change', noteDraft);
 document.addEventListener('input', e => {
   noteDraft(e);
+  if (e.target.id === 'c-in-q') { S.pIn.q = e.target.value; inFilter(); }
   if (e.target.id === 'p-q') { S.pq = e.target.value; pFilter(); }
   if (e.target.id === 'words-text') {
     drawPreview(e.target.value);
@@ -2972,7 +3040,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230080346'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102509'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2980,7 +3048,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230080346').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102509').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
