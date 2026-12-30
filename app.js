@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230052950';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230052950';
-import { readOld, planImport } from './roster.js?v=20261230052950';
-import { toBoard, snap, changes } from './records.js?v=20261230052950';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230053051';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230053051';
+import { readOld, planImport } from './roster.js?v=20261230053051';
+import { toBoard, snap, changes } from './records.js?v=20261230053051';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -726,11 +726,11 @@ function quizView() {
       return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="quiz-set" data-id="${x.id}" ${on ? 'checked' : ''}>${esc(x.title)}</label>`; }).join('')}</div>
     ${pages > 1 ? `<div class="pager" role="navigation" aria-label="세트 페이지">${Array.from({ length: pages }, (_, i) => `<button class="chip sq ${i === page ? 'on' : ''}" data-a="quiz-page" data-v="${i}" aria-current="${i === page ? 'page' : 'false'}">${i + 1}</button>`).join('')}</div>` : ''}
   </section>
-  ${sen ? '' : `<section class="box settings" aria-label="시험 설정">
-    <div class="lb">문제 방향</div>
-    <div class="segs"><button class="seg ${o.dir === 'en' ? 'on' : ''}" data-a="opt-dir" data-v="en">단어 → 뜻</button><button class="seg ${o.dir === 'ko' ? 'on' : ''}" data-a="opt-dir" data-v="ko">뜻 → 단어</button></div>
-  </section>`}
-  <div class="two">
+  <div class="two qz3 ${sen ? '' : 'd3'}">
+    ${sen ? '' : `<section class="box"><h2>문제 방향</h2>
+      <div class="field-label">테스트·시험지 모두</div>
+      <div class="qdir">${[['en', '단어 → 뜻'], ['ko', '뜻 → 단어']].map(([v, l]) => chip('opt-dir', v, l, o.dir === v)).join('')}</div>
+    </section>`}
     <section class="box"><h2>테스트</h2>
       <div class="ddrow">${pickRow(sen, true, quizSets().reduce((a, x) => a + x.words.length, 0))}</div>
       <button class="primary" data-a="study" data-v="test" data-mix="1" style="margin-top:auto">테스트 시작</button>
@@ -2962,7 +2962,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230052950'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230053051'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2970,7 +2970,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230052950').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230053051').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

@@ -898,3 +898,6 @@ x-s{display:inline-block;max-width:100%;text-decoration:inherit;text-indent:0}
 @media (hover:hover){input:is([list],[data-list]).i{padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231a1a1a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1.5 1.5 4.5 4.5 4.5-4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}input[list]::-webkit-calendar-picker-indicator{display:none!important}}
 /* 만든 시험지: 칸마다 옅은 세로선 (시험 목록과 같게) */
 @media (min-width:761px){.mdp :is(th,td)+:is(th,td){border-left:1px solid #dcdcd6}.mdp td{text-align:center}}
+/* 시험 내기: 문제 방향·테스트·종이 시험지를 가로 한 줄에 (Haley) */
+.qz3>.box>h2{font-size:18px}.qdir{display:grid;gap:12px}.qdir .chip.sq{height:38px;min-height:38px;padding:0 6px}
+@media (min-width:761px){.qz3{display:grid;grid-template-columns:1fr 1fr;gap:22px}.qz3.d3{grid-template-columns:170px minmax(0,1fr) minmax(0,1fr)}.qz3 :is(.primary,.outline){height:38px;min-height:38px;padding:0 6px;font-size:14px;white-space:nowrap}}
