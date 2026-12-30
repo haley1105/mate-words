@@ -703,7 +703,7 @@ function bkTake(k, id) { const w = wBooks().find(x => x.id === id), blank = bkNe
   if (w) { k.name = w.name; k.kinds = [w.kind]; if (blank) Object.assign(k, { titles: w.titles, n: 1, total: '' }); } else if (blank && k.titles) Object.assign(k, { titles: undefined, n: 1, total: '' }); }
 function preview(k) {
   const step = Math.max(1, +k.step || 1), over = +k.over || 0, titles = bkTitles(k), total = +k.total || (titles ? titles.length : 0), q = { ...bkP(k), label: '' }, out = []; let a = +k.n || 1;
-  if (over >= step) return '다시 볼 양은 한 번에 볼 양보다 적어야 해요.';
+  if (over >= step) return '겹칠 유닛 수는 시험 유닛 수보다 적어야 해요.';
   for (; out.length < 3 && (!total || a <= total); a += step - over) { const z = total ? Math.min(a + step - 1, total) : a + step - 1; const c = wCount(q, [a, z]); out.push(fmtU(q, [a, z]) + (c ? ` (${c}개)` : '')); if (total && z >= total) break; }
   return `시험 순서: ${out.join(', ')}${total && a + step - 1 >= total ? '' : ' …'}`;
 }
@@ -717,7 +717,7 @@ function bookDialog() {
   const form = `
     <div class="w bk2">${inp('name', '교재 이름', 'placeholder="예: 능률 VOCA 중등 기본"')}<label>Words에서 고르기<select class="i" data-ch="bd-bk" data-k="wb" ${WB.length ? '' : 'disabled'}><option value="">${WB.length ? '직접 적기' : 'Words에 책이 없어요'}</option>${WB.map(b => `<option value="${b.id}" ${b.id === on ? 'selected' : ''}>${esc(b.name)} (${KIND[b.kind]})</option>`).join('')}</select></label><label class="lapf">회독<select class="i" data-ch="bd-bk" data-k="lap">${Array.from({ length: Math.max(5, (k.lap0 || 1) + 1, +k.lap) }, (_, q) => `<option value="${q + 1}" ${+k.lap === q + 1 ? 'selected' : ''}>${q + 1}회독</option>`).join('')}</select></label></div>
     <div class="w bk3">${chips('kinds', '시험 종류', ['word', 'sentence', 'book'].map(v => pick('kinds', v, k.kinds[0] === v, KIND[v])).join(''))}${chips('days', '시험 요일', [0, 1, 2, 3, 4].map(q => pick('days', q, k.days.includes(q), DOW[q + 1])).join(''))}${inp('from', '시작 날짜', 'type="date"')}</div>
-    ${only ? '<p class="w mut">교재는 시험 날에 어디까지 했는지 쪽수를 적어요.</p>' : `<div class="w bk6 ${titles ? 'un' : ''}">${titles ? sel('n', k.edit ? '다음 시험' : '첫 시험', +k.n) + sel('total', '마지막 시험', +k.total || titles.length) : inp('label', '단위', 'placeholder="UNIT"') + inp('n', k.edit ? '다음 번호' : '시작 번호', '', true) + inp('total', '마지막 번호', 'placeholder="없음"', true)}${inp('step', '한 번에 볼 양', '', true)}${inp('over', '다시 볼 양', '', true)}${ln ? '<label>전체 개수<input class="i" disabled placeholder="자동" title="Words 유닛의 단어 수로 저절로 정해져요"></label>' : inp('count', '전체 개수', '', true)}</div>
+    ${only ? '<p class="w mut">교재는 시험 날에 어디까지 했는지 쪽수를 적어요.</p>' : `<div class="w bk6 ${titles ? 'un' : ''}">${titles ? sel('n', k.edit ? '다음 시험' : '첫 시험', +k.n) + sel('total', '마지막 시험', +k.total || titles.length) : inp('label', '단위', 'placeholder="UNIT"') + inp('n', k.edit ? '다음 번호' : '시작 번호', '', true) + inp('total', '마지막 번호', 'placeholder="없음"', true)}${inp('step', '시험 유닛 수', '', true)}${inp('over', '겹칠 유닛 수', '', true)}${ln ? '<label>전체 개수<input class="i" disabled placeholder="자동" title="Words 유닛의 단어 수로 저절로 정해져요"></label>' : inp('count', '전체 개수', '', true)}</div>
     <div class="w pvr"><p class="pv" role="status">${esc(preview(k))}</p>${P ? '' : '<span class="mut sm">요일을 안 고르면 오는 날마다 봐요.</span>'}</div>`}
     ${P ? '' : whoPick(k.who)}`;
   const cancel = '<button class="b" data-a="bd-close">취소</button>';
@@ -758,7 +758,7 @@ function saveBook() {
   if (!name) return '교재 이름을 적어 주세요';
   if (!k.kinds.length) return '시험 종류를 골라 주세요';
   if (total && total < n) return '마지막 번호가 시작 번호보다 작아요';
-  if (over >= step) return '다시 볼 양은 한 번에 볼 양보다 적어야 해요';
+  if (over >= step) return '겹칠 유닛 수는 시험 유닛 수보다 적어야 해요';
   if (!k.who.length) return '학생을 골라 주세요';
   if (ed && !k.days.length) return '시험 요일을 골라 주세요';
   const base = { book: name, label: k.label.trim(), total, step, adv: step - over, count: +k.count || '', titles, wb: bkP(k).wb }, days = [...k.days].sort(), from = k.from || NOW;
