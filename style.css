@@ -241,8 +241,6 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 #print-root{display:none}
 @media print{body{background:#fff}#app,#toast,#modal{display:none!important}#print-root{display:block!important}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.pick2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px;align-items:start}.pick2>div+div{border-left:1px solid #E6E6E2;padding-left:20px}
-@container (max-width:520px){.pick2{grid-template-columns:1fr}.pick2>div+div{border-left:0;padding-left:0}}
 .menu-wrap{position:relative;display:inline-flex}
 .menu-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:20;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column;min-width:130px}
 .menu-pop button{background:none;border:0;text-align:left;padding:9px 12px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;color:#222}
@@ -548,8 +546,8 @@ body:has(.m-card){background:var(--sel)}
 /* 첫 탭의 왼쪽 곡선이 제목 띠의 둥근 모서리와 겹치지 않게 띄워요 */
 .tabs{padding-inline:28px}
 /* Test 기록: 반 표 아래에 고른 학생의 기록 */
-.sturec{margin-top:22px;padding:8px 18px 14px;border:1px solid var(--line2);border-radius:12px}.sturec h2{margin:0;font-size:16px;font-weight:600}.sturec h2 .sm{margin-left:6px;font-weight:400}.sturec .stat{margin:10px 0}.sturec .stat dd{font-weight:600}.sturec .rt b.num{font-weight:600}
-@media (max-width:760px){.sturec{padding-inline:12px}}
+.dlg.resdlg{width:min(900px,calc(100vw - 24px))}.resdlg .dhead{position:sticky;top:0;z-index:2}.resdlg .dhead .b{min-height:34px;height:34px;padding:0 12px;font-size:14px}.sturec{padding:8px 26px 22px}.sturec .stat{margin:10px 0}.sturec .stat dd{font-weight:600}.sturec .rt b.num{font-weight:600}
+@media (max-width:760px){.sturec{padding-inline:14px}}
 /* Words 시험 결과: 학생마다 진도·점수·틀린 단어 */
 .resbar{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
 .rest .pg,.sturec .rescols .pg{min-height:30px;padding:0 10px;font-size:14px}.rest .stack,.rescols .stack{gap:4px}.rest .wrw{min-height:28px;padding:2px 8px;cursor:default}.sturec .wrw{cursor:default}.rest .wrw:hover,.sturec .wrw:hover{border-color:transparent}
@@ -670,7 +668,7 @@ body:has(.m-card){background:var(--sel)}
 .ltest{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:74px;min-height:30px;padding:0 9px;border-radius:8px;background:#e2f1d8;color:#1a1a1a}.ltest{font-weight:600}
 /* 학생별 표: 막대·점수·틀린 단어의 첫 줄을 같은 높이(30px)로 나란히 */
 .rstu .wrw{min-height:30px;align-items:center;box-sizing:border-box}.lt>div{display:flex;align-items:center;gap:8px;min-height:30px;min-width:0}.lt>div+div{margin-top:4px}
-@media (min-width:761px){.rstu tbody :is(th,td){vertical-align:top}.rstu .nmb[aria-pressed]{min-height:30px!important}}
+@media (min-width:761px){.rstu tbody :is(th,td){vertical-align:top}.rstu .nmb{min-height:30px!important}}
 .lt>div{align-items:flex-start}.lt .ltest{flex:none}.lt .sm{padding-top:4px;min-width:0}.rstu .wrws{min-height:30px}.rstu thead th:first-child{text-indent:10px}
 /* Mbest 진도: 빈 칸은 올려놓으면 + */
 .adde button{display:block;width:100%;min-height:42px;border:1px dashed transparent;border-radius:8px;background:none;color:transparent;font-size:16px;cursor:pointer}.adde button:is(:hover,:focus-visible){border-color:var(--line2);color:var(--sub)}
