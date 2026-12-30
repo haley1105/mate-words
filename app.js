@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230120345';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230120345';
-import { toBoard, snap, changes } from './records.js?v=20261230120345';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230120701';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230120701';
+import { toBoard, snap, changes } from './records.js?v=20261230120701';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -667,7 +667,7 @@ function setAssignDialog() {
   <div class="dhead"><h2 id="sa-t">반에 배정</h2></div>
   <form data-form="sa-save" class="dbody hform gvf">${!D.classes.length ? '<p class="w">관리에서 반을 먼저 만들어 주세요.</p>' : `
     <div class="w"><div class="fl">반</div><div class="optset" role="group" aria-label="반">${D.classes.map(c => `<button type="button" class="pickb" data-a="sa-cls" data-id="${c.id}">${esc(c.name)} <small class="sacnt"></small></button>`).join('')}</div></div>
-    <div class="w"><div class="fl">누구에게</div><div class="sawho">${D.classes.map(c => `<div class="optset" role="group" aria-label="${esc(c.name)} 누구에게" data-cls="${c.id}"><button type="button" class="pickb" data-a="sa-stu" data-id="">반 전체</button>${saStus(c.id).map(s => `<button type="button" class="pickb" data-a="sa-stu" data-id="${s.id}">${esc(s.name)} <small class="sacnt"></small></button>`).join('')}</div>`).join('')}</div></div>
+    <div class="w"><div class="fl">학생</div><div class="sawho">${D.classes.map(c => `<div class="optset" role="group" aria-label="${esc(c.name)} 학생" data-cls="${c.id}"><button type="button" class="pickb" data-a="sa-stu" data-id="">반 전체</button>${saStus(c.id).map(s => `<button type="button" class="pickb" data-a="sa-stu" data-id="${s.id}">${esc(s.name)} <small class="sacnt"></small></button>`).join('')}</div>`).join('')}</div></div>
     <div class="w"><label class="fl" for="sa-book">교재</label><div class="sabk"><select class="i" id="sa-book" data-ch="sa-book">${D.cats.flatMap(c => booksOfCat(c.id).filter(b => setsOfBook(b.id).length).map(b => `<option value="${b.id}" ${b.id === v.book ? 'selected' : ''}>${esc(c.name)} ${esc(bkFull(b))}</option>`)).join('')}</select>
       ${saKinds(v.book).map(([, n], i) => `<button type="button" class="pickb" data-a="sa-all" data-v="${i}">${n} <small class="sacnt"></small></button>`).join('')}</div></div>`}
     <div class="pf-btns w"><button class="b" type="button" data-a="sa-close">취소</button>${D.classes.length ? '<button class="b k" type="submit">저장</button>' : ''}</div></form></div>`;
@@ -3144,7 +3144,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230120345'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230120701'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3152,7 +3152,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230120345').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230120701').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

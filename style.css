@@ -955,5 +955,5 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .tools3 .switch{min-height:30px}.tools3 .switch em{display:none}
 /* 공부 설정의 구간: 윗줄에서 몇 구간으로 나눌지, 아랫줄에서 그중 하나. 전체여도 아랫줄 높이는 그대로라 화면이 움직이지 않아요 */
 .sg4 .rgs{display:grid;gap:6px;min-width:0}.sg4 .rg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:center;min-height:46px}.sg4 .rg .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:0 1px;line-height:1.2;white-space:nowrap}.rg .chip b{font-weight:inherit}.rg .chip span{font-size:12.5px;color:var(--sub)}.rg .chip.on span{color:inherit}
-/* 배정할 학생 고르기: 모든 반의 학생을 같은 자리에 겹쳐 두고 고른 반만 보여서, 반을 바꿔도 아래가 움직이지 않아요 */
-.sawho{display:grid}.sawho>.optset{grid-area:1/1;align-content:start}.sawho>.no{visibility:hidden}
+/* 배정할 학생: 고른 반 학생만 보여 주고, 많으면 이 칸만 길어져요. 고르는 버튼은 여백을 줄여요 (Haley) */
+.sawho>.no{display:none}.dlg.sadlg .optset{gap:4px}.dlg.sadlg .pickb{min-height:30px;height:30px;padding:0 8px;font-size:14px}.dlg.sadlg .sabk .pickb{min-height:36px;height:36px;padding:0 10px}

@@ -1,7 +1,7 @@
 // 예전 진도표(TEST·MBEST)에 저장된 기록을 새 화면(demo.js의 board)이 쓰는 모양으로 바꾸는 계산만 모아 둔 파일이에요.
 // toBoard: 저장된 모양 → 화면 모양. snap·changes: 화면에서 바뀐 것만 찾아 저장된 모양으로 되돌려요.
 // 저장하는 자리는 예전 진도표와 같아서 지금까지의 기록이 그대로 이어져요. 모르는 값은 지우지 않고 남겨 둬요.
-import { readOld } from './roster.js?v=20261230120345';
+import { readOld } from './roster.js?v=20261230120701';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const norm = v => String(v ?? '').trim().replace(/\s+/g, '');
 const vals = o => (Array.isArray(o) ? o : Object.values(o || {}));
