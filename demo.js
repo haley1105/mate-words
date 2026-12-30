@@ -586,7 +586,7 @@ function mProg(tabs) {
   const body = own.length ? `<div class="tscroll"><table class="t fit dts mwk"><thead><tr><th scope="col" style="width:11%">학생</th>${days.map(q => `<th scope="col" style="width:17.8%">${pd(q).getDate()}일 (${DOW[dow(q) + 1]})${q === NOW ? ' <b class="now">오늘</b>' : ''}${offName(q, 'm') ? `<div class="sm badt">${esc(offName(q, 'm'))}</div>` : ''}</th>`).join('')}</tr></thead><tbody>
       ${own.map(([s, i]) => rows(s, i)).join('')}</tbody></table></div>` : '<div class="empty">Mbest를 하는 학생이 없어요.</div>';
   return `<div class="band"><div class="wknav wkn">${go(-7, '이전 주차', CHEV('m15 5-7 7 7 7'))}<h1>${home(name, !wk)}</h1>${go(7, '다음 주차', CHEV('m9 5 7 7-7 7'))}</div>
-      <p role="status">${home(`${dl(pd(days[0]))} ~ ${dl(pd(days[4]))}`, !wk, 1)}${left ? `, 오늘 기록할 진도 <b>${left}개</b>` : ', 오늘 진도를 모두 기록했어요'}</p>${tabs}</div>${EX}
+      <p role="status">${home(`${dl(pd(days[0]))} ~ ${dl(pd(days[4]))}`, !wk, 1)}<span class="bd2">${left ? `오늘 기록할 진도 <b>${left}개</b>` : '오늘 진도를 모두 기록했어요'}</span></p>${tabs}</div>${EX}
     <div class="tbar"><div class="optset" role="group" aria-label="학년">${['', ...G].map(g => `<button class="pickb" data-a="bd-grade" data-v="${g}" aria-pressed="${pick === g}">${g || '전체'}</button>`).join('')}</div></div>${body}`;
 }
 // 2. 과목 설정

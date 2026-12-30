@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102235';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102235';
-import { toBoard, snap, changes } from './records.js?v=20261230102235';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102509';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102509';
+import { toBoard, snap, changes } from './records.js?v=20261230102509';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2448,12 +2448,48 @@ function peopleClasses() {
     const n = D.students.filter(s => s.classId === c.id).length, sets = D.sets.filter(s => (s.classIds || []).includes(c.id)).length;
     if (edit === c.id) return classEditRow(c);
     return `<tr><th scope="row"><b class="sname">${esc(c.name)}</b></th><td data-l="선생님">${esc(c.teacher || '') || '<span class="mut">-</span>'}</td><td data-l="요일">${daysOf(c).length ? daysLabel(daysOf(c)) : '<span class="mut">정하지 않음</span>'}</td>
-      <td data-l="등원">${esc(c.time || '') || '<span class="mut">-</span>'}</td><td data-l="학생">${n}명</td><td data-l="Words 세트">${sets}개</td><td class="r pe"><button class="b" data-a="c-edit" data-id="${c.id}">수정</button></td></tr>`;
+      <td data-l="등원">${esc(c.time || '') || '<span class="mut">-</span>'}</td><td data-l="학생">${n}명</td><td data-l="Words 세트">${sets}개</td><td class="r pe"><div class="cbt"><button class="b" data-a="c-in" data-id="${c.id}" aria-expanded="${edit === 'in:' + c.id}" aria-label="${esc(c.name)}에 학생 넣기">학생 넣기</button><button class="b" data-a="c-edit" data-id="${c.id}" aria-label="${esc(c.name)} 수정">수정</button></div></td></tr>${edit === 'in:' + c.id ? classInRow(c) : ''}`;
   };
   return `<div class="tbar"><span class="push"></span>${newBtn('c-edit', 'data-id="new"', edit === 'new', '반 만들기')}</div>
-  <div class="tscroll"><table class="t fit mng"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col" style="width:24%">요일</th><th scope="col" style="width:11%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">Words 세트</th><th scope="col"><span class="sr">수정</span></th></tr></thead>
+  <div class="tscroll"><table class="t fit mng"><thead><tr><th scope="col" style="width:18%">반</th><th scope="col" style="width:12%">선생님</th><th scope="col" style="width:21%">요일</th><th scope="col" style="width:10%">등원</th><th scope="col" style="width:9%">학생</th><th scope="col" style="width:12%">Words 세트</th><th scope="col"><span class="sr">학생 넣기, 수정</span></th></tr></thead>
   <tbody>${D.classes.map(row).join('')}${edit === 'new' ? classEditRow(null) : ''}</tbody></table></div>
   ${!D.classes.length && edit !== 'new' ? '<div class="empty">아직 반이 없어요. 반 만들기를 눌러 주세요.</div>' : ''}`;
+}
+/* 학생 여러 명을 한 번에 반에 넣기. S.pIn = {id: 반, sel: 고른 학생(지금 반 학생은 처음부터 골라져 있음), q: 이름 찾기, none: 반 없는 학생만}
+   고를 때는 다시 그리지 않고 숫자만 바꿔요 */
+const inList = c => D.students.filter(s => s.classId === c.id || gradeNow(s) !== '졸업').sort((a, b) => gradeAt(a) - gradeAt(b) || a.name.localeCompare(b.name, 'ko'));
+const inShow = (s, c) => (!S.pIn.none || !clsOf(s.classId) || s.classId === c.id) && s.name.replace(/\s/g, '').includes(S.pIn.q.replace(/\s/g, ''));
+function inDiff(c) { const L = inList(c), on = s => S.pIn.sel.includes(s.id); return { add: L.filter(s => on(s) && s.classId !== c.id), out: L.filter(s => !on(s) && s.classId === c.id) }; }
+function inNote(c) {
+  const { add, out } = inDiff(c), mv = add.filter(s => clsOf(s.classId)).length;
+  return [add.length ? `새로 넣는 학생 ${add.length}명${mv ? ` (다른 반에서 옮겨 오는 학생 ${mv}명)` : ''}` : '', out.length ? `반에서 빼는 학생 ${out.length}명` : ''].filter(Boolean).join(', ') || '넣을 학생을 눌러 고르세요. 학년을 누르면 그 학년을 모두 골라요.';
+}
+function classInRow(c) {
+  const L = inList(c), gs = [...new Set(L.map(s => gradeNow(s) || ''))];
+  return `<tr class="sel"><td colspan="7"><section class="cin" aria-label="${esc(c.name)}에 학생 넣기">
+    <div class="tbar"><input class="i pfil" id="c-in-q" type="search" placeholder="이름 찾기" aria-label="학생 이름 찾기" autocomplete="off" value="${esc(S.pIn.q)}"><label class="cin-none"><input type="checkbox" data-ch="c-in-none" ${S.pIn.none ? 'checked' : ''}>반 없는 학생만</label></div>
+    ${gs.map(g => { const G = L.filter(s => (gradeNow(s) || '') === g); return `<div class="cin-g" ${G.some(s => inShow(s, c)) ? '' : 'hidden'}><button class="b" data-a="c-in-all" data-v="${esc(g)}" title="보이는 학생을 모두 고르거나 풀어요">${esc(g) || '학년 없음'}</button><div class="cin-l">${G.map(s => { const o = s.classId !== c.id && clsOf(s.classId); return `<label class="cin-s" data-in="${s.id}" ${inShow(s, c) ? '' : 'hidden'}><input type="checkbox" data-ch="c-in" data-id="${s.id}" ${S.pIn.sel.includes(s.id) ? 'checked' : ''}><span>${esc(s.name)}</span>${o ? `<small>${esc(o.name)}</small>` : ''}</label>`; }).join('')}</div></div>`; }).join('')}
+    <div class="empty" id="c-in-0" ${L.some(s => inShow(s, c)) ? 'hidden' : ''}>찾는 학생이 없어요.</div>
+    <div class="cin-f"><span class="sm" id="c-in-n" role="status">${inNote(c)}</span><button class="b" data-a="c-cancel">취소</button><button class="b k" data-a="c-in-save">저장</button></div>
+  </section></td></tr>`;
+}
+function inFilter() {
+  const c = clsOf(S.pIn.id), box = $app().querySelector('.cin'); if (!c || !box) return;
+  box.querySelectorAll('[data-in]').forEach(l => { const s = D.students.find(x => x.id === l.dataset.in); l.hidden = !(s && inShow(s, c)); l.querySelector('input').checked = S.pIn.sel.includes(l.dataset.in); });
+  box.querySelectorAll('.cin-g').forEach(g => { g.hidden = !g.querySelector('[data-in]:not([hidden])'); });
+  document.getElementById('c-in-0').hidden = !!box.querySelector('.cin-g:not([hidden])'); document.getElementById('c-in-n').textContent = inNote(c);
+}
+async function classInSave() {
+  const c = clsOf(S.pIn.id); if (!c) return;
+  const { add, out } = inDiff(c); if (!add.length && !out.length) { S.pCls = null; return render(); }
+  await guarded(async () => {
+    const jobs = [...add.map(s => [s, c.id]), ...out.map(s => [s, ''])];
+    const done = await Promise.allSettled(jobs.map(async ([s, id]) => { await store.update('students', s.id, { classId: id }); s.classId = id; }));
+    const bad = jobs.filter((_, i) => done[i].status === 'rejected').map(([s]) => s.name);
+    if (bad.length) toast(`${bad.join(', ')} 학생은 저장하지 못했어요. 저장을 다시 눌러 주세요`);
+    else { S.pCls = null; toast(`${c.name} 반을 저장했어요 (학생 ${D.students.filter(s => s.classId === c.id).length}명)`); }
+    render();
+  });
 }
 function classEditRow(c) {
   const ds = daysOf(c);
@@ -2521,6 +2557,10 @@ async function mateAction(a, ds) {
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
       await guarded(async () => { await store.deleteStudent(s.id); if (D.pins && D.pins[s.id]) { await store.keepPin(s.id, '').catch(() => {}); delete D.pins[s.id]; } await lvGone(s.links); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
     case 'c-edit': S.pCls = S.pCls === ds.id ? null : ds.id; render(); return true;
+    case 'c-in': { const k = 'in:' + ds.id, open = S.pCls !== k; S.pCls = open ? k : null; if (open) S.pIn = { id: ds.id, sel: D.students.filter(s => s.classId === ds.id).map(s => s.id), q: '', none: false }; render(); return true; }
+    case 'c-in-all': { const c = clsOf(S.pIn.id), ids = inList(c).filter(s => (gradeNow(s) || '') === ds.v && inShow(s, c)).map(s => s.id), all = ids.every(i => S.pIn.sel.includes(i));
+      S.pIn.sel = all ? S.pIn.sel.filter(i => !ids.includes(i)) : [...new Set([...S.pIn.sel, ...ids])]; inFilter(); return true; }
+    case 'c-in-save': await classInSave(); return true;
     case 'c-cancel': if (S.pCls === 'new') delete newDraft['class-save']; S.pCls = null; render(); return true;
     case 'c-del': { const c = D.classes.find(x => x.id === ds.id); if (!c) return true;
       if (D.students.some(s => s.classId === c.id)) { toast('반에 있는 학생을 먼저 다른 반으로 옮겨 주세요'); return true; }
@@ -2758,6 +2798,8 @@ function keepText(form) {
 }
 
 async function onChange(name, el) {
+  if (name === 'c-in') { const id = el.dataset.id; S.pIn.sel = el.checked ? [...S.pIn.sel, id] : S.pIn.sel.filter(x => x !== id); return inFilter(); }
+  if (name === 'c-in-none') { S.pIn.none = el.checked; return inFilter(); }
   if (name === 'p-cls') { S.pcls = el.value; return pFilter(); }
   if (name.startsWith('bd-')) return brd.change(name, el, render);
   if (name === 'wr-stu') { wrState().stu[el.dataset.id] = el.checked; return render(); }
@@ -2873,6 +2915,7 @@ document.addEventListener('change', e => { const el = e.target.closest('[data-ch
 document.addEventListener('change', noteDraft);
 document.addEventListener('input', e => {
   noteDraft(e);
+  if (e.target.id === 'c-in-q') { S.pIn.q = e.target.value; inFilter(); }
   if (e.target.id === 'p-q') { S.pq = e.target.value; pFilter(); }
   if (e.target.id === 'words-text') {
     drawPreview(e.target.value);
@@ -2997,7 +3040,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102235'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102509'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3005,7 +3048,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102235').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102509').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
