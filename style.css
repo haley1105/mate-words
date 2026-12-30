@@ -341,7 +341,7 @@ table.t{width:100%;border-collapse:collapse}
 .pmain{flex:999 1 560px;min-width:0}
 .pmain table.t{min-width:620px}
 .t tr.sel .rowname{padding:0 6px;margin-left:-6px;border-radius:6px;background:var(--mark);text-decoration:none}
-.pinno{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.05em}.pinno.dim{color:var(--sub);font-weight:400}.linkbtn.pinmk{font:inherit;font-size:14px;font-weight:500;color:inherit;min-height:28px}
+.pinno{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.05em}.pinno.dim{color:var(--sub);font-weight:400}.b.pinmk{min-height:28px;height:28px;padding:0 12px;border:1px solid #bdbdbd;border-radius:7px;font-size:14px;font-weight:500;background:#fff}
 .pform{flex:1 1 360px;box-sizing:border-box;padding:20px 24px;border:1px solid #d5d5ce;border-radius:16px}
 .pform h2{display:inline-block;margin:0 0 14px;padding:0 6px;font-size:24px;border-radius:6px;background:linear-gradient(transparent 52%,var(--mark) 52%)}
 .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
