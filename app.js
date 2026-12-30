@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230052646';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230052646';
-import { readOld, planImport } from './roster.js?v=20261230052646';
-import { toBoard, snap, changes } from './records.js?v=20261230052646';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230052936';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230052936';
+import { readOld, planImport } from './roster.js?v=20261230052936';
+import { toBoard, snap, changes } from './records.js?v=20261230052936';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -764,7 +764,7 @@ function madePapers(sets, sen) {
   const all = quizPapers(), pick = all.filter(t => (S.quiz.pp || []).includes(t.id)), n = pick.length;
   return `<section class="box made"><div class="pphead"><h2>만든 시험지 <span class="help">${all.length}개</span></h2>
     ${all.length ? `<div class="ppbtns"><button class="linkbtn" data-a="pp-all">모두 선택</button><button class="b" data-a="pp-dels" ${n ? '' : 'disabled'}>삭제</button><button class="b" data-a="pp-view" ${n ? '' : 'disabled'}>미리보기</button><button class="b" data-a="pp-print" data-v="a" ${n ? '' : 'disabled'}>답지 인쇄</button><button class="b k" data-a="pp-print" data-v="q" ${n ? '' : 'disabled'}>문제지 인쇄</button></div>` : ''}</div>
-    ${all.length ? `<table class="t fit"><thead><tr><th scope="col">시험지</th><th scope="col" style="width:20%">문항</th><th scope="col" style="width:22%">만든 날</th><th scope="col" style="width:80px"><span class="sr">삭제</span></th></tr></thead><tbody>
+    ${all.length ? `<table class="t fit mdp"><thead><tr><th scope="col">시험지</th><th scope="col" style="width:20%">문항</th><th scope="col" style="width:22%">만든 날</th><th scope="col" style="width:80px"><span class="sr">삭제</span></th></tr></thead><tbody>
     ${all.map(t => `<tr><th scope="row"><div class="ppn"><input type="checkbox" data-ch="pp-pick" data-id="${t.id}" ${pick.includes(t) ? 'checked' : ''} aria-label="${esc(t.title)} 고르기"><button class="g nmb" data-a="pp-open" data-id="${t.id}">${esc(t.title)}</button></div></th>
         <td data-l="문항">${t.count}${sen ? '문장' : '단어'}, ${t.cols}단</td><td data-l="만든 날">${fmtDate(t.createdAt)}</td>
         <td class="r"><button class="b s" data-a="pp-del" data-id="${t.id}" aria-label="${esc(t.title)} 삭제">삭제</button></td></tr>`).join('')}</tbody></table>` : '<div class="help">아직 만든 시험지가 없어요.</div>'}
@@ -2049,9 +2049,9 @@ async function act(a, ds) {
     case 'pp-view': return showPaper(pickedPapers());
     case 'pp-open': return showPaper(openPaper(D.papers.find(t => t.id === ds.id)));
     case 'pp-print': return printPaper(pickedPapers(), ds.v);
-    case 'pp-del': { const t = D.papers.find(x => x.id === ds.id); if (!t || !await sure(`"${t.title}" 시험지를 삭제할까요?`)) return;
+    case 'pp-del': { const t = D.papers.find(x => x.id === ds.id); if (!t || Date.now() - (S.ppAt || 0) < 350) return; S.ppAt = Date.now(); // 묻지 않고 바로 지워요 (Haley). 두 번 눌려도 다음 줄까지 지우지 않아요
       return guarded(async () => { await store.remove('tests', t.id); D.papers = D.papers.filter(x => x.id !== t.id); S.quiz.pp = (S.quiz.pp || []).filter(x => x !== t.id); toast('시험지를 삭제했어요'); render(); }); }
-    case 'pp-dels': { const L = quizPapers().filter(t => (S.quiz.pp || []).includes(t.id)); if (!L.length || !await sure(L.length === 1 ? `"${L[0].title}" 시험지를 삭제할까요?` : `고른 시험지 ${L.length}개를 삭제할까요?`)) return;
+    case 'pp-dels': { const L = quizPapers().filter(t => (S.quiz.pp || []).includes(t.id)); if (!L.length) return;
       return guarded(async () => { try { for (const t of L) { await store.remove('tests', t.id); D.papers = D.papers.filter(x => x.id !== t.id); S.quiz.pp = S.quiz.pp.filter(x => x !== t.id); } toast(`시험지 ${L.length}개를 삭제했어요`); } finally { render(); } }); }
     case 'paper-print': return printPaper();
     case 'paper-download': return downloadPaper();
@@ -2962,7 +2962,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230052646'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230052936'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2970,7 +2970,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230052646').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230052936').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
