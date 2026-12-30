@@ -380,7 +380,7 @@ const numIn = (v, ch, name, i, p) => (isBook(p) ? [['pg', '진도', '진도 쪽�
 // Today: 학생마다 한 줄, Test · Mbest · 숙제(Haley가 고른 보완 시안 1번: 줄 맨 앞에 체크 네모, 끝나면 색 체크). 없으면 칸을 비워요
 const CK = '<span class="bx" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 5 5 9-11"/></svg></span>';
 const tcell = (go, on, abs, book, unit, res, say) => { const t = go ? 'button' : 'div';
-  return `<${t} class="tc" data-s="${abs ? 'abs' : on ? 'on' : ''}" ${go ? `data-a="bd-open" ${go}` : 'role="group"'} aria-label="${say}">${abs ? CK.replace('m5 12.5 5 5 9-11', 'M6.5 6.5l11 11M17.5 6.5l-11 11') : CK}<span class="lf"><b class="num">${unit}</b><span class="nm">${esc(book)}</span></span><span class="rs num">${res}</span></${t}>`; };
+  return `<${t} class="tc" data-s="${abs ? 'abs' : on ? 'on' : ''}" ${go ? `data-a="bd-open" ${go}` : 'role="group"'} aria-label="${say}">${abs ? CK.replace('m5 12.5 5 5 9-11', 'M6.5 6.5l11 11M17.5 6.5l-11 11') : CK}<span class="lf"><b class="num">${unit}</b><span class="nm" title="${esc(book)}">${esc(book)}</span></span><span class="rs num">${res}</span></${t}>`; };
 const me = s => (D.students || []).find(x => (LV ? x.id === s.uid : x.name === s.name));
 const own = s => LV ? s.tch : ((D.students || []).find(x => x.name === s.name) || {}).teacher || '';   // 관리에서 학생에게 따로 적은 선생님
 const tOf = s => own(s) || ((D.classes || []).find(c => c.name === s.cls) || {}).teacher || (CLS.find(c => c[0] === s.cls) || [])[1] || '';

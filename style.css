@@ -955,3 +955,8 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .sg4 .rgs{display:grid;gap:6px;min-width:0}.sg4 .rg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:center;min-height:46px}.sg4 .rg .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:0 1px;line-height:1.2;white-space:nowrap}.rg .chip b{font-weight:inherit}.rg .chip span{font-size:12.5px;color:var(--sub)}.rg .chip.on span{color:inherit}
 /* 배정할 학생: 고른 반 학생만 보여 주고, 많으면 이 칸만 길어져요. 고르는 버튼은 여백을 줄여요 (Haley) */
 .sawho>.no{display:none}.dlg.sadlg .optset{gap:4px}.dlg.sadlg .pickb{min-height:30px;height:30px;padding:0 8px;font-size:14px}.dlg.sadlg .sabk .pickb{min-height:36px;height:36px;padding:0 10px}
+/* Today: 글이 길어도 칸을 넘지 않아요. 자리가 모자라면 책 이름을 …로 줄이고 점수·암기·문제는 늘 다 보여요. 글이 짧을 때는 ::before가 자리를 잡아 줄마다 같은 곳에서 시작해요 (Haley) */
+.tdy :is(.k-test,.k-mbest) .tc{width:100%;min-width:0;max-width:100%;grid-template-columns:20px minmax(0,max-content) auto}
+.tdy :is(.k-test,.k-mbest) .tc::before{content:"";grid-area:1/2;width:calc(var(--lf) + 6px);height:0;visibility:hidden}.tdy :is(.k-test,.k-mbest) .tc>.bx{grid-area:1/1}.tdy :is(.k-test,.k-mbest) .tc>.rs{grid-area:1/3}
+.tdy :is(.k-test,.k-mbest) .lf{grid-area:1/2;min-width:0;overflow:hidden}.tdy :is(.k-test,.k-mbest) .lf .nm{flex:0 1000 auto;min-width:0}.tdy :is(.k-test,.k-mbest) .lf b.num{flex:none;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
+@media (min-width:761px) and (max-width:1200px){.tdy :is(.k-test,.k-mbest) .lf b.num{display:block}}
