@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230034232';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230034232';
-import { readOld, planImport } from './roster.js?v=20261230034232';
+import { createStore, teacherEmail } from './store.js?v=20261230034757';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230034757';
+import { readOld, planImport } from './roster.js?v=20261230034757';
 
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
 const D = { papers: [], cats: [], books: [], sets: [], classes: [], students: [], prog: {}, allProg: [], results: [], tests: [], subs: [], holidays: [] };
@@ -1412,12 +1412,12 @@ function classTestView() {
   <div class="ph" style="margin-top:-12px"><h1>${ct.gv ? '' : esc(clsName(c)) + ' '}시험 내기</h1></div>
   <section class="box ctop">${ct.gv ? `<label>시험 볼 반<select class="select" data-ch="ct-cls">${classOpts(c.id)}</select></label>` : ''}<div class="when">${whenFields()}</div></section>
   <section class="box"><h2 style="margin-bottom:12px">시험 범위</h2>
-    ${cats.length ? `<div class="pick2"><div><div class="field-label" style="margin-bottom:6px">목록</div>
-    <div class="chips">${cats.map(x => `<button class="chip ${cat && cat.id === x.id ? 'on' : ''}" data-a="ct-cat" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div></div>
-    <div><div class="field-label" style="margin-bottom:6px">책</div>${cat ? `<div class="chips">${books.map(x => `<button class="chip sq ${bk && bk.id === x.id ? 'on' : ''}" data-a="ct-book" data-id="${x.id}">${esc(bkName(x))}</button>`).join('')}</div>` : '<div class="help" style="padding-top:8px">← 목록을 먼저 골라 주세요</div>'}</div></div>
+    ${cats.length ? `<div class="ctpick"><label>목록<select class="select" data-ch="ct-cat">${cat ? '' : '<option value="">목록 고르기</option>'}${cats.map(x => `<option value="${x.id}" ${cat && cat.id === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <label>책<select class="select" data-ch="ct-book" ${cat ? '' : 'disabled'}>${bk ? '' : `<option value="">${cat ? '책 고르기' : '목록 먼저 고르기'}</option>`}${books.map(x => `<option value="${x.id}" ${bk && bk.id === x.id ? 'selected' : ''}>${esc(bkName(x))}</option>`).join('')}</select></label>
+      <div class="cteach"><div class="field-label" id="cteach-l">세트를 여러 개 고르면</div><div class="segs" role="group" aria-labelledby="cteach-l"><button class="seg ${ct.each ? '' : 'on'}" data-a="ct-each" data-v="" aria-pressed="${!ct.each}">시험 1개로 합치기</button><button class="seg ${ct.each ? 'on' : ''}" data-a="ct-each" data-v="1" aria-pressed="${!!ct.each}">세트별로 1개씩</button></div></div></div>
     ${bk ? `<div class="ctsets ${hasSen && hasWord ? 'both' : ''}"><div class="row" style="margin:16px 0 8px;justify-content:space-between"><div class="row ctk" style="gap:0"><span class="field-label">세트</span>
         ${hasSen && hasWord ? `<div class="segs compact"><button class="seg ${!sen ? 'on' : ''}" data-a="ct-kind" data-v="word">단어 세트</button><button class="seg ${sen ? 'on' : ''}" data-a="ct-kind" data-v="sentence">문장 세트</button></div>` : ''}</div>
-        <div class="cteach"><div class="segs" role="group" aria-label="시험 만드는 방법"><button class="seg ${ct.each ? '' : 'on'}" data-a="ct-each" data-v="" aria-pressed="${!ct.each}">시험 하나로</button><button class="seg ${ct.each ? 'on' : ''}" data-a="ct-each" data-v="1" aria-pressed="${!!ct.each}">세트마다 따로</button></div><button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button></div></div>
+        <button class="linkbtn" data-a="ct-all" style="font-size:13px">모두 선택</button></div>
       <div class="classgrid">${list.map(x => { const on = ct.sel.includes(x.id);
         return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-ch="ct-set" data-id="${x.id}" ${on ? 'checked' : ''}>${esc(x.title)}</label>`; }).join('')}</div></div>` : ''}
     ${src ? `<div class="help" style="margin-top:12px">${ct.sel.length}세트 · ${src.words.length}${sen ? '문장' : '단어'} 선택됨${each ? ` · 시험 ${ct.sel.length}개로 따로 나가요` : ''}</div>` : ''}` : '<div class="help">이 반에 배정된 세트가 없어요. 결과의 "반 설정"에서 먼저 세트를 배정해 주세요.</div>'}
@@ -1443,6 +1443,11 @@ function classTestView() {
       <button class="small-btn" type="button" data-a="ct-close" style="height:44px">취소</button></div>
     <div class="help">같은 반 학생들은 모두 같은 문제를 풀고, 여러 번 다시 볼 수 있어요.</div>
   </form>`;
+}
+// 책을 고르면 세트 종류까지 맞춰 둬요
+function ctPickBook(id) {
+  S.ct.book = id; const all = setsOfBook(id).filter(x => x.classIds.includes(S.ct.classId));
+      if (!all.some(x => (x.type === 'sentence') === (S.ct.kind === 'sentence'))) { S.ct.kind = S.ct.kind === 'sentence' ? 'word' : 'sentence'; S.ct.sel = []; }
 }
 async function createClassTest(fd) {
   const src = ctSource();
@@ -2019,10 +2024,6 @@ async function act(a, ds) {
     case 'ct-close': S.ct = null; return render();
     case 'ct-target': S.ct.target = ds.v; if (!S.ct.stu) S.ct.stu = []; return render();
     case 'ct-stu-all': S.ct.stu = flipAll(S.ct.stu || [], D.students.filter(st => st.classId === S.ct.classId).map(st => st.id)); return render();
-    case 'ct-cat': S.ct.cat = S.ct.cat === ds.id ? null : ds.id; S.ct.book = null; return render();
-    case 'ct-book': { S.ct.book = ds.id; const all = setsOfBook(ds.id).filter(x => x.classIds.includes(S.ct.classId));
-      if (!all.some(x => (x.type === 'sentence') === (S.ct.kind === 'sentence'))) { S.ct.kind = S.ct.kind === 'sentence' ? 'word' : 'sentence'; S.ct.sel = []; }
-      return render(); }
     case 'ct-kind': if (S.ct.kind !== ds.v) { S.ct.kind = ds.v; S.ct.sel = []; } return render();
     case 'ct-each': S.ct.each = !!ds.v; return render();
     case 'ct-all': S.ct.sel = flipAll(S.ct.sel, setsOfBook(S.ct.book).filter(x => x.classIds.includes(S.ct.classId)).filter(x => (x.type === 'sentence') === (S.ct.kind === 'sentence')).map(x => x.id)); return render();
@@ -2621,6 +2622,11 @@ async function onChange(name, el) {
   if (name === 'gv-when') { whenSet(el, gvS().ed.when); return; }
   if (name === 'gv-cls') { const g = gvS(); g.cls = el.value; g.sel = []; return render(); }
   if (name === 'gv-ecls') { const e = gvS().ed, id = el.dataset.id; e.cls = el.checked ? [...e.cls, id] : e.cls.filter(x => x !== id); e.err = ''; return render(); }
+  if (name === 'ct-cat') { // 책이 하나뿐이면 바로 골라 줘요
+    Object.assign(S.ct, { cat: el.value || null, book: null });
+    const L = el.value ? booksOfCat(el.value).filter(b => setsOfBook(b.id).some(x => x.classIds.includes(S.ct.classId))) : [];
+    if (L.length === 1) ctPickBook(L[0].id); return render(); }
+  if (name === 'ct-book') { if (el.value) ctPickBook(el.value); return render(); }
   if (name === 'ct-cls') { if (S.ct.classId !== el.value) Object.assign(S.ct, { classId: el.value, cat: null, book: null, sel: [], stu: [] }); S.formErr = ''; return render(); }
   if (name === 'quiz-cls') { const cur = quizClasses(), id = el.dataset.id; S.quiz.cls = el.checked ? [...cur, id] : cur.filter(x => x !== id); return render(); }
   if (name === 'gv-title') { gvS().ed.title = el.value; return; } // 다시 그려도 적던 이름이 남게
@@ -2722,7 +2728,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230034232'); await demo.seed(store); }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230034757'); await demo.seed(store); }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;

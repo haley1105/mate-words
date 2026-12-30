@@ -839,7 +839,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 /* 시험 내기의 시험 설정: 맨 위 반·날짜 줄과 같은 폭으로 한 줄 */
 .ctset{display:grid;grid-template-columns:260px 170px 190px;gap:14px;align-items:end}.ctset .field-label{margin-bottom:6px;line-height:20px}.ctset .segs{flex-wrap:nowrap}.ctset .seg{flex:1 1 0;height:38px;padding:0 6px;font-size:14px;text-align:center}.ctset .dd summary{height:38px}
 @media (max-width:760px){.ctset{grid-template-columns:1fr 1fr}.ctset>div:first-child:nth-last-child(3){grid-column:1/-1}}
-.cteach{display:flex;align-items:center;gap:14px}.cteach .segs{flex-wrap:nowrap}.cteach .seg{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
+/* 시험 범위: 목록·책 드롭바와 합치기/나누기를 위아래 줄과 같은 폭으로 한 줄 */
+.ctpick{display:grid;grid-template-columns:260px 170px max-content;gap:14px;align-items:end}.ctpick label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}.ctpick select{width:100%;height:38px;font-size:15px}.ctpick .field-label{margin-bottom:6px;line-height:20px}.cteach .segs{flex-wrap:nowrap}.cteach .seg{height:38px;padding:0 14px;font-size:14px}
+@media (max-width:760px){.ctpick{grid-template-columns:1fr 1fr}.cteach{grid-column:1/-1}.cteach .seg{flex:1 1 0;padding:0 6px}}
 .ctnames ul{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0;padding:0;list-style:none}.ctnames li{padding:7px 12px;border:1px solid var(--line2);border-radius:8px;font-size:14px}.ctnames .help{margin-left:6px;font-weight:400}
 /* 시험 내기의 세트 칸: 폭을 줄이고, "단어 세트" 버튼과 왼쪽을 맞춤 */
 .ctsets .ctk .field-label{width:38px;flex:none}.ctsets .ctk .seg{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
