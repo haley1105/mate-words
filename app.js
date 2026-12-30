@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230094426';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230094426';
-import { toBoard, snap, changes } from './records.js?v=20261230094426';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230095209';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230095209';
+import { toBoard, snap, changes } from './records.js?v=20261230095209';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2291,8 +2291,12 @@ const LV = { st: '', err: '', raw: null, stop: null, key: '' };
 const lvShown = () => isTeacher() && !demo && brd && ['today', 'wtest', 'mbest'].includes(S.tab);
 // 다른 기기에서 적은 것이 들어오면 다시 그려요. 숫자를 적는 중이거나 창이 열려 있으면 끝날 때까지 기다려요
 const lvTyping = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && e.closest('.folder')); };
-let lvT = 0;
-function lvDraw() { clearTimeout(lvT); if (!lvShown()) return; if (LV.st === 'ok' && LV.used && (LV.busy || lvTyping() || brd.isOpen())) { lvT = setTimeout(lvDraw, 500); return; } if (LV.st !== 'ok' || LV.used !== LV.raw) render(); }
+let lvT = 0, lvPress = false;
+// 버튼을 누르고 있는 사이에 화면을 다시 그리면 그 누름이 사라져요. 손을 뗄 때까지 기다려요
+document.addEventListener('pointerdown', () => { lvPress = true; }, true);
+for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => setTimeout(() => { lvPress = false; }), true);
+addEventListener('blur', () => { lvPress = false; });
+function lvDraw() { clearTimeout(lvT); if (!lvShown()) return; if (LV.st === 'ok' && LV.used && (LV.busy || lvPress || lvTyping() || brd.isOpen())) { lvT = setTimeout(lvDraw, lvPress ? 80 : 500); return; } if (LV.st !== 'ok' || LV.used !== LV.raw) render(); }
 // 반 이름이 같은 반이 둘이면 선생님 이름을 붙여요
 const lvCls = c => (!c ? '' : D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name);
 function lvFill() {
@@ -2308,13 +2312,14 @@ function lvSave() {
   if (!C.ops.length) return;
   LV.snap = snap(b); brd.index(); LV.busy = (LV.busy || 0) + 1;
   const seq = LV.seq, run = async () => {
-    let bad = '';
-    await store.old.writeAll(C.ops).catch(e => { bad = e.message; });
+    let bad = ''; await store.old.writeAll(C.ops).catch(e => { bad = e.message; });
     if (seq !== LV.seq) return;
     if (!bad) for (const [uid, src, ids] of C.links) { const s = D.students.find(x => x.id === uid), l = (s && s.links) || {}; if (!s || ids.every(id => (l[src] || []).includes(id))) continue;
       const links = { ...l, [src]: [...new Set([...(l[src] || []), ...ids])] }; try { await store.update('students', uid, { links }); s.links = links; } catch (e) { console.error(e); } }
-    // 방금 저장한 것이 돌아올 때까지 잠깐 기다렸다가 새로 받은 기록으로 맞춰요
-    setTimeout(() => { if (seq !== LV.seq) return; LV.busy--; if (bad) { LV.used = null; toast(`저장하지 못했어요. ${bad}. 저장된 내용으로 되돌렸어요`); } lvDraw(); }, bad ? 0 : 400);
+    // 방금 저장한 것이 받아 온 기록에 들어올 때까지 기다렸다가 맞춰요. 먼저 그리면 방금 누른 결석이나 기록이 잠깐 풀려 보여요
+    const t0 = Date.now(), settle = () => { if (seq !== LV.seq) return; if (!bad && LV.raw && !store.old.landed(LV.raw)) { if (Date.now() - t0 < 5000) return setTimeout(settle, 150); store.old.forget(); }
+      LV.busy--; if (bad) { LV.used = null; toast(`저장하지 못했어요. ${bad}. 저장된 내용으로 되돌렸어요`); } lvDraw(); };
+    setTimeout(settle, bad ? 0 : 200);
   };
   LV.chain = (LV.chain || Promise.resolve()).then(run);
 }
@@ -2817,10 +2822,12 @@ async function onChange(name, el) {
 }
 
 /* ───────── 시작 ───────── */
+let absAt = -1e4;
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el || !$app().contains(el) || el.disabled) return;
   e.preventDefault();
+  if (el.dataset.a === 'bd-absl') { if (e.timeStamp - absAt < 350) return; absAt = e.timeStamp; } // 빠르게 두 번 눌러서 결석이 바로 풀리지 않게
   act(el.dataset.a, el.dataset);
 });
 // 데모의 기록 창과 일정 추가 창: Esc로 닫고, Tab은 창 안에서만 돌아요
@@ -2972,7 +2979,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230094426'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230095209'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2980,7 +2987,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230094426').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230095209').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

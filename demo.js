@@ -684,9 +684,12 @@ function saveDay(tab) { const d = B.d, s = ST[B.at], L = d.date === NOW && !d.on
 // 교재 추가·수정 창. B.bk = 적고 있는 내용 (who: 고른 학생 번호들, edit: 고치는 교재 번호)
 const wBooks = () => D.books.map(b => { const L = D.sets.filter(x => x.bookId === b.id).sort((x, y) => (x.order || 0) - (y.order || 0)), c = D.cats.find(x => x.id === b.categoryId);
   return { id: b.id, name: [c && c.name, b.group, b.name].filter(Boolean).join(' '), titles: L.map(x => x.title), kind: L.length && L.every(x => x.type === 'sentence') ? 'sentence' : 'word' }; }).filter(b => b.titles.length);
-const bkTitles = k => (k.edit ? k.titles : k.mode === 'words' ? (wBooks().find(x => x.id === k.src) || {}).titles : null);
+const bkTitles = k => k.titles || null;
 // 적은 대로 보면 어떤 순서로 나오는지 미리 보여 줘요
-const bkP = k => ({ kind: k.kinds.find(v => v !== 'book') || 'book', book: bkName(k), titles: bkTitles(k), wb: k.wb ?? (!k.edit && k.mode === 'words' ? k.src : undefined) });
+const bkP = k => ({ kind: k.kinds[0], book: bkName(k), titles: bkTitles(k), wb: k.wb }), bkNew = k => !k.edit || !recsOf(k.edit).length;
+// 창에서 Words 책을 골랐을 때: 이름과 종류를 채우고 전체 개수를 이어요. 아직 기록이 없으면 유닛 이름까지 가져와요(기록이 있으면 하던 번호 그대로)
+function bkTake(k, id) { const w = wBooks().find(x => x.id === id), blank = bkNew(k); k.wb = w ? id : '';
+  if (w) { k.name = w.name; k.kinds = [w.kind]; if (blank) Object.assign(k, { titles: w.titles, n: 1, total: '' }); } else if (blank && k.titles) Object.assign(k, { titles: undefined, n: 1, total: '' }); }
 function preview(k) {
   const step = Math.max(1, +k.step || 1), over = +k.over || 0, titles = bkTitles(k), total = +k.total || (titles ? titles.length : 0), q = { ...bkP(k), label: '' }, out = []; let a = +k.n || 1;
   if (over >= step) return '다시 볼 양은 한 번에 볼 양보다 적어야 해요.';
@@ -694,34 +697,29 @@ function preview(k) {
   return `시험 순서: ${out.join(', ')}${total && a + step - 1 >= total ? '' : ' …'}`;
 }
 function bookDialog() {
-  const k = B.bk || newBk([B.ps.i]), W = wBooks(), ed = !!k.edit, words = ed ? !!k.titles : k.mode === 'words', titles = bkTitles(k), only = k.kinds.length === 1 && k.kinds[0] === 'book';
-  const inp = (key, label, more = '', num = false) => `<label>${label}<input class="i" data-ch="bd-bk" data-k="${key}" value="${esc(k[key])}" ${num ? 'inputmode="numeric" maxlength="4"' : 'maxlength="40"'} autocomplete="off" ${more}></label>`;
+  const P = B.ps, k = B.bk || newBk([P.i]), titles = bkTitles(k), only = k.kinds[0] === 'book', ln = linkOf(bkP(k)), on = k.wb === '' ? '' : k.wb || (ln ? ln.id : '');
+  const inp = (key, label, more = '', num = false) => `<label>${label}<input class="i" data-ch="bd-bk" data-k="${key}" value="${esc(k[key])}" ${num ? 'inputmode="numeric" maxlength="4"' : 'maxlength="60"'} autocomplete="off" ${more}></label>`;
   const sel = (key, label, v) => `<label>${label}<select class="i" data-ch="bd-bk" data-k="${key}">${titles.map((t, q) => `<option value="${q + 1}" ${v === q + 1 ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
-  // 전체 개수를 가져올 Words 책. Words 책으로 넣은 교재는 그 책만, 직접 적은 교재는 모든 책에서 골라요
-  const q0 = bkP(k), ln = linkOf(q0), auto = linkOf({ ...q0, wb: undefined }) || ln, WB = words ? wcBooks().filter(b => b === auto || b.id === k.src && !ed) : wcBooks();
-  const linkP = WB.length ? `<label class="w wbl"><span>전체 개수를 가져올 Words 책</span><select class="i" data-ch="bd-bk" data-k="wb"><option value="">가져오지 않고 직접 적기</option>${WB.map(b => `<option value="${b.id}" ${b === ln ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></label>` : '';
-  const nums = only ? '<p class="w mut">교재는 시험 날에 어디까지 했는지 쪽수를 적어요.</p>' : `<div class="w g3 ${words ? 'g2' : ''}">${words ? sel('n', ed ? '다음 시험' : '첫 시험', +k.n) + sel('total', '마지막 시험', +k.total || titles.length) : inp('label', '단위', 'placeholder="예: UNIT"') + inp('n', ed ? '다음 번호' : '시작 번호', '', true) + inp('total', '마지막 번호', 'placeholder="비워도 돼요"', true)}</div>
-      <div class="w g3">${inp('step', '한 번에 볼 양', '', true)}${inp('over', '다시 볼 양', '', true)}${ln ? '<label>전체 개수<input class="i" disabled placeholder="유닛마다 자동"></label>' : inp('count', '전체 개수', '', true)}</div>${linkP}<p class="w pv" role="status">${esc(preview(k))}</p>`;
-  const P = B.ps, name = words ? (ed ? `<p class="w"><b>${esc(k.name)}</b> <span class="mut sm">Words 책</span></p>` : W.length ? `<label class="w">교재<select class="i" data-ch="bd-bk" data-k="src">${W.map(b => `<option value="${b.id}" ${b.id === k.src ? 'selected' : ''}>${esc(b.name)} (${KIND[b.kind]}, 세트 ${b.titles.length}개)</option>`).join('')}</select></label>` : '<p class="w">Words에 아직 책이 없어요. 직접 넣기를 눌러 주세요.</p>')
-    : `<label class="w">교재 이름<input class="i" data-ch="bd-bk" data-k="name" value="${esc(k.name)}" maxlength="40" autocomplete="off" placeholder="예: 능률 VOCA 중등 기본"></label>`;
+  // 유닛 이름으로 기록해 온 교재는 다른 책으로 바꾸면 지난 기록의 이름이 달라져서, 지금 책만 보여 줘요
+  const WB = wBooks().filter(b => bkNew(k) || !k.titles || b.id === on || (linkOf({ ...bkP(k), wb: undefined }) || {}).id === b.id);
+  const chips = (key, label, L, more = '') => `<div><span class="fl">${label}</span><div class="optset" role="group" aria-label="${label}">${L}</div>${more}</div>`;
   const form = `
-    ${ed ? '' : `<div class="w optset" role="group" aria-label="넣는 방법">${pick('mode', 'words', words, 'Words 책 고르기')}${pick('mode', 'own', !words, '직접 넣기')}</div>`}
-    ${name}
-    <div class="w"><span class="fl">시험 종류 (여러 개 고를 수 있어요)</span><div class="optset" role="group" aria-label="시험 종류">${['sentence', 'word', 'book'].map(v => pick('kinds', v, k.kinds.includes(v), KIND[v])).join('')}</div></div>
-    ${P ? '' : whoPick(k.who)}
-    <div class="w dayf"><div><span class="fl">시험 요일${ed ? '' : ' (안 고르면 오는 날마다)'}</span><div class="optset" role="group" aria-label="시험 요일">${[0, 1, 2, 3, 4].map(q => pick('days', q, k.days.includes(q), DOW[q + 1])).join('')}</div></div>${inp('from', '시작 날짜', 'type="date"')}</div>
-    ${words && !titles ? '' : nums}`;
+    <div class="w bk2">${inp('name', '교재 이름', 'placeholder="예: 능률 VOCA 중등 기본"')}<label>Words에서 고르기<select class="i" data-ch="bd-bk" data-k="wb" ${WB.length ? '' : 'disabled'}><option value="">${WB.length ? '직접 적기' : 'Words에 책이 없어요'}</option>${WB.map(b => `<option value="${b.id}" ${b.id === on ? 'selected' : ''}>${esc(b.name)} (${KIND[b.kind]})</option>`).join('')}</select></label></div>
+    <div class="w bk3">${chips('kinds', '시험 종류', ['word', 'sentence', 'book'].map(v => pick('kinds', v, k.kinds[0] === v, KIND[v])).join(''))}${chips('days', '시험 요일', [0, 1, 2, 3, 4].map(q => pick('days', q, k.days.includes(q), DOW[q + 1])).join(''))}${inp('from', '시작 날짜', 'type="date"')}</div>
+    ${only ? '<p class="w mut">교재는 시험 날에 어디까지 했는지 쪽수를 적어요.</p>' : `<div class="w bk6 ${titles ? 'un' : ''}">${titles ? sel('n', k.edit ? '다음 시험' : '첫 시험', +k.n) + sel('total', '마지막 시험', +k.total || titles.length) : inp('label', '단위', 'placeholder="UNIT"') + inp('n', k.edit ? '다음 번호' : '시작 번호', '', true) + inp('total', '마지막 번호', 'placeholder="없음"', true)}${inp('step', '한 번에 볼 양', '', true)}${inp('over', '다시 볼 양', '', true)}${ln ? '<label>전체 개수<input class="i" disabled placeholder="자동" title="Words 유닛의 단어 수로 저절로 정해져요"></label>' : inp('count', '전체 개수', '', true)}</div>
+    <div class="w pvr"><p class="pv" role="status">${esc(preview(k))}</p>${P ? '' : '<span class="mut sm">요일을 안 고르면 오는 날마다 봐요.</span>'}</div>`}
+    ${P ? '' : whoPick(k.who)}`;
   const cancel = '<button class="b" data-a="bd-close">취소</button>';
   if (!P) return shell('교재 추가', '여러 명에게', form, `${cancel}<button class="b k" data-a="bd-bsave">추가</button>`);
   const L = P.L.filter(x => !x.rm);
   return shell(ST[P.i].name, `${ST[P.i].grade}, 진도 설정`, `<div class="w optset pstabs" role="group" aria-label="교재 고르기">${L.map(x => `<button type="button" class="pickb" data-a="bd-pstab" data-v="${P.L.indexOf(x)}" aria-pressed="${x === B.bk}">${x.done ? '<span class="mut sm">끝냄</span>' : x.kinds.length ? kd({ kind: x.kinds[0] }) : ''}<span class="ptn">${esc(bkName(x)) || '새 교재'}</span></button>`).join('')}<button type="button" class="b s" data-a="bd-psnew">+ 교재 추가</button></div>
     ${!B.bk ? '<p class="w mut">교재 추가를 누르면 새 교재를 넣을 수 있어요.</p>' : k.done ? `<p class="w"><b>${esc(k.name)}</b><br><span class="mut">끝낸 교재예요. 다시 하려면 아래에서 다시 하기를 눌러 주세요.</span></p>` : form}`,
-    `${B.bk ? `<button class="g danger" data-a="bd-bdel">교재 빼기</button>${ed ? `<button class="b" data-a="bd-bfin">${k.done ? '다시 하기' : '다 끝냈어요'}</button>` : ''}` : ''}${goneB(P.i)}${cancel}<button class="b k" data-a="bd-pssave">저장</button>`);
+    `${B.bk ? `<button class="g danger" data-a="bd-bdel">교재 빼기</button>${k.edit ? `<button class="b" data-a="bd-bfin">${k.done ? '다시 하기' : '다 끝냈어요'}</button>` : ''}` : ''}${goneB(P.i)}${cancel}<button class="b k" data-a="bd-pssave">저장</button>`);
 }
-const bkName = k => (!k.edit && k.mode === 'words' ? (wBooks().find(x => x.id === k.src) || {}).name || '' : k.name).trim();
+const bkName = k => k.name.trim();
 // 관리 명단에 없는 예전 학생은 여기서 목록에서 뺄 수 있어요
 const goneB = i => (LV && !ST[i].uid ? `<button class="g danger" data-a="bd-gone" data-id="${i}">학생 빼기</button>` : '');
-const newBk = who => { const w = wBooks()[0]; return { mode: w ? 'words' : 'own', src: w ? w.id : '', kinds: [w ? w.kind : 'word'], name: '', label: 'UNIT', n: 1, step: 1, over: 0, total: '', count: 30, from: NOW, who, days: [] }; };
+const newBk = who => { return { kinds: ['word'], titles: undefined, wb: undefined, name: '', label: 'UNIT', n: 1, step: 1, over: 0, total: '', count: 30, from: NOW, who, days: who.length === 1 ? [...ST[who[0]].days] : [] }; };
 const bkOf = p => ({ ...newBk([p.i]), edit: p.id, titles: p.titles, name: p.book, kinds: [p.kind], label: p.label, n: unitAt(p, nextDate(p, NOW) || NOW)[0], step: p.step, over: p.step - p.adv, total: p.total || '', count: p.count, from: p.from, days: [...p.days], done: !!p.done, wb: p.wb });
 // Words 책과 이은 것은 같은 교재를 하는 모든 학생에게 똑같이 넣어요 (학생마다 따로 잇지 않게)
 const tie = (name, kinds, wb) => { if (wb !== undefined) for (const s of ST) for (const p of s.books) if (flatN(p.book) === flatN(name) && kinds.includes(p.kind)) p.wb = wb; };
@@ -729,11 +727,11 @@ const tie = (name, kinds, wb) => { if (wb !== undefined) for (const s of ST) for
 function savePlans() {
   const { i, L, was } = B.ps, s = ST[i], old = s.books.map(p => ({ ...p })), gone = L.filter(k => k.rm && k.edit).map(k => k.edit);
   s.books = s.books.filter(p => !gone.includes(p.id));
-  for (const k of L) { if (k.rm || JSON.stringify(k) === was.get(k)) continue;
+  for (const k of L) { if (k.rm || JSON.stringify(k) === was.get(k) || (!k.edit && !bkName(k) && L.length > 1)) continue; // 빈 채로 둔 새 교재는 지나가요
     const p = k.edit && plan(k.edit); if (p && k.done) { p.done = true; continue; }
     if (p) p.done = false; B.bk = k; const m = saveBook(); if (!Array.isArray(m)) { s.books = old; return bkName(k) ? `${bkName(k)}: ${m}` : m; } }
   for (const id of gone) for (const r of recsOf(id)) delete R[rkey(r)];
-  for (const k of L) if (!k.rm && !k.done && k.wb !== JSON.parse(was.get(k) || '{}').wb) tie(bkName(k), k.kinds, k.wb);
+  for (const k of L) { const o = JSON.parse(was.get(k) || '{}'); if (k.rm || k.done || k.wb === o.wb) continue; tie(bkName(k), k.kinds, k.wb); if (o.name) tie(o.name, k.kinds, k.wb); }
   return '';
 }
 let seq = 0;
@@ -741,9 +739,8 @@ const nid = pre => (LV ? `n${Date.now().toString(36)}${Math.random().toString(36
 const mid = i => (LV ? `${ST[i].md}-${nid()}` : `m${i}n${++seq}`);
 // 창에 적은 내용을 학생에게 넣어요. 잘못된 곳이 있으면 알려 줄 말을 돌려줘요
 function saveBook() {
-  const k = B.bk, ed = !!k.edit, w = !ed && k.mode === 'words' ? wBooks().find(x => x.id === k.src) : null, titles = bkTitles(k) || undefined;
-  if (!ed && k.mode === 'words' && !w) return '교재를 골라 주세요';
-  const name = (w ? w.name : k.name).trim(), n = Math.max(1, +k.n || 1), total = +k.total || (titles ? titles.length : 0), step = Math.max(1, +k.step || 1), over = +k.over || 0;
+  const k = B.bk, ed = !!k.edit, titles = bkTitles(k) || undefined;
+  const name = bkName(k), n = Math.max(1, +k.n || 1), total = +k.total || (titles ? titles.length : 0), step = Math.max(1, +k.step || 1), over = +k.over || 0;
   if (!name) return '교재 이름을 적어 주세요';
   if (!k.kinds.length) return '시험 종류를 골라 주세요';
   if (total && total < n) return '마지막 번호가 시작 번호보다 작아요';
@@ -774,8 +771,7 @@ export function change(name, el, render) {   // 다시 그리지 않아요: 숫�
   if (name === 'bd-xc' || name === 'bd-xi') { const o = B.dl; if (!o || o.t !== 'x') return; // 추가 시험: 반을 바꾸면 학생부터 다시. 고른 반은 다음에 창을 열 때도 그대로
     Object.assign(o, { pid: '', rt: '' }, name === 'bd-xc' ? { c: B.xc = el.value, i: null } : { i: el.value === '' ? null : +el.value }); keep(render); const f = document.querySelector(`.dlg [data-ch="${name}"]`); if (f) f.focus({ preventScroll: true }); return; }
   if (name === 'bd-bk') { const o = B.bk || B.dl; if (!o) return; if (NUMK.includes(k)) el.value = num(el.value); o[k] = el.value;
-    if (k === 'wb') { keep(render); const f = document.querySelector('.dlg [data-k="wb"]'); if (f) f.focus({ preventScroll: true }); return; }
-    if (k === 'src') { o.wb = undefined; { const w = wBooks().find(x => x.id === o.src); o.n = 1; o.total = ''; o.kinds = [w.kind]; } keep(render); const f = document.querySelector(`.dlg [data-k="${k}"]`); if (f) f.focus({ preventScroll: true }); return; }
+    if (k === 'wb') { bkTake(o, el.value); keep(render); const f = document.querySelector('.dlg [data-k="wb"]'); if (f) f.focus({ preventScroll: true }); return; }
     if (k === 'name' && B.ps) { const t = document.querySelector('.pstabs [aria-pressed=true] .ptn'); if (t) t.textContent = el.value.trim() || '새 교재'; }
     const v = document.querySelector('.dlg .pv'); if (B.bk && v) v.textContent = preview(B.bk); return; }
   el.value = k === 'pg' ? page(el.value) : num(el.value);
@@ -860,7 +856,7 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
     return again(); }
   if (a === 'bd-pssave') { const m = savePlans(); if (m) { toast(m); return keep(render); } toast('저장했어요'); }
   if (a === 'bd-bset') { const k = B.bk || B.dl, flip = (L, v) => (L.includes(v) ? L.filter(x => x !== v) : [...L, v]);
-    if (ds.id === 'mode') { k.mode = ds.v; k.n = 1; k.total = ''; const w = wBooks().find(x => x.id === k.src); if (ds.v === 'words' && w) k.kinds = [w.kind]; } else if (['rt', 'sub', 'kind', 'unit', 'pid'].includes(ds.id)) k[ds.id] = ds.v; else if (ds.id === 'mem' || ds.id === 'prob') k[ds.id] = !k[ds.id]; else if (ds.id === 'cls') { const L = ST.map((s, q) => q).filter(q => ST[q].cls === ds.v); k.who = L.every(q => k.who.includes(q)) ? k.who.filter(q => !L.includes(q)) : [...new Set([...k.who, ...L])]; } else k[ds.id] = flip(k[ds.id], ds.id === 'kinds' ? ds.v : +ds.v);
+    if (ds.id === 'kinds') k.kinds = [ds.v]; else if (['rt', 'sub', 'kind', 'unit', 'pid'].includes(ds.id)) k[ds.id] = ds.v; else if (ds.id === 'mem' || ds.id === 'prob') k[ds.id] = !k[ds.id]; else if (ds.id === 'cls') { const L = ST.map((s, q) => q).filter(q => ST[q].cls === ds.v); k.who = L.every(q => k.who.includes(q)) ? k.who.filter(q => !L.includes(q)) : [...new Set([...k.who, ...L])]; } else k[ds.id] = flip(k[ds.id], +ds.v);
     if (k.t === 'sub' && ds.id === 'days' && k.days.includes(+ds.v) && !k['t' + ds.v]) k['t' + ds.v] = k.days.map(q => k['t' + q]).find(Boolean) || (ST[k.who[0]] || {}).time || '';
     keep(render); const nm = (ds.id === 'mem' || ds.id === 'prob') && k[ds.id], f = document.querySelector(nm ? `.dlg [data-k="${ds.id}N"]` : `.dlg [data-a="bd-bset"][data-id="${ds.id}"][data-v="${ds.v}"]`); if (f) { f.focus({ preventScroll: true }); if (nm) f.select(); } return; }
   if (a === 'bd-bsave') { const m = saveBook(); if (!Array.isArray(m)) return toast(m); tie(bkName(B.bk), B.bk.kinds, B.bk.wb); toast(m[0]); }
