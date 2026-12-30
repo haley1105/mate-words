@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230112940';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230112940';
-import { toBoard, snap, changes } from './records.js?v=20261230112940';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230113350';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230113350';
+import { toBoard, snap, changes } from './records.js?v=20261230113350';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2465,7 +2465,7 @@ function peopleStudents() {
 }
 function studentForm(s) {
   const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false, askPin = !demo && !!s && !!D.pins && !pinOf(s);
-  const sw = (k, text) => `<label class="tool-row"><span class="tool-txt"><b>${TOOL[k]}</b><span class="mut sm">${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
+  const sw = (k, text) => `<label class="tool-row" title="${text}"><b>${TOOL[k]}</b><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
   const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('');
   // 표는 그대로 두고 위에 뜨는 창(Haley). 바깥을 누르거나 Esc로 닫아도 새 학생에 적던 내용은 남아요
   return `<div class="dback" data-a="p-close"></div><div class="dlg pin pform" role="dialog" aria-modal="true" aria-labelledby="p-t" tabindex="-1" ${isNew ? '' : 'data-autofocus'}><div class="dhead"><h2 id="p-t">${isNew ? '새 학생' : esc(s.name)}</h2>${isNew ? '' : `<span>${esc([gradeNow(s), (clsOf(s.classId) || {}).name].filter(Boolean).join(', '))}</span>`}</div><form data-form="person-save" class="dbody pf">
@@ -2473,11 +2473,11 @@ function studentForm(s) {
       ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : noPin ? `<label>이름<input class="i" name="name" required autocomplete="off" value="${esc(s.name)}"></label>` : ''}
       <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
       <label>반<select class="i" name="classId">${opts}</select></label>
-      <label>선생님<input class="i" name="teacher" list="teacher-list" value="${esc(s ? teacherOf(s) : '')}" maxlength="20" autocomplete="off"><span class="mut sm">비우면 반 선생님</span></label>
-      ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : `<label>${askPin ? 'PIN' : '새 PIN'} (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off"><span class="mut sm">${askPin ? '지금 PIN을 적으면 목록에 보여요' : 'PIN을 바꿀 때만'}</span></label>`}
+      <label>선생님<input class="i" name="teacher" list="teacher-list" value="${esc(s ? teacherOf(s) : '')}" maxlength="20" autocomplete="off" placeholder="비우면 반 선생님"></label>
+      ${isNew || noPin ? `<label>로그인 PIN (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="예: 0412" ${isNew ? 'required' : ''}></label>` : `<label>${askPin ? 'PIN' : '새 PIN'} (4자리)<input class="i" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="${askPin ? '지금 PIN을 적으면 보여요' : '바꿀 때만'}"></label>`}
     </div>
     ${isNew ? '' : noPin ? '<p class="mut sm">아직 로그인할 수 없는 학생이에요. PIN을 넣고 저장하면 로그인이 만들어지고 Words가 켜져요. 그 뒤에는 이름을 바꿀 수 없어요.</p>' : '<p class="mut sm">이름은 로그인에 쓰여서 바꿀 수 없어요.</p>'}
-    ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('words', '반에 배정된 Words 세트로 공부해요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}
+    <div class="tools3" role="group" aria-label="쓰는 메뉴">${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('words', '반에 배정된 Words 세트로 공부해요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}</div>
     <div class="err">${esc(S.formErr)}</div>
     <div class="pf-btns">${isNew ? '' : `<button type="button" class="g danger" data-a="p-del" data-id="${s.id}">삭제</button>`}<button type="button" class="b" data-a="p-cancel">취소</button><button class="b k" type="submit">${isNew ? '추가' : '저장'}</button></div>
   </form></div>`;
@@ -3095,7 +3095,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230112940'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230113350'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3103,7 +3103,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230112940').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230113350').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

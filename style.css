@@ -949,3 +949,8 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .dlg.sadlg{width:min(620px,calc(100vw - 24px))}.sadlg .pickb small{margin-left:3px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}.sadlg .pickb[aria-pressed=true] small{color:inherit}
 .sahd{display:flex;align-items:center;justify-content:space-between}.sahd .linkbtn{font-size:13px}
 .sal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.sadlg .cin-s{flex-direction:row;justify-content:flex-start;min-width:0;font-weight:500}.sadlg .cin-s span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sadlg .cin-s input{width:16px;height:16px;min-height:0;margin:0;flex:none;accent-color:#1a1a1a}
+/* 학생 창은 스크롤 없이 한눈에: 쓰는 메뉴 셋을 가로 한 줄로 (Haley) */
+.tools3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}.tools3 .tool-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0;padding:0 10px 0 12px;border:1px solid var(--line2);border-radius:10px}.tools3 b{font-weight:600}
+.dlg.pform .dbody>p{margin:0;padding:0 0 2px}.dlg.pform .pf-grid{margin-bottom:10px}.dlg.pform .pf-btns{margin-top:4px}
+@media (max-width:600px){.dlg.pform .pf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tools3{gap:6px}.tools3 .tool-row{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px}}
+.tools3 .switch{min-height:30px}.tools3 .switch em{display:none}
