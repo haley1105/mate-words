@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102509';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102509';
-import { toBoard, snap, changes } from './records.js?v=20261230102509';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102903';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102903';
+import { toBoard, snap, changes } from './records.js?v=20261230102903';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2491,6 +2491,13 @@ async function classInSave() {
     render();
   });
 }
+// Mbest만 듣는 새 학생: 반과 로그인 없이 명단에 넣어요. 넣으면 학생 번호, 못 넣으면 빈 값
+async function mbNew({ name, grade }) {
+  if (D.students.some(s => s.name === name)) { toast(`${name} 학생은 이미 명단에 있어요. 다른 학생이면 이름을 다르게 적어 주세요`); return ''; }
+  let id = '';
+  await guarded(async () => { const doc = { name, classId: '', grade, gradeYear: schoolYear(), time: '', teacher: '', tools: { test: false, words: false, mbest: true }, login: false, createdAt: Date.now() }; const n = await store.add('students', doc); D.students.push({ id: n, ...doc }); id = n; toast(`${name} 학생을 추가했어요. 과목과 책을 넣어 주세요`); });
+  return id;
+}
 function classEditRow(c) {
   const ds = daysOf(c);
   return `<tr class="sel"><td colspan="7"><form data-form="class-save" data-id="${c ? c.id : ''}" class="cform">
@@ -2541,7 +2548,7 @@ const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg"
 async function mateAction(a, ds) {
   if (a === 'lv-hol') { await guarded(() => lvHolMove(ds.v === 'add')); return true; }
   if (a === 'lv-login') { lvStart(true); render(); return true; }
-  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc }); return true; }
+  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc, addStu: mbNew }); return true; }
   if (a.startsWith('gv-')) { await givenAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (brd) brd.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; window.scrollTo(0, 0); render(); return true;
@@ -2882,7 +2889,7 @@ document.addEventListener('click', e => {
 // 펼친 목록에서 고르는 중이거나 취소·삭제 같은 버튼에 있을 때는 그 일을 그대로 해요
 addEventListener('keydown', e => {
   const el = e.target, box = $app().querySelector('.dlg'); if (e.key !== 'Enter' || !box || !box.contains(el) || !el.matches('input,select,[aria-pressed],.dlg')) return;
-  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-save"]:not([data-v])'); };
+  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-mnew"],[data-a="bd-save"]:not([data-v])'); };
   if (!find()) return; const typing = el.tagName === 'INPUT' && el.type !== 'date';
   if (document.querySelector('.dpop') || document.querySelector(typing ? '.npop .at' : '.npop')) return;
   e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
@@ -3040,7 +3047,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102509'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102903'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3048,7 +3055,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102509').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102903').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
