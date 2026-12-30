@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230053051';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230053051';
-import { readOld, planImport } from './roster.js?v=20261230053051';
-import { toBoard, snap, changes } from './records.js?v=20261230053051';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230053132';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230053132';
+import { readOld, planImport } from './roster.js?v=20261230053132';
+import { toBoard, snap, changes } from './records.js?v=20261230053132';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -747,11 +747,20 @@ function quizView() {
 const quizSets = () => setsOfBook(S.quiz.bookId).filter(x => (x.type === 'sentence') === (S.quiz.kind === 'sentence') && S.quiz.sel.includes(x.id));
 // 아직 반을 고르지 않았으면, 고른 세트가 모두 배정된 반을 먼저 골라 둬요
 const quizClasses = () => { const on = quizSets(); return D.classes.map(c => c.id).filter(id => (S.quiz.cls ? S.quiz.cls.includes(id) : on.length && on.every(x => x.classIds.includes(id)))); };
+// 반에서 몇 명만 고를 때 (S.quiz.pick, S.quiz.stu). 고른 반에 있는 학생만 세요
+const quizStu = () => { const cls = quizClasses(); return D.students.filter(s => (S.quiz.stu || []).includes(s.id) && cls.includes(s.classId)); };
+function quizWho(cls) {
+  const chip = (a, v, n, on) => `<button type="button" class="pickb" data-a="${a}" data-${a === 'quiz-stu' ? 'id' : 'v'}="${v}" aria-pressed="${on}">${n}</button>`, p = !!S.quiz.pick, on = S.quiz.stu || [];
+  return `<div class="qwho"><div class="field-label">시험 볼 학생</div><div class="optset" role="group" aria-label="시험 볼 학생">${chip('quiz-who', '', '반 전체', !p)}${chip('quiz-who', '1', '학생 고르기', p)}</div>
+    ${!p ? '' : !cls.length ? '<p class="mut sm">시험 볼 반을 먼저 골라 주세요.</p>' : D.classes.filter(c => cls.includes(c.id)).map(c => { const L = D.students.filter(s => s.classId === c.id).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+      return `<div class="qwc" role="group" aria-label="${esc(clsName(c))} 학생"><b>${esc(clsName(c))}</b><div class="optset">${L.map(s => chip('quiz-stu', s.id, esc(s.name), on.includes(s.id))).join('') || '<span class="mut sm">학생이 없어요.</span>'}</div></div>`; }).join('')}</div>`;
+}
 function eachTestBox() {
-  const n = quizSets().filter(x => x.words.length).length, cls = quizClasses();
+  const n = quizSets().filter(x => x.words.length).length, cls = quizClasses(), who = S.quiz.pick ? quizStu().length : 0, no = S.quiz.pick && !who;
   return `<section class="box eachbox"><h2>세트마다 온라인 시험 내기</h2>
     <div class="ctop"><div><div class="field-label">시험 볼 반</div>${D.classes.length ? pickClasses('quiz-dd', 'quiz-cls', cls) : '<div class="help">반이 없어요. 관리 메뉴에서 먼저 반을 만들어 주세요.</div>'}</div><div class="when">${whenFields()}</div></div>
-    <button class="outline" data-a="quiz-each" ${n && cls.length ? '' : 'disabled'}>${!n ? '시험 범위에서 세트를 골라 주세요' : !cls.length ? '시험 볼 반을 골라 주세요' : `시험 ${n}개 한 번에 내기`}</button>
+    ${D.classes.length ? quizWho(cls) : ''}
+    <button class="outline" data-a="quiz-each" ${n && cls.length && !no ? '' : 'disabled'}>${!n ? '시험 범위에서 세트를 골라 주세요' : !cls.length ? '시험 볼 반을 골라 주세요' : no ? '시험 볼 학생을 골라 주세요' : `${who ? `학생 ${who}명에게 ` : ''}시험 ${n}개 한 번에 내기`}</button>
   </section>`;
 }
 // 만든 종이 시험지 모음: 세트(유닛) 순서대로, 같은 세트는 새로 만든 것부터. 골라서 한 번에 인쇄해요
@@ -807,13 +816,14 @@ const eachName = set => `${sheetTitle(bookOf(set.bookId), [set]) || set.title} �
 const newestFirst = () => D.tests.sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0));
 async function createEachTests() {
   const sets = quizSets().filter(x => x.words.length), classIds = quizClasses();
-  if (!sets.length || !classIds.length) return;
+  const stu = S.quiz.pick ? quizStu() : null, to = stu ? { classIds: classIds.filter(id => stu.some(s => s.classId === id)), studentIds: stu.map(s => s.id) } : { classIds: [...classIds] };
+  if (!sets.length || !to.classIds.length) return;
   const bad = whenErr(whenOf()); if (bad) return toast(bad);
   await guarded(async () => {
     const done = [];
     try {
-      await sendEach(sets, { classIds: [...classIds] }, done);
-      S.quiz.sel = []; S.quiz.cls = null; toast(`시험 ${done.length}개를 냈어요. 시험 메뉴에서 볼 수 있어요`);
+      await sendEach(sets, to, done);
+      S.quiz.sel = []; S.quiz.cls = null; S.quiz.pick = false; S.quiz.stu = []; toast(`시험 ${done.length}개를 냈어요. 시험 메뉴에서 볼 수 있어요`);
     } catch (e) { // 중간에 끊기면 이미 낸 세트는 골라 둔 것에서 빼서, 다시 눌러도 두 번 나가지 않아요
       S.quiz.cls = classIds; S.quiz.sel = S.quiz.sel.filter(id => !done.includes(id));
       console.error(e); toast(`${done.length}개만 냈어요. 남은 세트는 다시 눌러 주세요`);
@@ -2097,6 +2107,8 @@ async function act(a, ds) {
     case 'ct-new': S.when = null; S.ct = { gv: true, classId: gvS().cls || D.classes[0].id, cat: null, book: null, kind: 'word', sel: [] }; S.formErr = ''; window.scrollTo({ top: 0 }); return render();
     case 'ct-close': S.ct = null; return render();
     case 'ct-target': S.ct.target = ds.v; if (!S.ct.stu) S.ct.stu = []; return render();
+    case 'quiz-who': S.quiz.pick = !!ds.v; return render();
+    case 'quiz-stu': { const L = S.quiz.stu || []; S.quiz.stu = L.includes(ds.id) ? L.filter(x => x !== ds.id) : [...L, ds.id]; return render(); }
     case 'ct-stu-all': S.ct.stu = flipAll(S.ct.stu || [], D.students.filter(st => st.classId === S.ct.classId).map(st => st.id)); return render();
     case 'ct-kind': if (S.ct.kind !== ds.v) { S.ct.kind = ds.v; S.ct.sel = []; } return render();
     case 'ct-each': S.ct.each = !!ds.v; return render();
@@ -2962,7 +2974,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230053051'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230053132'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2970,7 +2982,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230053051').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230053132').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
