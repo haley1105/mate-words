@@ -880,3 +880,5 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .tc .lf{margin-left:6px}.k-hw .tc .lf{min-width:min(var(--lf),calc(100% - 6px))}
 /* 두 줄로 나오는 폭: 점수는 윗줄(범위 이름)에 맞춰요. 가운데에 떠 보이지 않게 (Haley) */
 @media (min-width:761px) and (max-width:1200px){.tdy .tc{align-items:start;align-content:center}.tdy .tc .bx{align-self:center}.tdy .tc .rs{align-items:flex-start;line-height:22px}.tdy .k-mbest .rs .ox{line-height:22px}}
+/* Today 표 제목은 칸 가운데 (Haley). 내용은 왼쪽 그대로 */
+@media (min-width:761px){.tdy thead tr>:is(th,th:first-child,th:not(.lane,:first-child),th.lane){padding-inline:0;text-align:center}.tdy thead .hd{margin-left:0}}
