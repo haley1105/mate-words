@@ -747,7 +747,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 /* 얇은 진도 선: 퍼센트는 오른쪽 */
 .pg.thin{min-height:24px;padding:0;gap:12px;background:none}.pg.thin .grow{height:6px;border-radius:3px;background:linear-gradient(var(--deep),var(--deep)) no-repeat 0 0/var(--p,0%) 100% var(--quiet)}.folder .pg.thin .num{flex:none;width:40px}.folder .pg.thin b{font-size:14px;font-weight:600}
 /* Mbest 진도: 책 이름은 한 줄, 결석 아이콘은 아랫줄 오른쪽 */
-.bk1:not(.wide) .bkn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.folder .bk1.abm .res{justify-content:flex-end;color:#c8281e}.bk1.abm .res span{display:flex}
+.bk1:not(.wide) .bkn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bk1.abm{grid-template-columns:auto minmax(0,max-content) auto;justify-content:start}.bk1.abm .res{grid-column:3;grid-row:1}.bk1.abm .absb{white-space:nowrap}
 @media (min-width:761px) and (max-width:1100px){.bk1:not(.wide){padding-inline:2px;gap:2px 5px;font-size:13px}}
 /* Test 오늘 시험 (Haley가 고른 시안 15번): 학생마다 한 줄, 왼쪽 단어·오른쪽 문장 */
 .tsw{container-type:inline-size}.tsw *{box-sizing:border-box;min-width:0}
@@ -759,7 +759,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 .tsc{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) 92px 38px;align-items:center;gap:10px;padding:0 14px}.tsc::before{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:var(--line)}.tsc[data-s=on]::before{width:4px;background:var(--m)}.tsc[data-s=abs]::before{width:4px;background:#e8827b}.tsc.no{background:#fafaf8}
 .tsg{padding:1px 0;border-radius:6px;background:var(--tt);font-size:12.5px;font-weight:500;line-height:1.4;text-align:center}
 .tsn{display:grid;grid-template-columns:minmax(0,168px) minmax(0,1fr);align-items:center;gap:10px}.tsm,.tsu{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsu b{font-weight:600}.tsu i{margin-left:8px;color:var(--sub);font-size:12.5px;font-style:normal}
-.tsb{display:flex;gap:4px}.tsb input{flex:1;width:44px;height:28px;padding:0;border:1px solid #cbcbc4;border-radius:7px;background:#fff;font-family:inherit;font-size:15px;font-weight:500;color:#1a1a1a;text-align:center}.tsb input::placeholder{color:#777770;font:inherit;opacity:1}.tsb input:focus{outline:2px solid var(--focus);outline-offset:0}
+.tsb{display:flex;gap:4px}.tsb input{flex:1;width:44px;height:28px;padding:0;border:1px solid #cbcbc4;border-radius:7px;background:#fff;font-family:inherit;font-size:15px;font-weight:500;color:#1a1a1a;text-align:center}.tsb input::placeholder{color:#777770;font:inherit;opacity:1}.tsb input::selection{background:transparent;color:inherit}.tsb input:focus{outline:2px solid var(--focus);outline-offset:0}
 .folder .tsok,.folder .tsab{min-height:0;height:28px;padding:0;border-radius:7px;background:#fff;color:#1a1a1a;font-size:13px;white-space:nowrap}.folder .tsok{width:50px;border:1.8px solid #1a1a1a;font-size:14px;font-weight:600}.folder .tsr[data-s=on] .tsok{border-color:#c9c9c3;font-weight:500}.folder .tsab{border:0;background:none;color:#63635d;}.tsab u{border-bottom:.5px solid #b4b4ad;text-decoration:none;padding-bottom:1px}.folder .tsab:hover,.folder .tsr[data-s=abs] .tsab,.folder .tsc[data-s=abs] .tsab{color:#c8281e}.folder .tsr[data-s=abs] .tsab{font-weight:600}
 /* 교재별: 한 줄에 한 명 */
 .tsk{display:grid;grid-template-columns:130px minmax(0,1fr)}.tsbh{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:7px 6px}.tsbh .tsg{width:36px}.tsbh h2{margin:0;font-size:15px;font-weight:600;line-height:1.3;word-break:keep-all}.tsbh small{color:var(--sub);font-size:12.5px}
@@ -921,8 +921,10 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .dpf{display:flex;justify-content:space-between;margin-top:6px}.dpf button{height:34px;padding:0 12px;font-size:14px;font-weight:500}
 .newb .tw{display:inline-grid;justify-items:center}.newb .tw::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden}
 .pinnote{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0 0 10px;padding:10px 14px;border:1px solid var(--edge);border-radius:10px;font-size:14px;line-height:1.6}.pinnote p{margin:0}.pinnote .b{flex:none}
-.bk2,.bk6{display:grid;gap:12px}.bk2{grid-template-columns:1fr 1fr}.bk6{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.bk6.un{grid-template-columns:1.5fr 1.5fr 1fr 1fr 1fr}.bk6 label{white-space:nowrap;min-width:0}.bk3{display:flex;justify-content:space-between;gap:12px}.bk3>label{flex:0 1 158px;min-width:0}.folder .dlg .bk3 .pickb{padding:0 10px;min-height:36px}.bk3 .optset{flex-wrap:nowrap}.dlg input.i:disabled,.dlg select.i:disabled{background-color:#fafaf8;color:#6b6b65;opacity:1}
+.bk2,.bk6{display:grid;gap:12px}.bk2{grid-template-columns:1fr 1fr 96px}.bk6{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}.bk6.un{grid-template-columns:1.5fr 1.5fr 1fr 1fr 1fr}.bk6 label{white-space:nowrap;min-width:0}.bk3{display:flex;justify-content:space-between;gap:12px}.bk3>label{flex:0 1 158px;min-width:0}.folder .dlg .bk3 .pickb{padding:0 10px;min-height:36px}.bk3 .optset{flex-wrap:nowrap}.dlg input.i:disabled,.dlg select.i:disabled{background-color:#fafaf8;color:#6b6b65;opacity:1}
 @media (max-width:760px){.bk2{grid-template-columns:1fr}.bk6,.bk6.un{grid-template-columns:repeat(3,minmax(0,1fr))}.bk6.un label:nth-child(2){grid-column:span 2}.bk3{flex-wrap:wrap}.bk3>label{flex:1 1 100%}}
 /* 결석 글자는 작게 두고, 눌리는 자리만 칸 높이만큼 넓혀요 */
 .tsab{position:relative}.tsab::after{content:'';position:absolute;inset:-7px -4px}.tsc .tsab::after{inset:-7px -13px -7px -9px}
 .pvr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.pvr .pv{margin:0}.pvr span{flex:none}@media (max-width:760px){.pvr{flex-wrap:wrap}}
+
+.lapn{color:var(--sub);white-space:nowrap}
