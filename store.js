@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230042125';
+import * as CFG from './config.js?v=20261230043241';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -324,7 +324,7 @@ async function firebaseBackend() {
       for (const c of ['progress', 'submissions', 'results']) for (const d of await this.list(c, [['uid', '==', id]])) await F.deleteDoc(F.doc(fs, c, d.id)).catch(() => {});
     },
     async deleteStudent(uid) { await F.deleteDoc(F.doc(fs, 'students', uid)); },
-    // 예전 진도표 읽기 전용 연결. 여기에는 쓰기·지우기 기능을 만들지 않아요
+    // Test·Mbest 기록이 저장된 곳(예전 진도표와 같은 자리). 쓰는 길은 write 하나뿐이에요
     old: (() => {
       let oApp, oAuth, oFs;
       const open = () => { if (!oApp) { oApp = initializeApp(OLD_CONFIG, 'mate-old'); oAuth = A.getAuth(oApp); oFs = F.getFirestore(oApp); } };
@@ -343,8 +343,16 @@ async function firebaseBackend() {
             throw new Error(friendlyError(e));
           }
         },
+        // 문서 하나를 최신 내용으로 읽어서 고쳐요. fn이 null을 돌려주면 지워요. 같은 때 다른 사람이 적으면 다시 읽고 고쳐요
+        async write(path, fn) {
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('인터넷이 끊겼어요');
+          const ref = F.doc(oFs, ...path.split('/'));
+          try {
+            await F.runTransaction(oFs, async t => { const s = await t.get(ref), was = s.exists() ? s.data() : null, v = fn(was); if (v) t.set(ref, v); else if (was) t.delete(ref); });
+          } catch (e) { throw new Error((e.code || '').includes('permission-denied') ? '이 계정은 기록을 고칠 수 없어요' : (e.code || '').includes('resource-exhausted') ? '오늘 저장할 수 있는 횟수를 다 썼어요' : e.code ? '인터넷 연결을 확인해 주세요' : e.message); }
+        },
         async logout() { if (oApp) await A.signOut(oAuth).catch(() => {}); },
-        // 기록까지 이어서 지켜봐요(읽기만). 모두 한 번씩 서버에서 받은 뒤부터 next를 불러요. 돌려주는 함수를 부르면 멈춰요
+        // 기록까지 이어서 지켜봐요. 모두 한 번씩 서버에서 받은 뒤부터 next를 불러요. 돌려주는 함수를 부르면 멈춰요
         watch(next, bad) {
           const PATHS = { students: 'students', records: 'records', dtests: 'dtests', classes: 'classes', events: 'events', mStudents: 'embest/main/students', logs: 'embest/main/logs', breaks: 'embest/main/breaks' };
           const got = {}, names = Object.keys(PATHS); let t = 0, dead = false; const offs = [];
@@ -358,7 +366,7 @@ async function firebaseBackend() {
             if (names.some(n => !got[n])) return;
             clearTimeout(slow); clearTimeout(t);
             t = setTimeout(() => { if (!dead) next({ test: { students: got.students, records: got.records, dtests: got.dtests, classes: got.classes, events: got.events }, mbest: { students: got.mStudents, logs: got.logs, breaks: got.breaks } }); }, 60);
-          }, e => fail((e.code || '').includes('permission-denied') ? `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 예전 진도표를 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 예전 진도표를 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
+          }, e => fail((e.code || '').includes('permission-denied') ? `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 기록을 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
           return stop;
         },
         // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
@@ -368,7 +376,7 @@ async function firebaseBackend() {
             const [students, classes, events, mStudents, breaks] = await Promise.all(['students', 'classes', 'events', 'embest/main/students', 'embest/main/breaks'].map(get));
             return { test: { students, classes, events }, mbest: { students: mStudents, breaks } };
           } catch (e) {
-            if ((e.code || '').includes('permission-denied')) { const who = oAuth.currentUser ? oAuth.currentUser.email : '이 계정'; await A.signOut(oAuth).catch(() => {}); throw new Error(`${who} 계정은 예전 진도표를 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.`); }
+            if ((e.code || '').includes('permission-denied')) { const who = oAuth.currentUser ? oAuth.currentUser.email : '이 계정'; await A.signOut(oAuth).catch(() => {}); throw new Error(`${who} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.`); }
             if ((e.code || '').includes('unavailable')) throw new Error('예전 진도표에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
             throw new Error(friendlyError(e));
           }
