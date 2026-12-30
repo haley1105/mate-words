@@ -538,7 +538,7 @@ body:has(.m-card){background:var(--sel)}
 /* 휴대폰 과목 버튼은 권수 숫자만 작게 */
 @media (max-width:760px){.six{font-size:14px}.six .sm{font-size:12px}.dlg .sixs{gap:4px}.six{padding:0 1px;letter-spacing:-.02em}}
 /* 이름·교재·진도 글자: 작고 덜 굵게 */
-.folder :is(.sname,.nmb,.rowname,.rg,.big,.tm){font-size:15px;font-weight:600}.folder .tm{font-weight:500}
+.folder :is(.sname,.nmb,.rowname,.rg,.big,.tm){font-size:15px;font-weight:600}.folder .tm{font-weight:500}.folder .urow .rowname{font-size:19px}
 .folder :is(.mk,.pg) b.num,.folder .bk1 .res b{font-size:14px;font-weight:600}.folder .mk b.num:is(.rg,.big){font-size:15px}.folder .bk1 .res{font-size:14px}.folder .bdg{font-size:12px;font-weight:600}.folder .nin input{font-size:15px}.folder .tcount .num{font-size:15px;font-weight:600}
 .folder .t .mk .grow{font-size:14px}
 /* 목록 편집: 끝내기 버튼 가운데 */
@@ -621,7 +621,7 @@ body:has(.m-card){background:var(--sel)}
 
 /* 세트 목록: 가로 한 줄에 두 세트 */
 .units2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;margin:0;padding:0;list-style:none}
-.urow{display:grid;grid-template-columns:minmax(72px,30%) minmax(0,1fr) 54px;text-align:center;align-items:center;gap:14px;min-height:56px;padding:6px 6px;border-bottom:1px solid var(--line)}
+.urow{display:grid;grid-template-columns:minmax(72px,38%) minmax(0,1fr) 54px;text-align:center;align-items:center;gap:14px;min-height:56px;padding:6px 6px;border-bottom:1px solid var(--line)}
 .urow>.b{padding:0;width:100%}.urow .rowname{text-align:center}
 @media (max-width:1023px){.units2{gap:0 18px}.urow{gap:10px;padding-left:2px;padding-right:2px}}
 @media (max-width:760px){.units2{grid-template-columns:minmax(0,1fr)}}
@@ -885,3 +885,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 /* 학생 화면의 유닛 이름: 둥근 글씨체 (영어·숫자 Fredoka, 한글 나눔스퀘어라운드, Haley) */
 .swrap.swrap :is(.setrow b.num,.donerow b.num,.todo h2.num,.ph h1.num){font-family:'Fredoka','NanumSquareRound',var(--base);font-weight:600;font-synthesis:none}
 .lvc{display:grid;justify-items:center;gap:10px}.lvc p{margin:0;max-width:44ch}.lvc b{font-size:17px;font-weight:600}.lvc .err{color:#c8281e}
+/* 선생님 이름·로그아웃: 탭 줄 오른쪽, 색 띠 바로 위 */
+.tabline{display:flex;align-items:flex-end;justify-content:space-between;gap:0 12px}.tabline .tabs{flex:0 1 auto;min-width:0}.mme{flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 4px 0}
+@media (max-width:760px){.tabline{flex-wrap:wrap-reverse}.tabline .tabs{flex:1 1 100%}.mme{margin-left:auto;padding-right:4px}}
+/* Mbest 과목 설정: 과목 칸만 왼쪽 */
+@media (min-width:761px){.t.fit.plt.mpl tbody td[data-l="과목"]{text-align:left;padding-left:56px}}
+.mwg{display:grid;gap:4px}

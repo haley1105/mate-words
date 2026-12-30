@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230044230';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230044230';
-import { readOld, planImport } from './roster.js?v=20261230044230';
-import { toBoard, snap, changes } from './records.js?v=20261230044230';
+import { createStore, teacherEmail } from './store.js?v=20261230045727';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230045727';
+import { readOld, planImport } from './roster.js?v=20261230045727';
+import { toBoard, snap, changes } from './records.js?v=20261230045727';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2220,9 +2220,8 @@ function teacherShell() {
       + (S.view === 'given' ? `<main class="panel given" aria-live="polite">${panel()}</main>` : `<div class="layout ${S.view === 'sets' ? '' : 'bycls'}">${middle()}<main class="panel" aria-live="polite">${S.view === 'sets' ? importBanner() : ''}${panel()}</main></div>`);
   } else if (demo) body = demo.board(tab, D);
   else body = liveView(tab);
-  return `<div class="mwrap"><header class="mhead">${LOGO}
-    <button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button>${demo ? '<button class="b s" data-a="demo-as" data-v="student">학생 화면</button>' : ''}<button class="g" data-a="logout">로그아웃</button></header>
-    <nav class="tabs" aria-label="메뉴">${tabs}</nav>
+  return `<div class="mwrap"><header class="mhead">${LOGO}</header>
+    <div class="tabline"><nav class="tabs" aria-label="메뉴">${tabs}</nav><div class="mme"><button class="mname" data-a="teacher-rename" title="눌러서 이름 바꾸기">${esc(store.user.name)}</button>${demo ? '<button class="b s" data-a="demo-as" data-v="student">학생 화면</button>' : ''}<button class="g" data-a="logout">로그아웃</button></div></div>
     <div class="folder tab-${tab}" style="--c:${t[2]}">${body}</div></div>`;
 }
 
@@ -2890,7 +2889,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230044230'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230045727'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2898,7 +2897,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230044230').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230045727').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);
