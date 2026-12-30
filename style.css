@@ -947,8 +947,7 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 /* 세트 목록에서 반에 배정 */
 .ucls{margin-top:1px;font-size:13px;line-height:1.35}.ucls:empty{display:none}
 .dlg.sadlg{width:min(620px,calc(100vw - 24px))}.sadlg .pickb small{margin-left:3px;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}.sadlg .pickb[aria-pressed=true] small{color:inherit}
-.sahd{display:flex;align-items:center;justify-content:space-between}.sahd .linkbtn{font-size:13px}
-.sal{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}.sadlg .cin-s{flex-direction:row;justify-content:flex-start;min-width:0;font-weight:500}.sadlg .cin-s span{min-width:0;overflow:hidden;text-overflow:ellipsis}.sadlg .cin-s input{width:16px;height:16px;min-height:0;margin:0;flex:none;accent-color:#1a1a1a}
+.sabk{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.sabk select{flex:0 1 240px;width:240px;min-width:0;margin:0 4px 0 0}.sabk .pickb{min-height:36px}.sabk .pickb[aria-pressed=mixed]{border-style:dashed;border-color:var(--edge)}
 /* 학생 창은 스크롤 없이 한눈에: 쓰는 메뉴 셋을 가로 한 줄로 (Haley) */
 .tools3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}.tools3 .tool-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0;padding:0 10px 0 12px;border:1px solid var(--line2);border-radius:10px}.tools3 b{font-weight:600}
 .dlg.pform .dbody>p{margin:0;padding:0 0 2px}.dlg.pform .pf-grid{margin-bottom:10px}.dlg.pform .pf-btns{margin-top:4px}
@@ -957,4 +956,4 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 /* 공부 설정의 구간: 윗줄에서 몇 구간으로 나눌지, 아랫줄에서 그중 하나. 전체여도 아랫줄 높이는 그대로라 화면이 움직이지 않아요 */
 .sg4 .rgs{display:grid;gap:6px;min-width:0}.sg4 .rg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:center;min-height:46px}.sg4 .rg .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:0 1px;line-height:1.2;white-space:nowrap}.rg .chip b{font-weight:inherit}.rg .chip span{font-size:12.5px;color:var(--sub)}.rg .chip.on span{color:inherit}
 /* 배정할 학생 고르기: 모든 반의 학생을 같은 자리에 겹쳐 두고 고른 반만 보여서, 반을 바꿔도 아래가 움직이지 않아요 */
-.sawho{display:grid}.sawho>.optset{grid-area:1/1;align-content:start}.sawho>.no{visibility:hidden}.sadlg .cin-s.some{border-style:dashed;border-color:var(--edge)}
+.sawho{display:grid}.sawho>.optset{grid-area:1/1;align-content:start}.sawho>.no{visibility:hidden}
