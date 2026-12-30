@@ -928,3 +928,4 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .pvr{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.pvr .pv{margin:0}.pvr span{flex:none}@media (max-width:760px){.pvr{flex-wrap:wrap}}
 
 .lapn{color:var(--sub);white-space:nowrap}
+.qzh{display:grid;justify-items:start;gap:10px}.qzh .tbar{width:100%;min-height:36px;margin:0}.qzh .linkbtn{font-size:14px}
