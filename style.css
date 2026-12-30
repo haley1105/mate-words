@@ -756,7 +756,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 .tsh{padding-left:6px;white-space:nowrap}.tsh b{font-weight:600}.tsh small{margin-left:5px;color:var(--sub);font-size:12.5px}.tsh.again{visibility:hidden}.tsr[data-s=abs] .tsh,.tsc[data-s=abs]>*{opacity:.5}
 .tss{align-self:stretch;border-right:1px solid var(--line)}
 .tsc{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) 70px;align-items:center;gap:10px;padding:0 14px}.tsc::before{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:var(--line)}.tsc[data-s=on]::before{width:4px;background:var(--m)}.tsc[data-s=abs]::before{width:4px;background:#e8827b}.tsc.no{background:#fafaf8}
-.tsg{padding:1px 0;border-radius:6px;background:var(--tt);font-size:12.5px;font-weight:500;line-height:1.4;text-align:center}.tsg[data-k=sentence]{background:#33332f;color:#fff}.tsg[data-k=book]{background:#fff;box-shadow:inset 0 0 0 1.5px var(--m)}
+.tsg{padding:1px 0;border-radius:6px;background:var(--tt);font-size:12.5px;font-weight:500;line-height:1.4;text-align:center}
 .tsn{display:grid;grid-template-columns:minmax(0,168px) minmax(0,1fr);align-items:center;gap:10px}.tsm,.tsu{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tsu b{font-weight:600}.tsu i{margin-left:8px;color:var(--sub);font-size:12.5px;font-style:normal}
 .tsb{display:flex;gap:4px}.tsb input{flex:1;width:33px;height:21px;padding:0;border:1px solid #cbcbc4;border-radius:5px;background:#fff;font-family:inherit;font-size:13px;font-weight:600;text-align:center}.tsb input::placeholder{color:#777770;font-size:11.5px;font-weight:400;opacity:1}.tsb input:focus{outline:2px solid var(--focus);outline-offset:0}.tsc[data-s=on] [data-k=tot]{color:var(--sub);font-weight:400}
 .folder .tsok,.folder .tsab{min-height:0;height:22px;padding:0;border-radius:6px;background:#fff;color:#1a1a1a;font-size:13px;white-space:nowrap}.folder .tsok{border:1px solid #1a1a1a;font-weight:600}.folder .tsr[data-s=on] .tsok{border-color:#c9c9c3;font-weight:500}.folder .tsab{border:0;background:none;color:#63635d;}.tsab u{border-bottom:.5px solid #b4b4ad;text-decoration:none;padding-bottom:1px}.folder .tsab:hover,.folder .tsr[data-s=abs] .tsab{color:#c8281e}.folder .tsr[data-s=abs] .tsab{font-weight:600}
@@ -847,3 +847,20 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .ctsets .ctk .field-label{width:38px;flex:none}.ctsets .ctk .seg{height:32px;min-height:32px;padding:0 12px;border-radius:8px;font-size:13px}
 @media (min-width:761px){.ctsets .classgrid{grid-template-columns:repeat(auto-fill,132px)}.ctsets.both .classgrid{margin-left:38px}}
 @media (min-width:761px){.ctsets.both~.help{margin-left:38px}}
+
+/* 단어·문장·교재·일일테스트 글자 바탕은 어디서나 같은 색 */
+.kd,.rc1 .kd,.tsg{background:#cddafb;box-shadow:none;color:#1a1a1a}:is(.kd,.tsg)[data-k=sentence]{background:#ddd1f8}:is(.kd,.tsg)[data-k=book]{background:#ffd9b0}:is(.kd,.tsg)[data-k=dt]{background:#dcf0bd}
+/* 다시 본 점수: 처음 점수 옆에 작게 */
+.again2{margin-left:6px;color:var(--sub);font-size:12.5px;font-weight:400;white-space:nowrap}
+/* 끝난 시험: 누르면 틀린 단어 */
+.dopen{position:relative;flex:1;min-width:0;padding:0;border:0;background:none;text-align:left;color:inherit;font:inherit}.dopen .pg{width:100%;padding-right:40px!important}.dopen .pg .grow{min-width:0}.dopen>svg{position:absolute;right:12px;top:50%;margin-top:-9px;color:var(--sub)}.dopen[aria-expanded=true]>svg{transform:rotate(180deg)}
+.dsub{display:block;color:var(--sub);font-size:14px;font-weight:400}.donebox .result-list{margin-top:8px}.donebox .result-list div{padding:10px 6px;font-size:15px}.donenone{margin:8px 6px;color:var(--sub);font-size:15px}
+/* 관리 학생 찾기 */
+.tbar .pfil.pfil{width:150px;height:28px;min-height:28px;padding-block:0;border-radius:7px;font-size:13px}[hidden]{display:none!important}
+/* 결과 위쪽 버튼 28, 시험 내기 안의 버튼 38 */
+.bycls .resbar{min-height:28px}.bycls .resbar :is(.pickb,.small-btn){min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px}
+.ctop~.box .classgrid label{min-height:38px}.ctop~.box .segs.compact .seg{min-height:38px;height:38px;padding:0 14px;border-radius:9px;font-size:14px}.ctop~form :is(.primary,.small-btn){min-height:38px;height:38px!important;font-size:15px}.ctop select.select,.ctop .input,.ctop~form .input{height:38px;min-height:38px}
+@media (min-width:761px){
+  .t.fit:is(.mng,.plt) :is(td,th){text-align:center}.t.fit:is(.mng,.plt) :is(.tags,.rb){justify-content:center}.t.fit.mng .rowname{justify-content:center;text-align:center;margin-inline:auto}.t.fit.mng tr.sel>td[colspan]{text-align:left}
+}
+@media (max-width:760px){.tbar .pfil.pfil{flex:1 1 0;width:auto;min-width:0;height:34px;min-height:34px;font-size:16px}.bycls .resbar :is(.pickb,.small-btn){min-height:34px;height:34px}}
