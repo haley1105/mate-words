@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230054711';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230054711';
-import { readOld, planImport } from './roster.js?v=20261230054711';
-import { toBoard, snap, changes } from './records.js?v=20261230054711';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230055355';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230055355';
+import { readOld, planImport } from './roster.js?v=20261230055355';
+import { toBoard, snap, changes } from './records.js?v=20261230055355';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -2378,7 +2378,8 @@ function peopleStudents() {
       <td data-l="쓰는 메뉴"><div class="tags">${['test', 'words', 'mbest'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
   const form = (isNew || cur) ? studentForm(cur) : '';
   return `<div class="pgrid"><div class="pmain">
-    <div class="tbar">${D.students.length ? `<select class="i pfil" data-ch="p-cls" aria-label="반 고르기"><option value="">전체 반</option>${D.classes.map(c => `<option value="${c.id}" ${S.pcls === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('')}${D.students.some(s => !clsOf(s.classId)) ? `<option value="none" ${S.pcls === 'none' ? 'selected' : ''}>반 없음</option>` : ''}</select><input class="i pfil" id="p-q" type="search" placeholder="이름 찾기" aria-label="학생 이름 찾기" autocomplete="off" value="${esc(S.pq || '')}">` : ''}${newBtn('p-new', '', isNew, '학생 추가')}${D.students.length ? `<span class="mut sm" id="p-n" role="status">${pCount()}</span>` : ''}<span class="push"></span><button class="b" data-a="im-open">예전 진도표에서 가져오기</button></div>
+    <div class="tbar">${D.students.length ? `<select class="i pfil" data-ch="p-cls" aria-label="반 고르기"><option value="">전체 반</option>${D.classes.map(c => `<option value="${c.id}" ${S.pcls === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('')}${D.students.some(s => !clsOf(s.classId)) ? `<option value="none" ${S.pcls === 'none' ? 'selected' : ''}>반 없음</option>` : ''}</select><input class="i pfil" id="p-q" type="search" placeholder="이름 찾기" aria-label="학생 이름 찾기" autocomplete="off" value="${esc(S.pq || '')}">` : ''}${newBtn('p-new', '', isNew, '학생 추가')}${D.students.length ? `<span class="mut sm" id="p-n" role="status">${pCount()}</span>` : ''}<span class="push"></span>${noPins().length ? `<button class="b" data-a="p-pinall">PIN 없는 ${noPins().length}명 ${ALL_PIN}로</button>` : ''}<button class="b" data-a="im-open">예전 진도표에서 가져오기</button></div>
+    ${S.pinNote ? `<div class="pinnote" role="status"><div>${S.pinNote.map(x => `<p>${esc(x)}</p>`).join('')}</div><button class="b" data-a="p-pinok">확인</button></div>` : ''}
     ${D.students.length ? `<div class="tscroll"><table class="t fit mng"><thead><tr><th scope="col" style="width:14%">이름</th><th scope="col" style="width:13%">PIN</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div><div class="empty" id="p-none" ${L.some(pShow) ? 'hidden' : ''}>찾는 학생이 없어요.</div>`
       : '<div class="empty">아직 학생이 없어요. 학생 추가를 눌러 주세요.</div>'}
   </div>${form}</div>${gradeList()}<datalist id="teacher-list">${[...new Set([...D.classes.map(c => (c.teacher || '').trim()), ...D.students.map(s => s.teacher || '')])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
@@ -2475,6 +2476,8 @@ async function mateAction(a, ds) {
     case 'p-pick': case 'p-new': { const id = a === 'p-new' ? 'new' : ds.id; S.pStu = S.pStu === id && ds.v !== 'pin' ? null : id; // 다시 누르면 닫혀요
       S.formErr = ''; render();
       const f = $app().querySelector('.pform'); if (f && f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'start' }); if (ds.v === 'pin' && f) f.querySelector('[name=pin]').focus({ preventScroll: true }); return true; } // 휴대폰에서는 명단 아래에 열려서 그쪽으로 옮겨 줘요
+    case 'p-pinall': await pinAll(); return true;
+    case 'p-pinok': S.pinNote = null; render(); return true;
     case 'p-cancel': if (S.pStu === 'new') delete newDraft['person-save']; S.pStu = null; S.formErr = ''; render(); return true;
     case 'p-del': { const s = D.students.find(x => x.id === ds.id); if (!s) return true;
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
@@ -2567,17 +2570,39 @@ async function mateForm(name, fd, form) {
 
 /* ───────── 예전 진도표에서 학생 명단 가져오기 (예전 진도표는 읽기만 해요) ───────── */
 async function makeLogin(cur, up, pin) {
-  const { id, login, ...rest } = cur, doc = { ...rest, ...up, tools: { ...up.tools, words: true } };
-  try {
-    const nid = await store.giveLogin(id, doc, pin);
-    if (nid !== id) {
-      for (const t of D.tests.filter(t => (t.studentIds || []).includes(id))) { t.studentIds = t.studentIds.map(x => (x === id ? nid : x)); await store.update('tests', t.id, { studentIds: t.studentIds }); }
-      await store.remove('students', id);
-    }
-    D.students = D.students.map(x => (x === cur ? { id: nid, ...doc, ...(store.mode === 'demo' ? { pin } : {}) } : x));
-    S.pStu = nid; toast(`${doc.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})${await keepPin(nid, pin, id)}`);
-  } catch (e) { S.formErr = e.message; }
+  try { const [nid, note] = await loginFor(cur, up, pin); S.pStu = nid; toast(`${up.name || cur.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})${note}`); }
+  catch (e) { S.formErr = e.message; }
   render();
+}
+// 로그인을 만들고 학생 번호를 바꿔요. 중간에 끊겨도 다시 하면 이어서 돼요 (예전 번호는 맨 마지막에 지워요)
+async function loginFor(cur, up, pin) {
+  const { id, login, ...rest } = cur, doc = { ...rest, ...up, tools: { ...up.tools, words: true } }, nid = await store.giveLogin(id, doc, pin);
+  if (nid !== id) {
+    for (const t of D.tests.filter(t => (t.studentIds || []).includes(id))) { const ids = t.studentIds.map(x => (x === id ? nid : x)); await store.update('tests', t.id, { studentIds: ids }); t.studentIds = ids; }
+    await store.remove('students', id);
+  }
+  D.students = D.students.map(x => (x.id === id ? { id: nid, ...doc, ...(store.mode === 'demo' ? { pin } : {}) } : x));
+  return [nid, await keepPin(nid, pin, id)];
+}
+// PIN이 없는 학생 모두에게 1234를 한 번에. 이미 PIN이 있는 학생(••••)과 졸업생은 빼요
+const ALL_PIN = '1234', noPins = () => D.students.filter(s => s.login === false && gradeNow(s) !== '졸업').sort((a, b) => gradeAt(a) - gradeAt(b) || a.name.localeCompare(b.name, 'ko'));
+async function pinAll() {
+  const L = noPins(); if (!L.length || busy) return;
+  if (!await sure(`PIN이 없는 학생 ${L.length}명의 PIN을 모두 ${ALL_PIN}로 만들까요? 이미 PIN이 있는 학생은 바뀌지 않아요. PIN이 생긴 학생은 Words가 켜져요.`)) return;
+  await guarded(async () => {
+    const uid = store.user.uid, same = [], lost = []; let n = 0, stop = ''; S.pinNote = null; render();
+    for (const s of L) {
+      if (!store.user || store.user.uid !== uid) return;
+      toast(`PIN을 만드는 중이에요 (${n + same.length + 1}/${L.length}). 화면을 닫지 마세요`);
+      try { const [nid, note] = await loginFor(s, { tools: toolsOf(s) }, ALL_PIN); n++; if (note) lost.push(s.name); if (S.pStu === s.id) S.pStu = nid; }
+      catch (e) { console.error(e); if (e.same) { same.push(s.name); continue; }
+        stop = /too-many|quota/.test(e.code || '') ? '한 번에 만들 수 있는 수를 넘었어요. 한 시간쯤 뒤에 다시 누르면 남은 학생만 이어서 만들어요.' : `${e.message} 다시 누르면 남은 학생만 이어서 만들어요.`; break; }
+    }
+    if (!store.user || store.user.uid !== uid) return;
+    const left = L.length - n - same.length;
+    S.pinNote = [`${n}명의 PIN을 ${ALL_PIN}로 만들었어요.`, left ? `${left}명은 아직이에요. ${stop}` : '', same.length ? `${same.join(', ')} 학생은 같은 이름의 계정이 이미 있어서 만들지 못했어요. 이름을 눌러 이름 뒤에 숫자를 붙이고 PIN을 적어 주세요.` : '', lost.length ? `${lost.join(', ')} 학생은 로그인은 되지만 목록에 번호를 적어 두지 못했어요.` : ''].filter(Boolean);
+    document.getElementById('toast').classList.remove('show'); render();
+  });
 }
 // PIN을 잊은 학생에게 새 PIN 주기. 실제 사이트에서는 로그인 계정이 새로 생겨서 기록도 새 번호로 옮겨요 (store.renewPin)
 async function changePin(cur, up, pin) {
@@ -3025,15 +3050,15 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230054711'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230055355'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq;
-    if (!u) { D.sets = []; D.pins = null; newDraft = {}; if (!demo) lvEnd(); render(); return; }
+    if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230054711').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230055355').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
