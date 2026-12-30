@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230102903';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230102903';
-import { toBoard, snap, changes } from './records.js?v=20261230102903';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230105452';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230105452';
+import { toBoard, snap, changes } from './records.js?v=20261230105452';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -313,7 +313,7 @@ addEventListener('popstate', e => {
   if (st.uid !== store.user.uid) { navCur = null; navSync(); return; }
   if (st.temp) { history.back(); return; }
   navCur = st;
-  if (c.temp && c.base === st.base && c.temp === 'dlg') { act(brd && brd.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : 'h-close', {}); return; }
+  if (c.temp && c.base === st.base && c.temp === 'dlg') { act(brd && brd.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : S.pStu ? 'p-close' : 'h-close', {}); return; }
   if (pauseTest() && S.study && S.study.testId && !S.study.done) toast('나중에 이어서 볼 수 있어요');
   if (brd && isTeacher()) { if (S.tab !== st.s.tab) brd.reset(); brd.setSub(st.s.tab, st.sub); }
   Object.assign(S, st.s, { study: null, ct: null, assign: null, edit: false, formErr: '', pStu: null, pCls: null });
@@ -2416,19 +2416,19 @@ function peopleStudents() {
       <td data-l="학년">${esc(gradeNow(s)) || '<span class="mut">-</span>'}</td><td data-l="반">${c ? esc(c.name) : '<span class="mut">-</span>'}</td><td data-l="선생님">${esc(teacherOf(s)) || '<span class="mut">-</span>'}</td>
       <td data-l="쓰는 메뉴"><div class="tags">${['test', 'words', 'mbest'].filter(k => tl[k]).map(tag).join('')}</div></td></tr>`; }).join('');
   const form = (isNew || cur) ? studentForm(cur) : '';
-  return `<div class="pgrid"><div class="pmain">
+  return `<div class="pmain">
     <div class="tbar">${D.students.length ? `<select class="i pfil" data-ch="p-cls" aria-label="반 고르기"><option value="">전체 반</option>${D.classes.map(c => `<option value="${c.id}" ${S.pcls === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('')}${D.students.some(s => !clsOf(s.classId)) ? `<option value="none" ${S.pcls === 'none' ? 'selected' : ''}>반 없음</option>` : ''}</select><input class="i pfil" id="p-q" type="search" placeholder="이름 찾기" aria-label="학생 이름 찾기" autocomplete="off" value="${esc(S.pq || '')}">` : ''}${newBtn('p-new', '', isNew, '학생 추가')}${D.students.length ? `<span class="mut sm" id="p-n" role="status">${pCount()}</span>` : ''}<span class="push"></span>${noPins().length ? `<button class="b" data-a="p-pinall">PIN 없는 ${noPins().length}명 ${ALL_PIN}로</button>` : ''}</div>
     ${S.pinNote ? `<div class="pinnote" role="status"><div>${S.pinNote.map(x => `<p>${esc(x)}</p>`).join('')}</div><button class="b" data-a="p-pinok">확인</button></div>` : ''}
     ${D.students.length ? `<div class="tscroll"><table class="t fit mng"><thead><tr><th scope="col" style="width:14%">이름</th><th scope="col" style="width:13%">PIN</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:18%">반</th><th scope="col" style="width:13%">선생님</th><th scope="col">쓰는 메뉴</th></tr></thead><tbody>${rows}</tbody></table></div><div class="empty" id="p-none" ${L.some(pShow) ? 'hidden' : ''}>찾는 학생이 없어요.</div>`
       : '<div class="empty">아직 학생이 없어요. 학생 추가를 눌러 주세요.</div>'}
-  </div>${form}</div>${gradeList()}<datalist id="teacher-list">${[...new Set([...D.classes.map(c => (c.teacher || '').trim()), ...D.students.map(s => s.teacher || '')])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
+  </div>${form}${gradeList()}<datalist id="teacher-list">${[...new Set([...D.classes.map(c => (c.teacher || '').trim()), ...D.students.map(s => s.teacher || '')])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko')).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 }
 function studentForm(s) {
   const tl = toolsOf(s || { tools: { mbest: false } }), isNew = !s, noPin = !!s && s.login === false, askPin = !demo && !!s && !!D.pins && !pinOf(s);
   const sw = (k, text) => `<label class="tool-row"><span class="tool-txt"><b>${TOOL[k]}</b><span class="mut sm">${text}</span></span><span class="switch"><input type="checkbox" name="t_${k}" ${tl[k] ? 'checked' : ''}><i aria-hidden="true"></i><em aria-hidden="true"></em></span></label>`;
   const opts = `<option value="">반 없음</option>` + D.classes.map(c => `<option value="${c.id}" ${s && s.classId === c.id ? 'selected' : ''}>${esc(D.classes.some(x => x !== c && x.name === c.name) ? clsName(c) : c.name)}</option>`).join('');
-  return `<section class="pform" aria-label="학생 정보"><form data-form="person-save" class="pf">
-    <h2>${isNew ? '새 학생' : esc(s.name)}</h2>
+  // 표는 그대로 두고 위에 뜨는 창(Haley). 바깥을 누르거나 Esc로 닫아도 새 학생에 적던 내용은 남아요
+  return `<div class="dback" data-a="p-close"></div><div class="dlg pin pform" role="dialog" aria-modal="true" aria-labelledby="p-t" tabindex="-1" ${isNew ? '' : 'data-autofocus'}><div class="dhead"><h2 id="p-t">${isNew ? '새 학생' : esc(s.name)}</h2>${isNew ? '' : `<span>${esc([gradeNow(s), (clsOf(s.classId) || {}).name].filter(Boolean).join(', '))}</span>`}</div><form data-form="person-save" class="dbody pf">
     <div class="pf-grid">
       ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : noPin ? `<label>이름<input class="i" name="name" required autocomplete="off" value="${esc(s.name)}"></label>` : ''}
       <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
@@ -2440,7 +2440,7 @@ function studentForm(s) {
     ${sw('test', '반 교재로 매 수업 단어시험을 봐요')}${sw('words', '반에 배정된 Words 세트로 공부해요')}${sw('mbest', '오전·방학 엠베스트 강의를 들어요')}
     <div class="err">${esc(S.formErr)}</div>
     <div class="pf-btns">${isNew ? '' : `<button type="button" class="g danger" data-a="p-del" data-id="${s.id}">삭제</button>`}<button type="button" class="b" data-a="p-cancel">취소</button><button class="b k" type="submit">${isNew ? '추가' : '저장'}</button></div>
-  </form></section>`;
+  </form></div>`;
 }
 function peopleClasses() {
   const edit = S.pCls;
@@ -2545,6 +2545,11 @@ const calForm = c => `<div class="dback" data-a="h-close"></div><div class="dlg"
     <label>시작<input class="i" type="date" name="from" value="${c.from}" required></label><label>끝 (하루면 비워 두기)<input class="i" type="date" name="to"></label>
     <label class="w">수업<select class="i" name="off"><option value="1">시험과 수업이 없어요</option><option value="0">평소처럼 나가요</option></select></label>
     <div class="pf-btns w"><button class="b" type="button" data-a="h-close">취소</button><button class="b k" type="submit">추가</button></div></form></div>`;
+// 학생 창 닫기. keep: 새 학생에 적던 내용 남기기. 닫으면 누르던 자리로 돌아가요
+function pClose(keep) {
+  const id = S.pStu; if (id === 'new' && !keep) delete newDraft['person-save']; S.pStu = null; S.formErr = ''; render();
+  const b = $app().querySelector(id === 'new' ? '[data-a="p-new"]' : `.rowname[data-id="${CSS.escape(id || '')}"]`); if (b) b.focus({ preventScroll: true });
+}
 async function mateAction(a, ds) {
   if (a === 'lv-hol') { await guarded(() => lvHolMove(ds.v === 'add')); return true; }
   if (a === 'lv-login') { lvStart(true); render(); return true; }
@@ -2556,10 +2561,11 @@ async function mateAction(a, ds) {
     case 'psub': S.psub = ds.v; S.pStu = null; S.pCls = null; S.formErr = ''; render(); return true;
     case 'p-pick': case 'p-new': { const id = a === 'p-new' ? 'new' : ds.id; S.pStu = S.pStu === id && ds.v !== 'pin' ? null : id; // 다시 누르면 닫혀요
       S.formErr = ''; render();
-      const f = $app().querySelector('.pform'); if (f && f.getBoundingClientRect().top > innerHeight - 160) f.scrollIntoView({ block: 'start' }); if (ds.v === 'pin' && f) f.querySelector('[name=pin]').focus({ preventScroll: true }); return true; } // 휴대폰에서는 명단 아래에 열려서 그쪽으로 옮겨 줘요
+      const f = $app().querySelector('.pform'); if (ds.v === 'pin' && f) f.querySelector('[name=pin]').focus({ preventScroll: true }); return true; }
+    case 'p-close': pClose(S.pStu === 'new'); return true;
     case 'p-pinall': await pinAll(); return true;
     case 'p-pinok': S.pinNote = null; render(); return true;
-    case 'p-cancel': if (S.pStu === 'new') delete newDraft['person-save']; S.pStu = null; S.formErr = ''; render(); return true;
+    case 'p-cancel': pClose(false); return true;
     case 'p-del': { const s = D.students.find(x => x.id === ds.id); if (!s) return true;
       if (!await sure(`${s.name} 학생을 삭제할까요? 이 학생은 더 이상 들어올 수 없어요.`)) return true;
       await guarded(async () => { await store.deleteStudent(s.id); if (D.pins && D.pins[s.id]) { await store.keepPin(s.id, '').catch(() => {}); delete D.pins[s.id]; } await lvGone(s.links); D.students = D.students.filter(x => x.id !== s.id); S.pStu = null; toast(`${s.name} 학생을 삭제했어요`); render(); }); return true; }
@@ -2627,7 +2633,7 @@ async function mateForm(name, fd, form) {
         S.formErr = ''; await guarded(() => changePin(cur, up, pin)); return true; }
     }
     S.formErr = '';
-    await guarded(async () => { await store.update('students', cur.id, up); Object.assign(cur, up); toast(`${cur.name} 학생 정보를 저장했어요`); render(); });
+    await guarded(async () => { await store.update('students', cur.id, up); Object.assign(cur, up); toast(`${cur.name} 학생 정보를 저장했어요`); pClose(); });
     return true;
   }
   if (name === 'class-save') {
@@ -2655,7 +2661,7 @@ async function mateForm(name, fd, form) {
 
 /* ───────── 학생 로그인(PIN) 만들기·바꾸기 ───────── */
 async function makeLogin(cur, up, pin) {
-  try { const [nid, note] = await loginFor(cur, up, pin); S.pStu = nid; toast(`${up.name || cur.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})${note}`); }
+  try { const [, note] = await loginFor(cur, up, pin); S.pStu = null; toast(`${up.name || cur.name} 학생이 이제 로그인할 수 있어요 (PIN ${pin})${note}`); }
   catch (e) { S.formErr = e.message; }
   render();
 }
@@ -2701,11 +2707,11 @@ async function changePin(cur, up, pin) {
       if (S.resStu === id) S.resStu = nid;
     }
     D.students = D.students.map(x => (x === cur ? { id: nid, ...doc, ...(store.mode === 'demo' ? { pin } : {}) } : x));
-    S.pStu = nid; toast(`${doc.name} 학생의 PIN을 바꿨어요 (새 PIN ${pin})${await keepPin(nid, pin, id)}`);
+    S.pStu = null; toast(`${doc.name} 학생의 PIN을 바꿨어요 (새 PIN ${pin})${await keepPin(nid, pin, id)}`);
   } catch (e) {
     // 지금 쓰는 PIN을 그대로 적었으면 맞는 번호라는 뜻이라, 목록에 보이게만 해요
     if (e.message === SAME_PIN && !demo && D.pins && !pinOf(cur)) {
-      try { await store.update('students', id, up); Object.assign(cur, up); toast(`${cur.name} 학생이 지금 쓰는 PIN이 맞아요${await keepPin(id, pin) || '. 이제 목록에 보여요'}`); } catch (x) { S.formErr = x.message; }
+      try { await store.update('students', id, up); Object.assign(cur, up); S.pStu = null; toast(`${cur.name} 학생이 지금 쓰는 PIN이 맞아요${await keepPin(id, pin) || '. 이제 목록에 보여요'}`); } catch (x) { S.formErr = x.message; }
     } else S.formErr = e.message;
   }
   render();
@@ -2900,7 +2906,7 @@ addEventListener('keydown', e => {
 // 데모의 기록 창과 일정 추가 창: Esc로 닫고, Tab은 창 안에서만 돌아요
 document.addEventListener('keydown', e => {
   const box = $app().querySelector('.dlg'); if (!box) return;
-  if (e.key === 'Escape') { e.preventDefault(); act(brd && brd.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : 'h-close', {}); }
+  if (e.key === 'Escape') { e.preventDefault(); act(brd && brd.isOpen() ? 'bd-close' : S.gv && S.gv.ed ? 'gv-close' : S.pStu ? 'p-close' : 'h-close', {}); }
   if (e.key === 'Tab') { const L = [...box.querySelectorAll('button,input,select')], i = L.indexOf(document.activeElement), to = e.shiftKey ? (i <= 0 ? L[L.length - 1] : null) : i === L.length - 1 ? L[0] : null; if (to) { e.preventDefault(); to.focus(); } }
 });
 // 이름·PIN 칸에서 엔터를 누르면 바로 추가돼요 (버튼 없이)
@@ -3047,7 +3053,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230102903'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230105452'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3055,7 +3061,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230102903').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230105452').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

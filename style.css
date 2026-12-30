@@ -340,13 +340,9 @@ table.t{width:100%;border-collapse:collapse}
 @media (max-width:760px){.band{padding-block:10px}.wkb{width:44px;height:44px}.homeb{min-height:44px}.tseg{margin-left:0;flex:1 1 100%}.tseg button{min-height:44px}.mhead .logo svg{height:22px}.tabs{gap:0;padding:0 14px}.tab{flex:1 1 auto;padding:0 2px;font-size:14px;gap:4px}.tab .dot{width:7px;height:7px}}
 
 /* 학생·반 */
-.pgrid{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-start}
-.pmain{flex:999 1 560px;min-width:0}
 .pmain table.t{min-width:620px}
 .t tr.sel .rowname{padding:0 6px;margin-left:-6px;border-radius:6px;background:var(--mark);text-decoration:none}
 .pinno{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.05em}.pinno.dim{color:var(--sub);font-weight:400}.b.pinmk{min-height:28px;height:28px;padding:0 12px;border:1px solid #bdbdbd;border-radius:7px;font-size:14px;font-weight:500;background:#fff}
-.pform{flex:1 1 360px;box-sizing:border-box;padding:20px 24px;border:1px solid #d5d5ce;border-radius:16px}
-.pform h2{display:inline-block;margin:0 0 14px;padding:0 6px;font-size:24px;border-radius:6px;background:linear-gradient(transparent 52%,var(--mark) 52%)}
 .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .pf-grid label,.cform>label,.hform label{display:flex;flex-direction:column;gap:4px;font-size:14px}
 .tool-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
@@ -385,7 +381,7 @@ table.t{width:100%;border-collapse:collapse}
 .calrow{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;min-height:52px;border-top:1px solid var(--line)}.calrow b{flex:0 0 250px}.calrow .g{margin-left:auto}
 @media (max-width:760px){.calh span{padding:8px 0;text-align:center}.cald{justify-content:center;padding:4px 0}.calev{margin:0 2px;padding:0 3px;font-size:12px;letter-spacing:-.03em;text-overflow:clip}.calrow{padding:8px 0}.calrow b{flex:1 1 100%}}
 .hform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding-block:20px}.hform .w{grid-column:1/-1}.hform .i{width:100%;min-width:0;box-sizing:border-box}
-@media (max-width:600px){.pf-grid{grid-template-columns:1fr}.pform{padding:18px 16px}.days{flex-wrap:wrap}}
+@media (max-width:600px){.pf-grid{grid-template-columns:1fr}.days{flex-wrap:wrap}}
 
 /* 예전 진도표에서 가져오기 */
 
@@ -946,3 +942,4 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 /* 제목 띠: 화살표, 날짜, 오늘 진도 사이를 같은 간격으로 (Haley) */
 .band .bd2{display:inline-block;margin-left:35px}@media (max-width:760px){.band .bd2{margin-left:14px}}
 .mnew{display:grid;gap:4px;padding-top:14px;border-top:1px solid var(--line)}.mnew>b{font-size:15px;font-weight:600}.mnw{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-top:6px}.mnw>.b{height:36px;min-height:36px;padding:0 16px}@media (max-width:500px){.mnw{grid-template-columns:1fr 1fr}.mnw>.b{grid-column:1/-1}}
+.dlg.pform{width:min(560px,calc(100vw - 24px))}.dlg.pform .dbody{padding-top:16px}.dlg.pform .dbody>p{padding:0 0 4px}.dlg.pform .err:empty{display:none}
