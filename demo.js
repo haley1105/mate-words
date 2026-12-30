@@ -346,7 +346,7 @@ ST.forEach((s, i) => { s.sb = []; const list = s.mb.map(m => ({ sub: m[0], cours
 
 const comes = () => ST.map((s, i) => [s, i]).filter(([s]) => s.days.includes(wd) || onDay(s, NOW).length || mOn(s, NOW).length).sort(([a], [b]) => a.time.localeCompare(b.time));
 const here = comes();
-const B = { tk: ['', ''], dl: null, st: null, bk: null, sub: { today: 0, wtest: 0, mbest: 0 },  ty: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], who: 4, mc: NOW, mm: '', mu: '', fresh: false };
+const B = { tk: ['', ''], dl: null, st: null, bk: null, sub: { today: 0, wtest: 0, mbest: 0, hw: 0 }, hg: '', ho: false, ha: false,  ty: {}, cur: NOW, grade: '', byG: false, hp: 0, hs: 0, hb: '', at: null, d: null, by: 0, cls: here[0] ? here[0][0].cls : CLS[0][0], who: 4, mc: NOW, mm: '', mu: '', fresh: false };
 // 오늘 기록 예시: 몇 명은 끝냈고, 한 명은 결석이에요
 here.forEach(([s, i], q) => { if (HOL[NOW] || ![0, 1, 2, 4, 6].includes(q)) return; const out = q === 6;
   if (s.books[0]) setRec(s.books[0], NOW, out ? { status: 'absent' } : { status: 'done', total: 30, wrong: [2, 0, 1, 0, 3][q] }); const u = q !== 1 && s.sb.find(u => mDue(u, NOW));
@@ -370,7 +370,7 @@ const sj = n => `style="--mark:${(SJ[n] || ['#e6e3dc', '#77736b'])[0]};--sd:${(S
 const bdg = n => `<span class="bdg" ${sj(n)}>${n}</span>`;
 const pg = (p, l, r = '') => `<div class="pg" style="--p:${p}"><span class="grow">${l}</span><span class="num">${r}</span></div>`;
 const seg = (tab, names) => `<div class="tseg" role="group" aria-label="하위 메뉴">${names.map((n, i) => `<button data-a="bd-sub" data-v="${tab}" data-i="${i}" aria-pressed="${B.sub[tab] === i}">${n}</button>`).join('')}</div>`;
-const segs = tab => seg(tab, { today: ['학년별', '선생님별'], wtest: ['오늘 시험', '진도 설정', '기록'], mbest: ['진도', '과목 설정', '수업', '기록'] }[tab]);
+const segs = tab => seg(tab, { today: ['학년별', '선생님별'], wtest: ['오늘 시험', '진도 설정', '기록'], mbest: ['진도', '과목 설정', '수업', '기록'], hw: ['학생별', '숙제별'] }[tab]);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let EX = '<p class="exnote">예시 화면이에요. 눌러 볼 수 있지만 지어낸 학생이고, 새로고침하면 기록이 처음으로 돌아가요.</p>';
 const CHEV = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -387,34 +387,79 @@ const tcell = (go, on, abs, book, unit, res, say) => { const t = go ? 'button' :
 const me = s => (D.students || []).find(x => (LV ? x.id === s.uid : x.name === s.name));
 const own = s => LV ? s.tch : ((D.students || []).find(x => x.name === s.name) || {}).teacher || '';   // 관리에서 학생에게 따로 적은 선생님
 const tOf = s => own(s) || ((D.classes || []).find(c => c.name === s.cls) || {}).teacher || (CLS.find(c => c[0] === s.cls) || [])[1] || '';
-// 숙제: 선생님이 낸 Words 시험. 일주일 안에 낸 것과, 한 달 안에 냈는데 아직 안 본 것. 학생이 보면 저절로 체크돼요
-function homework(s) {
-  const u = me(s); if (!u) return [];
-  const day = 864e5, ago = t => (t.from ? pd(NOW) - pd(t.from) : Date.now() - (t.createdAt || 0)), ended = t => (t.until ? NOW > t.until : t.closed);
-  return (D.tests || []).filter(t => !t.paper && (t.studentIds && t.studentIds.length ? t.studentIds.includes(u.id) : (t.classIds || []).includes(u.classId)))
-    .map(t => ({ t, sub: (D.subs || []).filter(x => x.testId === t.id && x.uid === u.id).sort((a, b) => (a.at || 0) - (b.at || 0))[0] })) // 처음 본 점수
-    .filter(({ t, sub }) => (sub || !ended(t)) && !(t.from && NOW < t.from) && (ago(t) < 7 * day || (!sub && ago(t) < 30 * day))).reverse()
-    .sort((a, b) => !!a.sub - !!b.sub || (a.sub ? b.sub.at - a.sub.at : (a.t.until || '9').localeCompare(b.t.until || '9'))); // 안 본 것 먼저(마감이 빠른 순), 본 것은 최근 순
-}
-/* ── 학원앱(ilovematestudy)에서 낸 숙제 (Haley) ── 학원앱의 "숙제 진행"과 같은 자료를 읽기만 해요(app.js의 hwLoad). 학생은 이름으로 찾아요.
-   HW.data: { hw: [{ title, kind, given 낸 날, due 마감, mat 앱 자료, memo, rows: [{ name, done, day, score, low }] }] } */
-const HW = { on: false, busy: false, err: '', data: null }, nk = v => String(v || '').replace(/\s+/g, '');
+/* ── 숙제 탭 (Haley) ── 학원앱(ilovematestudy)에서 낸 숙제를 읽기만 해요(app.js의 hwApp). 학생은 이름으로 찾아요.
+   HW.data: { hw: [{ id, title, kind, given 낸 날, due 마감, mat 앱 자료 번호, rows: [{ name, done, day, low }] }], students: [{ name, grade }] }
+   HW.rep: { 자료 번호: { st: 'wait'|'ok'|'err', rows: [{ name, first: { score, took, wrong[] }, retries, done, left }] } } — 학원앱의 시험 리포트. 창을 열 때만 받아 와요 */
+const HW = { on: false, busy: false, err: '', data: null, rep: {} }, nk = v => String(v || '').replace(/\s+/g, ''), hDay = v => String(v || '').slice(0, 10);
 export const setHw = ({ close, ...v }) => { Object.assign(HW, v); if (close && B.dl && B.dl.t === 'hwk') B.dl = null; };
-function appHw(s) {
-  if (!HW.data) return [];
-  const name = nk((me(s) || s).name), by = new Map(), day = v => String(v || '').slice(0, 10);
-  for (const x of HW.data.hw || []) { const r = (x.rows || []).find(r => nk(r.name) === name); if (!r) continue;
-    const t = String(x.title || ''), m = /\s*[\u2460-\u2473]\s*$/; // "단어 ①, 단어 ②"처럼 나눠 낸 숙제는 학원앱처럼 하나로 모아요
-    const base = m.test(t) ? t.replace(m, '').replace(/\s*\([^)]*번\)/, '') : t, k = m.test(t) ? [base, x.kind, x.due, x.memo].join('|') : by.size + '#';
-    by.set(k, [...(by.get(k) || []), { x, r, base }]); }
-  return [...by.values()].map(g => { const { x, base } = g[0], n = g.filter(q => q.r.done).length, done = n === g.length, one = g.length === 1 && g[0].r, at = g.map(q => day(q.r.day)).sort().pop(), sc = one && one.done && one.score !== '' && one.score != null ? String(one.score) : '';
-    return { title: base, k: String(x.kind || '숙제'), done, due: day(x.due), given: day(x.given), at: at || day(x.given), res: done ? sc + (/^\d+$/.test(sc) ? '점' : '') : g.length > 1 && n ? `${n}/${g.length}` : one && one.low != null ? '다시' : '' }; })
-    .filter(h => (!h.given || h.given <= NOW) && (h.done ? h.at >= add(NOW, -7) : h.due ? h.due >= add(NOW, -7) : h.given >= add(NOW, -30)));
+export const hwRep = () => HW.rep, hwOpen = () => !!B.dl && ['hws', 'hwn'].includes(B.dl.t);
+const hToday = () => (LV ? iso(new Date()) : NOW);
+// 관리 명단의 학년이 먼저, 명단에 없는 학생은 학원앱에 적힌 학년("1" → 고1, "중2")
+function hGrade(name) { const s = ST.find(s => nk(LV ? (me(s) || s).name : s.name) === name); if (s) return s.grade; const g = String(((HW.data.students || []).find(x => nk(x.name) === name) || {}).grade || ''); return !g ? '' : /^\d$/.test(g) ? '고' + g : esc(g); }
+// "단어 ①, 단어 ②"처럼 나눠 낸 숙제는 학원앱처럼 하나로 모아요
+function hList() {
+  const by = new Map(), from = add(hToday(), -14);
+  for (const x of (HW.data && HW.data.hw) || []) { const t = String(x.title || ''), m = /\s*[\u2460-\u2473]\s*$/, f = m.test(t), g = hDay(x.given), due = hDay(x.due);
+    if (!B.ha && g < from && !(due && due >= hToday())) continue;
+    const base = f ? t.replace(m, '').replace(/\s*\([^)]*번\)/, '') : t, k = f ? [base, x.kind, x.due, x.memo, (x.groups || []).join(), (x.solo || []).join()].join('|') : 'i' + x.id;
+    by.has(k) ? by.get(k).items.push(x) : by.set(k, { id: String(x.id), title: base, kind: String(x.kind || '숙제'), given: g, due, items: [x] }); }
+  for (const h of by.values()) h.items.sort((a, b) => String(a.title).slice(-1).localeCompare(String(b.title).slice(-1)));
+  return [...by.values()];
+}
+const hNames = h => [...new Map(h.items.flatMap(x => (x.rows || []).map(r => [nk(r.name), String(r.name)]))).entries()].map(([k, name]) => ({ k, name, grade: hGrade(k) })).filter(s => !B.hg || s.grade === B.hg).sort((a, b) => gRank(a.grade) - gRank(b.grade) || a.name.localeCompare(b.name, 'ko'));
+// 한 학생이 그 숙제를 했는지: [종류, 글자]
+function hState(h, k, items = h.items) { const rs = items.map(x => (x.rows || []).find(r => nk(r.name) === k)).filter(Boolean), n = rs.filter(r => r.done).length;
+  if (!rs.length) return null; if (n === rs.length) return ['ok', '했어요']; if (h.due && h.due < hToday()) return ['no', n ? `${n}/${rs.length} 했어요` : '안 했어요'];
+  return rs.some(r => !r.done && r.low != null) ? ['re', '다시 풀기'] : n ? ['re', `${n}/${rs.length} 했어요`] : ['', '아직']; }
+const hTag = s => `<span class="hst" data-s="${s[0]}">${s[1]}</span>`, hWhen = h => (h.due ? `${short(h.due)}까지` : `${short(h.given)} 냄`);
+function hwBoard() {
+  const L = hList(), all = [...new Map(((HW.data && HW.data.hw) || []).flatMap(x => (x.rows || []).map(r => [nk(r.name), 1]))).keys()], G = [...new Set(all.map(hGrade))].filter(Boolean).sort((a, b) => gRank(a) - gRank(b)); if (B.hg && !G.includes(B.hg)) B.hg = '';
+  const pick = (a, v, on, t) => `<button class="pickb" data-a="${a}" data-v="${v}" aria-pressed="${on}">${t}</button>`, byH = B.sub.hw === 1;
+  const link = `<button class="b s" data-a="bd-hwk">${HW.err ? '학원앱 연결 확인' : HW.on ? '학원앱 연결' : '학원앱 연결하기'}</button>`;
+  const bar = `<div class="tbar"><div class="optset" role="group" aria-label="학년">${['', ...G].map(g => pick('bd-hg', g, B.hg === g, g || '전체')).join('')}</div><span class="push two"></span>${byH ? '' : `<button class="b s" data-a="bd-ho" aria-pressed="${B.ho}">안 한 숙제만</button>`}<button class="b s" data-a="bd-ha" aria-pressed="${B.ha}">지난 숙제도 보기</button>${link}</div>`;
+  if (!HW.data) return top('숙제', '학원앱에서 낸 숙제를 봐요.', segs('hw')) + `<div class="empty">${HW.busy || (HW.on && !HW.err) ? '학원앱에서 숙제를 불러오는 중이에요…' : `학원앱과 연결하면 선생님들이 낸 숙제가 여기에 나와요.<br><button class="b k" data-a="bd-hwk">학원앱 연결하기</button>`}</div>`;
+  let n = 0, left = 0, body;
+  if (byH) { const H = L.map(h => ({ h, S: hNames(h) })).filter(x => x.S.length).sort((a, b) => b.h.given.localeCompare(a.h.given)); n = H.length;
+    body = H.length ? `<table class="t fit plt hwt"><thead><tr><th scope="col" style="width:40%">숙제</th><th scope="col" style="width:15%">낸 날</th><th scope="col" style="width:15%">마감</th><th scope="col" style="width:30%">한 학생</th></tr></thead><tbody>${H.map(({ h, S }) => { const d = S.filter(s => hState(h, s.k)[0] === 'ok').length; left += S.length - d;
+      return `<tr class="grp"><th scope="row"><button class="g nmb" data-a="bd-hwn" data-v="${esc(h.id)}" title="누르면 이 숙제를 받은 학생이 모두 나와요">${esc(h.title)}</button><div class="mut sm">${esc(h.kind)}</div></th><td data-l="낸 날">${short(h.given)}</td><td data-l="마감">${h.due ? short(h.due) : ''}</td><td data-l="한 학생">${pg(pct(d, S.length), '', `${d}/${S.length}명`)}</td></tr>`; }).join('')}</tbody></table>` : ''; }
+  else { const M = new Map(); for (const h of L) for (const s of hNames(h)) { const st = hState(h, s.k); if (st[0] !== 'ok') left++; if (B.ho && st[0] === 'ok') continue; (M.get(s.k) || M.set(s.k, { s, L: [] }).get(s.k)).L.push({ h, st }); }
+    const S = [...M.values()].sort((a, b) => gRank(a.s.grade) - gRank(b.s.grade) || a.s.name.localeCompare(b.s.name, 'ko')); n = S.length;
+    body = S.length ? `<table class="t fit plt hwt"><thead><tr><th scope="col" style="width:17%">학생</th><th scope="col" style="width:11%">학년</th><th scope="col" style="width:40%">숙제</th><th scope="col" style="width:16%">마감</th><th scope="col" style="width:16%">했는지</th></tr></thead><tbody>${S.map(({ s, L }) => L.sort((a, b) => (a.st[0] === 'ok') - (b.st[0] === 'ok') || (a.st[0] === 'ok' ? b.h.given.localeCompare(a.h.given) : (a.h.due || '9').localeCompare(b.h.due || '9'))).map(({ h, st }, q) =>
+      `<tr class="${q ? '' : 'grp'}"><th scope="row">${q ? `<span class="again">${esc(s.name)}</span>` : `<button class="g nmb" data-a="bd-hws" data-v="${esc(s.k)}" title="누르면 이 학생의 숙제를 모두 봐요">${esc(s.name)}</button>`}</th><td data-l="학년">${q ? `<span class="again">${s.grade}</span>` : s.grade}</td><td data-l="숙제"><button class="g hnm" data-a="bd-hwn" data-v="${esc(h.id)}" title="누르면 이 숙제를 받은 학생이 모두 나와요">${esc(h.title)}</button></td><td data-l="마감">${h.due ? short(h.due) : ''}</td><td data-l="했는지">${hTag(st)}</td></tr>`).join('')).join('')}</tbody></table>` : ''; }
+  return top('숙제', byH ? `숙제 ${n}개, 아직 안 한 것이 <b>${left}개</b> 있어요.` : `안 한 숙제가 <b>${left}개</b> 있어요. 이름이나 숙제를 누르면 자세히 나와요.`, segs('hw')) + bar + (body ? `<div class="tscroll">${body}</div>` : `<div class="empty">${B.ho && !byH ? '안 한 숙제가 없어요.' : B.ha ? '낸 숙제가 없어요.' : '최근 2주 동안 낸 숙제가 없어요.'}</div>`);
+}
+// 리포트 창: 학생 한 명의 숙제 모두(hws)나 한 숙제를 받은 학생 모두(hwn). 첫 점수·걸린 시간·틀린 문항·다시 풀기·지금 상태
+const hMats = () => { const o = B.dl, xs = o.t === 'hwn' ? (hItem(o) ? [hItem(o)] : []) : hList().filter(h => h.items.some(x => (x.rows || []).some(r => nk(r.name) === o.k))).flatMap(h => h.items); return [...new Set(xs.map(x => x.mat).filter(Boolean).map(String))]; };
+const hOf = o => hList().find(h => h.id === o.id), hItem = o => { const h = hOf(o); return h && (h.items[o.q] || h.items[0]); };
+function hRow(h, x, k) { // 칸 다섯 개
+  const st = hState(h, k, [x]) || ['', '아직']; if (!x.mat) return `<td class="mut" colspan="4">학생이 직접 체크하는 숙제예요</td><td data-l="지금">${hTag(st)}</td>`;
+  const c = HW.rep[x.mat], r = c && c.rows && c.rows.find(r => nk(r.name) === k), f = r && r.first;
+  if (!c || (c.st === 'wait' && !c.rows)) return `<td class="mut" colspan="4">불러오는 중…</td><td data-l="지금">${hTag(st)}</td>`;
+  if (!c.rows) return `<td class="mut" colspan="4">불러오지 못했어요</td><td data-l="지금">${hTag(st)}</td>`;
+  if (!f) return `<td data-l="첫 점수"></td><td data-l="걸린 시간"></td><td data-l="틀린 문항"></td><td data-l="다시 풀기"></td><td data-l="지금">${hTag(st)}</td>`;
+  const w = f.wrong || [], now = !w.length ? ['ok', '다 맞음'] : r.done ? ['ok', '다 고침'] : r.retries ? ['re', '다시 푸는 중'] : ['', '다시 안 풂'];
+  return `<td data-l="첫 점수"><b class="num">${f.score == null ? '-' : esc(f.score) + '점'}</b></td><td data-l="걸린 시간">${esc(f.took || '-')}</td><td data-l="틀린 문항">${w.length ? `<div>${esc(w.join(', '))} <span class="mut sm">${w.length}개</span></div>` : '없음'}</td><td data-l="다시 풀기">${r.retries ? esc(r.retries) + '번' : ''}</td><td data-l="지금"><div>${hTag(now)}${!r.done && r.retries && r.left ? `<div class="mut sm">남은 문항 ${esc(r.left)}</div>` : ''}</div></td>`; }
+function hwRepDialog() {
+  const o = B.dl, one = o.t === 'hwn', h = one && hOf(o), x = one && hItem(o), bad = hMats().some(m => (HW.rep[m] || {}).st === 'err');
+  const cols = (a, b, w) => `<thead><tr><th scope="col" style="width:${w[0]}%">${a}</th>${b ? `<th scope="col" style="width:${w[1]}%">${b}</th>` : ''}${['첫 점수', '걸린 시간', '틀린 문항', '다시 풀기', '지금'].map((t, i) => `<th scope="col" style="width:${w[i + 2]}%">${t}</th>`).join('')}</tr></thead>`;
+  let t, sub, body;
+  if (one) { if (!h) return shell('숙제', '', '<p class="w">이 숙제를 찾지 못했어요. 학원앱에서 내렸을 수 있어요.</p>', '<button class="b" data-a="bd-close">닫기</button>');
+    t = esc(h.title); sub = [esc(h.kind), h.due && `${short(h.due)}까지`].filter(Boolean).join(', ');
+    const S = hNames({ items: [x] }).map(s => [s, hState(h, s.k, [x])]);
+    body = (h.items.length > 1 ? `<div class="optset" role="group" aria-label="나눠 낸 숙제">${h.items.map((y, q) => `<button class="pickb" data-a="bd-hwq" data-v="${q}" aria-pressed="${y === x}">${esc(y.title)}</button>`).join('')}</div>` : '')
+      + `<table class="t fit plt hwt">${cols('학생', '학년', [15, 9, 12, 14, 23, 12, 15])}<tbody>${S.map(([s]) => `<tr class="grp"><th scope="row"><button class="g nmb" data-a="bd-hws" data-v="${esc(s.k)}">${esc(s.name)}</button></th><td data-l="학년">${s.grade}</td>${hRow(h, x, s.k)}</tr>`).join('')}</tbody></table>`; }
+  else { const L = hList().filter(h => h.items.some(x => (x.rows || []).some(r => nk(r.name) === o.k))).sort((a, b) => b.given.localeCompare(a.given)); let nm = '';
+    const rows = L.flatMap(h => h.items.map(x => { const r = (x.rows || []).find(r => nk(r.name) === o.k); if (!r) return ''; nm = nm || String(r.name);
+      return `<tr class="grp"><th scope="row"><button class="g hnm" data-a="bd-hwn" data-v="${esc(h.id)}" data-q="${h.items.indexOf(x)}">${esc(x.title)}</button><div class="mut sm">${hWhen(h)}</div></th>${hRow(h, x, o.k)}</tr>`; }));
+    t = esc(nm); sub = hGrade(o.k); body = `<table class="t fit plt hwt">${cols('숙제', '', [27, 0, 12, 14, 21, 11, 15])}<tbody>${rows.join('')}</tbody></table>`; }
+  return shell(t, sub, `<div class="hwrep">${body}</div>`, `${bad ? '<button class="b" data-a="bd-hwrr">다시 불러오기</button>' : ''}${o.back ? '<button class="b" data-a="bd-hwb">뒤로</button>' : ''}<button class="b" data-a="bd-close">닫기</button>`);
 }
 // 예시 숙제
-const exHw = () => { const row = (name, done = false, more = {}) => ({ name, done, day: done ? add(NOW, -1) : '', score: '', ...more }), x = (title, kind, rows, due = 2, more = {}) => ({ title, kind, given: add(NOW, -2), due: add(NOW, due), rows, ...more });
-  return { hw: [x('복습북 3과 1~4쪽', '복습북', [row('배하람'), row('정유나', true), row('신재윤'), row('한예린', true)]), x('영어 독해 숙제 ①', '숙제', [row('배하람', true), row('백시우', true), row('서도현', true)], 3), x('영어 독해 숙제 ②', '숙제', [row('배하람'), row('백시우'), row('서도현')], 3), x('관계대명사 문제', '숙제', [row('류이든', true, { score: 92 }), row('임채원', true, { score: 85 }), row('조은호', false, { low: 60 })], 1, { mat: 'g1' })] }; };
-Object.assign(HW, { on: true, data: exHw() });
+const exHw = () => { const row = (name, done = false, more = {}) => ({ name, done, day: done ? add(NOW, -1) : '', score: '', ...more }), x = (id, title, kind, rows, due = 2, given = -2, mat = '') => ({ id, title, kind, given: add(NOW, given), due: due === null ? '' : add(NOW, due), rows, mat });
+  return { students: [{ name: '남예준', grade: '1' }], hw: [x('h1', '관계대명사 문제', '숙제', [row('김서연', true), row('노은결', true), row('한예린', true), row('조은호', false, { low: 60 }), row('배하람')], 1, -3, 'g1'), x('h2', '영어 독해 3강', '숙제', [row('백시우', true), row('류이든', true), row('서도현'), row('남예준')], 3, -2, 'g2'), x('h3', '복습북 3과 1~4쪽', '복습북', [row('문가온', true), row('정유나', true), row('신재윤'), row('박지호')]), x('h4', '본문 빈칸 ①', '과제', [row('배하람', true), row('도하윤', true), row('임채원', true)], -1, -6, 'g3'), x('h5', '본문 빈칸 ②', '과제', [row('배하람'), row('도하윤', true), row('임채원')], -1, -6, 'g4'), x('h6', '분사구문 확인', '숙제', [row('김서연', true), row('노은결', true)], -30, -34, 'g5')] }; };
+const exRep = () => { const r = (name, score, took, wrong, retries = 0, done = false, left = '') => ({ name, first: { score, took, wrong }, retries, done, left }), ok = (...rows) => ({ st: 'ok', rows });
+  return { g1: ok(r('김서연', 90, '12분 20초', ['4', '9'], 1, true), r('노은결', 75, '15분 3초', ['2', '6', '7', '11', '18'], 1, false, '7, 11'), r('한예린', 100, '10분 41초', []), r('조은호', 60, '6분 12초', ['1', '3', '4', '8', '9', '12', '15', '20'])), g2: ok(r('백시우', 80, '21분 8초', ['3', '5'], 2, true), r('류이든', 70, '18분 30초', ['1', '4', '6'])), g3: ok(r('배하람', 85, '9분 5초', ['2', '7', '13'], 1, true), r('도하윤', 95, '11분 40초', ['16'], 1, true), r('임채원', 65, '7분 22초', ['1', '5', '6', '9', '10', '14', '17'])), g4: ok(r('도하윤', 90, '12분 2초', ['3', '8'])), g5: ok(r('김서연', 80, '14분', ['2', '5', '6', '10'], 1, true), r('노은결', 85, '13분 9초', ['4', '5', '12'])) }; };
+Object.assign(HW, { on: true, data: exHw(), rep: exRep() });
 const DV = '<i class="dv"></i>'; // 한 칸에 두 개면 사이에 줄
 function todayBoard() {
   const c = { t: [0, 0], m: [0, 0] }, byT = B.sub.today === 1, key = s => (byT ? tOf(s) || '선생님 없음' : s.grade), all = comes(); // 기본은 학년별
@@ -425,20 +470,12 @@ function todayBoard() {
       return tcell(`data-id="${i}" data-v="t${p.id}"`, r, ab, p.book, u, r ? scTxt(p, r) : '', `${s.name} Test ${esc(p.book)} ${u}, ${r ? scTxt(p, r) : '기록하기'}`); }).join(DV);
     const mbs = mOn(s, NOW).map(u => { const r = mAt(u, NOW), ab = !!(r && r.abs), on = wrote(r), l = lastLec(u, NOW); c.m[1]++; if (on || ab) c.m[0]++;
       return tcell(`data-id="${i}" data-v="m${u.id}"`, on, ab, u.course, `${u.sub} ${on ? esc(lecTxt(u, r.lec)) : l ? `<span class="was">지난 ${esc(cntU(u, l))}</span>` : ''}`, ab ? '결석' : on ? oxs(u, r) : '', `${s.name} Mbest ${u.sub} ${esc(u.course)}, ${ab ? '결석' : on ? esc(lecTxt(u, r.lec)) : '기록하기'}`); }).join(DV);
-    const st = [...onDay(s, NOW).map(p => (recAt(p, NOW) || {}).status === 'absent'), ...mOn(s, NOW).map(u => !!(mAt(u, NOW) || {}).abs)], out = st.length > 0 && st.every(Boolean); // 결석이면 숙제 칸도 비워요
-    const W = homework(s).map(({ t, sub }) => ({ title: t.title, nm: t.title.replace(/\s*(단어\s*)?(테스트|시험)\s*$/, '').trim() || t.title, k: t.wrong ? '틀린 단어' : t.kind === 'sentence' ? '문장' : '단어', say: '시험', done: !!sub, res: sub ? `${sub.score}/${sub.total}` : '', due: t.until || '', at: sub ? iso(new Date(sub.at || 0)) : '' }));
-    // Words에서 낸 시험과 학원앱 숙제를 한데 모아요: 안 한 것 먼저(마감이 빠른 순), 한 것은 최근 순
-    const H = out ? [] : [...W, ...appHw(s).map(h => ({ ...h, nm: h.title, say: '' }))].sort((a, b) => a.done - b.done || (a.done ? b.at.localeCompare(a.at) : (a.due || '9').localeCompare(b.due || '9')));
-    const hwc = more => h => { const cut = h.nm.match(/^(.*?\S)\s+((?:[A-Za-z]+\s*)?\d[\d~\/]*(?:\s+\S{1,3})?)$/), v = h.done ? h.res || '했어요' : h.res || '아직';
-      return tcell('', h.done, false, h.k, `<span class="hn" title="${esc(h.title)}"><span>${esc(cut ? cut[1] : h.nm)}</span>${cut ? `<i>${esc(cut[2])}</i>` : ''}</span>`, h.done ? esc(h.res) : [h.res && `<span class="hwd">${esc(h.res)}</span>`, more && h.due && `<span class="hwd">${short(h.due)}까지</span>`].filter(Boolean).join(' '), `${s.name} 숙제 ${esc(h.k)} ${h.say} ${esc(h.title)}, ${esc(v)}`); };
-    // 숙제는 두 줄까지만, 나머지는 "+3"을 누르면 표 위에 작은 창으로 모두 보여요 (표는 움직이지 않아요)
-    const left1 = H.filter(x => !x.done).length, hw = !H.length ? '' : `<div class="hwl ${H.length > 2 ? 'has' : ''}">${H.slice(0, 2).map(hwc()).join(DV)}</div>` + (H.length > 2 ? `<details class="hwm"><summary aria-label="${s.name} 숙제 ${H.length}개 모두 보기">+${H.length - 2}</summary><div class="hwp"><div class="hwh"><b>${s.name} 숙제 ${H.length}개</b><span>${left1 ? `${left1}개 남음` : '모두 했어요'}</span></div>${H.map(hwc(true)).join('')}</div></details>` : '');
-    return `<tr class="${first ? 'grp' : ''}"><td class="ti ${first ? '' : 'again'}" ${first ? `rowspan="${now.filter(([x]) => key(x) === key(s)).length}"` : ''}>${esc(key(s))}</td><th scope="row"><b>${s.name}</b><span class="num">${byT ? s.grade + ' ' : ''}${s.time}</span></th>${[['k-test', 'Test', test], ['k-mbest', 'Mbest', mbs], ['k-hw', '숙제', hw]].map(([k, n, x]) => `<td class="lane ${k}">${x ? `<span class="hd" aria-hidden="true">${n}</span><div class="cs">${x}</div>` : ''}</td>`).join('')}</tr>`;
+    return `<tr class="${first ? 'grp' : ''}"><td class="ti ${first ? '' : 'again'}" ${first ? `rowspan="${now.filter(([x]) => key(x) === key(s)).length}"` : ''}>${esc(key(s))}</td><th scope="row"><b>${s.name}</b><span class="num">${byT ? s.grade + ' ' : ''}${s.time}</span></th>${[['k-test', 'Test', test], ['k-mbest', 'Mbest', mbs]].map(([k, n, x]) => `<td class="lane ${k}">${x ? `<span class="hd" aria-hidden="true">${n}</span><div class="cs">${x}</div>` : ''}</td>`).join('')}</tr>`;
   }).join('');
   const left = c.t[1] - c.t[0] + c.m[1] - c.m[0], head = (k, t) => `<th scope="col" class="lane ${k}"><span class="hd">${t}</span></th>`;
   return top(title, `${pick ? `${esc(pick)}${byT ? ' 선생님' : ''} 학생` : NOW === iso(new Date()) ? '오늘' : '이날'} ${now.length}명이 와요. ${left ? `기록할 것이 <b>${left}개</b> 남았어요.` : '모두 기록했어요.'}`, segs('today'))
-    + (all.length ? `<div class="tbar"><div class="optset" role="group" aria-label="${byT ? '선생님' : '학년'} 고르기">${['', ...keys].map(k => `<button class="pickb" data-a="bd-tk" data-v="${esc(k)}" aria-pressed="${pick === k}">${esc(k) || '전체'}</button>`).join('')}</div><span class="push two"></span><button class="b s" data-a="bd-hwk">${HW.err ? '학원앱 숙제 확인' : HW.on ? '학원앱 숙제' : '학원앱 숙제 연결'}</button></div>
-    <div><table class="tdy"><thead><tr><th scope="col">${byT ? '선생님' : '학년'}</th><th scope="col">학생</th>${head('k-test', 'Test')}${head('k-mbest', 'Mbest')}${head('k-hw', '숙제')}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
+    + (all.length ? `<div class="tbar"><div class="optset" role="group" aria-label="${byT ? '선생님' : '학년'} 고르기">${['', ...keys].map(k => `<button class="pickb" data-a="bd-tk" data-v="${esc(k)}" aria-pressed="${pick === k}">${esc(k) || '전체'}</button>`).join('')}</div></div>
+    <div><table class="tdy"><thead><tr><th scope="col">${byT ? '선생님' : '학년'}</th><th scope="col">학생</th>${head('k-test', 'Test')}${head('k-mbest', 'Mbest')}</tr></thead><tbody>${rows}</tbody></table></div>` : '<div class="empty">오늘은 오는 학생이 없어요.</div>');
 }
 
 const kd = p => `<span class="kd">${KIND[p.kind]}</span>`;
@@ -692,12 +729,13 @@ function openDay(i, d, one = '') { const s = ST[i], T2 = d === NOW ? onDay(s, NO
 const mNext = d => { const F = mList(d.date).flatMap(([s, i, us]) => us.map(u => ({ i, u: u.id, left: !wrote(mAt(u, d.date)) && !(mAt(u, d.date) || {}).abs }))), at = F.findIndex(x => x.i === B.at && (!d.one || x.u === d.one)); return [...F.slice(at + 1), ...F.slice(0, Math.max(0, at))].find(x => x.left && (d.one ? x.u !== d.one : x.i !== B.at)); };
 function hwDialog() {
   const n = HW.data ? (HW.data.hw || []).length : 0, x = '<button class="b" data-a="bd-close">닫기</button>';
-  if (HW.on && !HW.err) return shell('학원앱 숙제', '', `<p class="w">${HW.data ? `학원앱에서 낸 숙제 ${n}개를 읽어 왔어요. 학생이 숙제를 하면 Today에 저절로 체크돼요.` : '학원앱 숙제를 불러오는 중이에요…'}</p>`, `<button class="g danger" data-a="bd-hwoff">연결 끊기</button>${x}<button class="b k" data-a="bd-hwre" ${HW.busy ? 'disabled' : ''}>${HW.busy ? '불러오는 중…' : '새로 불러오기'}</button>`);
-  return shell('학원앱 숙제 연결', '', `<label class="w">학원앱 선생님 비밀번호<input class="i" type="password" id="bd-hwp" autocomplete="off" maxlength="60"></label><p class="w ${HW.err ? 'err' : 'mut'}" role="status">${HW.err ? esc(HW.err) : '한 번만 적으면 이 컴퓨터에 저장되고, 로그아웃하면 지워져요.'}</p>`, `${HW.on ? '<button class="g danger" data-a="bd-hwoff">연결 끊기</button>' : ''}${x}<button class="b k" data-a="bd-hwon" ${HW.busy ? 'disabled' : ''}>${HW.busy ? '연결 중…' : '연결'}</button>`);
+  if (HW.on && !HW.err) return shell('학원앱 연결', '', `<p class="w">${HW.data ? `학원앱에서 낸 숙제 ${n}개를 읽어 왔어요. 학생이 숙제를 하면 저절로 바뀌어요.` : '학원앱 숙제를 불러오는 중이에요…'}</p>`, `<button class="g danger" data-a="bd-hwoff">연결 끊기</button>${x}<button class="b k" data-a="bd-hwre" ${HW.busy ? 'disabled' : ''}>${HW.busy ? '불러오는 중…' : '새로 불러오기'}</button>`);
+  return shell('학원앱 연결하기', '', `<label class="w">학원앱 선생님 비밀번호<input class="i" type="password" id="bd-hwp" autocomplete="off" maxlength="60"></label><p class="w ${HW.err ? 'err' : 'mut'}" role="status">${HW.err ? esc(HW.err) : '한 번만 적으면 이 컴퓨터에 저장되고, 로그아웃하면 지워져요.'}</p>`, `${HW.on ? '<button class="g danger" data-a="bd-hwoff">연결 끊기</button>' : ''}${x}<button class="b k" data-a="bd-hwon" ${HW.busy ? 'disabled' : ''}>${HW.busy ? '연결 중…' : '연결'}</button>`);
 }
 function dialog(tab) {
   if (B.bk || B.ps) return bookDialog();
   if (B.dl && B.dl.t === 'hwk') return hwDialog();
+  if (hwOpen()) return hwRepDialog();
   if (B.dl) return B.dl.t === 'sub' ? subDialog() : smallDialog();
   if (B.at === null) return '';
   const s = ST[B.at], d = B.d, tests = tab === 'mbest' || d.one ? [] : onDay(s, NOW), f = B.fresh ? 'data-autofocus' : ''; B.fresh = false;
@@ -809,7 +847,7 @@ function saveBook() {
   return [`${did.size}명에게 교재를 넣었어요${dup ? `. 이미 하고 있는 ${dup}명은 그대로예요` : ''}`];
 }
 
-export const board = (tab, data) => { D = data; WC = null; return (tab === 'today' ? todayBoard() : tab === 'wtest' ? testBoard() : mbestBoard()) + dialog(tab); };
+export const board = (tab, data) => { D = data; WC = null; return (tab === 'today' ? todayBoard() : tab === 'hw' ? hwBoard() : tab === 'wtest' ? testBoard() : mbestBoard()) + dialog(tab); };
 export const subOf = tab => B.sub[tab] || 0, setSub = (tab, i) => { if (tab in B.sub) B.sub[tab] = i || 0; };
 export const isOpen = () => B.at !== null || !!B.bk || !!B.ps || !!B.dl;
 const num = v => String(v).replace(/\D/g, ''), page = v => (num(v) ? `~${num(v)}p` : '');
@@ -855,10 +893,16 @@ async function mNew({ render, toast, addStu }) {
 }
 export function act(a, ds, tab, { render, toast, sure, pdf, addStu, hw }) {
   if (a === 'bd-hwk') { from = '[data-a="bd-hwk"]'; B.fresh = true; B.dl = { t: 'hwk' }; return render(); }
+  if (a === 'bd-hg') { B.hg = ds.v; return render(); }
+  if (a === 'bd-ho') { B.ho = !B.ho; return render(); }
+  if (a === 'bd-ha') { B.ha = !B.ha; return render(); }
+  if (['bd-hws', 'bd-hwn', 'bd-hwq', 'bd-hwb', 'bd-hwrr'].includes(a)) { const was = hwOpen() ? B.dl : null; if (!was) { from = `[data-a="${a}"][data-v="${CSS.escape(ds.v)}"]`; B.fresh = true; }
+    if (a === 'bd-hwq') was.q = +ds.v; else if (a === 'bd-hwb') B.dl = was.back; else if (a !== 'bd-hwrr') B.dl = { ...(a === 'bd-hws' ? { t: 'hws', k: ds.v } : { t: 'hwn', id: ds.v, q: +ds.q || 0 }), ...(was ? { back: { ...was, back: null } } : {}) };
+    if (hw) hw.report(hMats(), a === 'bd-hwrr'); return a === 'bd-hwq' || a === 'bd-hwrr' ? keep(render) : render(); }
   if (a === 'bd-hwon') { const pw = (document.getElementById('bd-hwp') || {}).value || ''; if (!pw.trim()) return toast('비밀번호를 적어 주세요');
-    if (hw) return hw.on(pw.trim()); setHw({ on: true, err: '', data: exHw() }); B.dl = null; toast('예시 숙제를 보여 줘요'); return render(); }
+    if (hw) return hw.on(pw.trim()); setHw({ on: true, err: '', data: exHw(), rep: exRep() }); B.dl = null; toast('예시 숙제를 보여 줘요'); return render(); }
   if (a === 'bd-hwre') { if (hw) return hw.load(true); B.dl = null; toast('숙제를 새로 불러왔어요'); return render(); }
-  if (a === 'bd-hwoff') { if (hw) hw.off(); else setHw({ on: false, err: '', data: null }); B.dl = null; toast('학원앱 숙제 연결을 끊었어요'); return render(); }
+  if (a === 'bd-hwoff') { if (hw) hw.off(); else setHw({ on: false, err: '', data: null, rep: {} }); B.dl = null; toast('학원앱 숙제 연결을 끊었어요'); return render(); }
   if (a === 'bd-mnew') return mNew({ render, toast, addStu });
   const i = +ds.id, d = B.d, p = ds.v && anyPlan(ds.v);
   if (a === 'bd-sub') B.sub[ds.v] = +ds.i;
@@ -950,7 +994,7 @@ export function index() {
 }
 export const now = () => ({ ST, R, DT, XT, M, ONE });
 export function live(v) {
-  if (!LV || !v) setHw({ data: null, on: false, busy: false, err: '' }); // 예시 숙제는 지워요
+  if (!LV || !v) setHw({ data: null, on: false, busy: false, err: '', rep: {} }); // 예시 숙제는 지워요
   const first = !LV, was = LV ? { who: (ST[B.who] || {}).key, hs: (ST[B.hs] || {}).key } : {};
   v = v || { ST: [], R: {}, DT: [], M: {}, ONE: {}, CLS: [], XT: [], off: { t: [], m: [] } };
   LV = { off: v.off };
@@ -958,7 +1002,7 @@ export function live(v) {
   for (const [a, b] of [[R, v.R], [M, v.M], [ONE, v.ONE]]) { for (const k of Object.keys(a)) delete a[k]; Object.assign(a, b); }
   index();
   const t = schoolDay(), n = iso(t); if (n !== NOW) { if (B.cur === NOW) B.cur = n; if (B.mc === NOW) B.mc = n; T = t; NOW = n; wd = t.getDay() - 1; title = `${dl(t)} ${DOW[t.getDay()]}요일`; }
-  if (first) { B.sub = { today: 0, wtest: 0, mbest: 0 }; B.ty = {}; reset(); }
+  if (first) { B.sub = { today: 0, wtest: 0, mbest: 0, hw: 0 }; B.ty = {}; reset(); }
   TC = mkTC(); EX = '';
   if (!CLS.some(c => c[0] === B.cls)) B.cls = CLS[0] ? CLS[0][0] : '';
   const find = (k, ok) => { const i = ST.findIndex(s => s.key === k); return i >= 0 ? i : Math.max(0, ST.findIndex(ok)); };
