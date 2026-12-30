@@ -826,3 +826,9 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 .gvbar .gvcls{width:auto;min-width:150px;height:30px;padding-block:0;border-radius:7px;font-size:13px;font-weight:600}.gvd{font-size:14px;white-space:nowrap}.gvf .when input{width:100%}.gvf .when label{flex:1 1 0}.gvf .dd{max-width:none}
 .todo.later{background:#fff;box-shadow:inset 0 0 0 1px var(--line2)}.swrap .todo.later p{margin-bottom:0}.todo p b{font-weight:600}
 .gvf .dd .ddl{position:static;margin-top:4px;max-height:190px;box-shadow:none}.gvf .dd .ddl label{flex-direction:row;justify-content:flex-start}.gvf .dd .ddl input{width:16px;height:16px}
+/* 시험 목록: 이름 한 줄 + 문항·마감 한 줄, 칸마다 세로선 */
+.gvt .ppn>div{min-width:0;flex:1 1 0}.gvt .ppn .nmb{display:block;max-width:100%;font-size:14px;min-height:24px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gvt .ppn .mut{font-size:13px;white-space:nowrap}
+.gvc summary{justify-content:flex-start;min-height:30px;padding:0 4px;border:0;border-radius:7px;font-size:14px}.gvc summary i{flex:none;margin-left:5px;font-style:normal;color:var(--sub)}.gvc summary::after{width:6px;height:6px;margin-left:8px}
+.gvc .ddl{right:auto;min-width:190px;padding:10px 12px;font-size:14px;color:var(--text)}.gvc .ddl b{font-size:13px;font-weight:600}.gvc ul{margin:4px 0 0;padding:0;list-style:none}.gvc li{display:flex;justify-content:space-between;gap:16px;padding:4px 0}.gvc li span,.gvc .ddl p{color:var(--sub)}.gvc .ddl p{margin:4px 0 0;padding-top:6px;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
+@media (hover:hover){.gvc summary:hover{background:var(--sel)}}
+@media (min-width:761px){.gvt :is(th,td)+:is(th,td){border-left:1px solid #dcdcd6}.gvt :is(th,td):not(:first-child){padding-left:12px}.gvt :is(th,td):not(:last-child){padding-right:12px}}
