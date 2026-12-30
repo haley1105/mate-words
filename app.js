@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230101035';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230101035';
-import { toBoard, snap, changes } from './records.js?v=20261230101035';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230101331';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230101331';
+import { toBoard, snap, changes } from './records.js?v=20261230101331';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -1224,20 +1224,24 @@ const PAPER_CSS = `@font-face{font-family:'MateLogo';font-weight:800;font-displa
 `;
 function paperView() {
   const pp = S.paper;
-  return `<div class="study-top"><button class="linkbtn" data-a="paper-close" style="font-size:14px">← ${pp.back === 'quiz' ? '시험 화면으로' : '세트로'} 돌아가기</button>
-    <div class="row">${pp.saved ? '' : '<button class="small-btn" data-a="paper-new">셔플</button>'}<button class="small-btn" data-a="paper-pdf">PDF</button>
-      <div class="segs compact" role="group" aria-label="인쇄할 쪽"><button class="seg ${S.paperPart === 'q' ? 'on' : ''}" data-a="paper-part" data-v="q" aria-pressed="${S.paperPart === 'q'}">문제지</button><button class="seg ${S.paperPart === 'a' ? 'on' : ''}" data-a="paper-part" data-v="a" aria-pressed="${S.paperPart === 'a'}">답지</button></div>
-      <button class="primary" data-a="paper-print" data-autofocus style="height:40px;font-size:14px;padding:0 14px;border-radius:10px">인쇄하기</button></div></div>
+  return `<div class="study-top paptop"><button class="linkbtn" data-a="paper-close" style="font-size:14px">← ${pp.back === 'quiz' ? '시험 화면으로' : '세트로'} 돌아가기</button>
+    <div class="papbtns">${pp.saved ? '' : '<button class="b" data-a="paper-new">셔플</button>'}<button class="b" data-a="paper-pdf">PDF</button>${[['q', '문제지'], ['a', '답지']].map(([v, n]) => `<button class="pickb" data-a="paper-part" data-v="${v}" aria-pressed="${S.paperPart === v}">${n}</button>`).join('')}<button class="b k" data-a="paper-print" data-autofocus>인쇄하기</button></div></div>
   <div class="paper paper-preview">${paperPages(pp)}</div>`;
 }
 const remix = (items, sentence) => { let out = shuffle(items); for (let k = 0; k < 9 && items.length > 1 && out[0] === items[0]; k++) out = shuffle(items);
   return sentence ? out.map(w => ({ ...w, scr: scrambleGroups(w) })) : out; };
+// 만든 시험지는 열 때마다 새로 섞어서 보여 줘요(Haley). 섞은 순서는 인쇄하거나 PDF로 받을 때만 저장해요.
+// 보기만 했을 때는 마지막에 뽑은 문제지와 목록의 "답지 인쇄"가 그대로 맞아요. fresh: 아직 문제지로 뽑지 않은, 지금 보이는 순서
+const mixOpen = pp => { for (const x of papersOf(pp)) Object.assign(x, { items: remix(x.items, x.sentence), _layouts: {} }); pp.fresh = true; return pp; };
+async function keepMix(pp) { if (pp.fresh) try { await Promise.all(papersOf(pp).map(savePaper)); saveSnap(); } catch (e) { console.error(e); toast('섞은 순서를 저장하지 못했어요. 문제지와 답지를 지금 함께 뽑아 주세요'); } }
 async function printPaper(pp = S.paper, part = S.paperPart) {
   await loadPaperFonts(); try { await document.fonts.ready; } catch {}
   // 문제지를 인쇄할 때마다 문제 순서(문장은 배열 순서도)를 새로 섞고 저장해요. 답지만 인쇄할 때는 안 섞어서 마지막에 뽑은 문제지와 맞아요
   let saving = null;
-  if (part !== 'a') {
-    papersOf(pp).forEach(x => { x.items = remix(x.items, x.sentence); x._layouts = {}; });
+  if (part === 'a') { if (pp.fresh) saving = Promise.all(papersOf(pp).map(savePaper)); if (saving) saving.catch(() => {}); }
+  else {
+    if (!pp.fresh) papersOf(pp).forEach(x => { x.items = remix(x.items, x.sentence); x._layouts = {}; }); // 방금 연 시험지는 보이는 그대로 한 번
+    pp.fresh = false;
     saving = Promise.all(papersOf(pp).map(savePaper));
     saving.catch(() => {});
     if (S.screen === 'paper') render();
@@ -1262,6 +1266,7 @@ function loadHtml2Pdf() {
 }
 async function pdfPaper() {
   const pp = S.paper; if (!pp) return;
+  keepMix(pp);
   toast('PDF를 만드는 중이에요…');
   try {
     const h2p = await loadHtml2Pdf(); try { await document.fonts.ready; } catch {}
@@ -2089,8 +2094,8 @@ async function act(a, ds) {
       pp.savedId = old.savedId; S.paper = pp; render(); try { await savePaper(pp); saveSnap(); } catch (e) { console.error(e); toast('시험지를 저장하지 못했어요. 인쇄는 할 수 있어요'); } return; }
     case 'paper-each': return eachPapers();
     case 'pp-all': S.quiz.pp = flipAll(S.quiz.pp || [], quizPapers().map(t => t.id)); return render();
-    case 'pp-view': return showPaper(pickedPapers());
-    case 'pp-open': return showPaper(openPaper(D.papers.find(t => t.id === ds.id)));
+    case 'pp-view': return showPaper(mixOpen(pickedPapers()));
+    case 'pp-open': return showPaper(mixOpen(openPaper(D.papers.find(t => t.id === ds.id))));
     case 'pp-print': return printPaper(pickedPapers(), ds.v);
     case 'pp-del': { const t = D.papers.find(x => x.id === ds.id); if (!t || Date.now() - (S.ppAt || 0) < 350) return; S.ppAt = Date.now(); // 묻지 않고 바로 지워요 (Haley). 두 번 눌려도 다음 줄까지 지우지 않아요
       return guarded(async () => { await store.remove('tests', t.id); D.papers = D.papers.filter(x => x.id !== t.id); S.quiz.pp = (S.quiz.pp || []).filter(x => x !== t.id); toast('시험지를 삭제했어요'); render(); }); }
@@ -2992,7 +2997,7 @@ let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230101035'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230101331'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -3000,7 +3005,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230101035').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230101331').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

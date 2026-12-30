@@ -929,3 +929,6 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 
 .lapn{color:var(--sub);white-space:nowrap}
 .qzh{display:grid;justify-items:start;gap:10px}.qzh .tbar{width:100%;min-height:36px;margin:0}.qzh .linkbtn{font-size:14px}
+/* 시험지 보기의 버튼: 모두 같은 크기로 오른쪽에 (Haley) */
+.paptop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.papbtns{display:flex;gap:6px;margin-left:auto}.folder .papbtns :is(.b,.pickb){box-sizing:border-box;width:84px;height:36px;min-height:0;padding:0;font-size:14px;font-weight:600;text-align:center;justify-content:center}
+@media (max-width:480px){.folder .papbtns :is(.b,.pickb){width:66px}}
