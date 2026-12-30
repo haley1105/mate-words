@@ -753,7 +753,7 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 .tslg{display:flex;align-items:center;gap:12px;color:#44443f;font-size:13px}.tslg i{display:inline-block;width:10px;height:10px;margin-right:5px;border-radius:50%}
 .tsx,.tsr{display:grid;grid-template-columns:100px minmax(0,1fr) 38px 40px;gap:6px}.tsx{align-items:center;min-height:32px;background:var(--c);font-size:14px;font-weight:600}.tsx{text-align:center}.tsx>.rc{grid-column:3/5}.tsx div,.tss{display:grid;grid-template-columns:1fr 1fr}
 .tsl{border-top:1.5px solid #1a1a1a}.dtl{margin-bottom:18px}.tsl section{border-bottom:1px solid var(--line);break-inside:avoid}.tsr{align-items:center;min-height:38px;font-size:15px}
-.tsh{padding-left:6px;white-space:nowrap}.tsh b{font-weight:600}.tsh small{margin-left:5px;color:var(--sub);font-size:12.5px}.tsh.again{visibility:hidden}.tsr[data-s=abs] .tsh,.tsc[data-s=abs]>*{opacity:.5}
+.tsh{padding-left:6px;white-space:nowrap}.tsh b{font-weight:600}.tsh small{margin-left:5px;color:var(--sub);font-size:12.5px}.tsh.again{position:static;width:auto;height:auto;clip-path:none;visibility:hidden}.tsr[data-s=abs] .tsh,.tsc[data-s=abs]>*{opacity:.5}
 .tss{align-self:stretch;border-right:1px solid var(--line)}
 .tsc{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr) 70px;align-items:center;gap:10px;padding:0 14px}.tsc::before{content:'';position:absolute;inset:0 auto 0 0;width:1px;background:var(--line)}.tsc[data-s=on]::before{width:4px;background:var(--m)}.tsc[data-s=abs]::before{width:4px;background:#e8827b}.tsc.no{background:#fafaf8}
 .tsg{padding:1px 0;border-radius:6px;background:var(--tt);font-size:12.5px;font-weight:500;line-height:1.4;text-align:center}
@@ -884,3 +884,7 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 @media (min-width:761px){.tdy thead tr>:is(th,th:first-child,th:not(.lane,:first-child),th.lane){padding-inline:0;text-align:center}.tdy thead .hd{margin-left:0}}
 /* 학생 화면의 유닛 이름: 둥근 글씨체 (영어·숫자 Fredoka, 한글 나눔스퀘어라운드, Haley) */
 .swrap.swrap :is(.setrow b.num,.donerow b.num,.todo h2.num,.ph h1.num){font-family:'Fredoka','NanumSquareRound',var(--base);font-weight:600;font-synthesis:none}
+/* 실제 기록 보기(읽기만): 기록 버튼 자리를 없애고 점수를 오른쪽에 */
+.ro .tsx,.ro .tsr{grid-template-columns:100px minmax(0,1fr)}.ro .kk .tsr{grid-template-columns:minmax(0,1fr)}.ro .tss{border-right:0}.ro .tsb{justify-content:flex-end}.tsv{font-size:15px;font-weight:600;white-space:nowrap}.ro .tsc[data-s=abs] .tsv{color:#c8281e}.ro .tsc[data-s=abs]>.tsb{opacity:1}
+div.bk1:hover,div.tb1:hover{border-color:transparent}
+.lvc{display:grid;justify-items:center;gap:10px}.lvc p{margin:0;max-width:44ch}.lvc b{font-size:17px;font-weight:600}.lvc .err{color:#c8281e}

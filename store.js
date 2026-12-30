@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230040416';
+import * as CFG from './config.js?v=20261230042125';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -342,6 +342,24 @@ async function firebaseBackend() {
             if (c.includes('unauthorized-domain')) throw new Error('이 사이트 주소가 예전 진도표 Firebase(mate-test-records)의 승인된 도메인에 없어요.');
             throw new Error(friendlyError(e));
           }
+        },
+        async logout() { if (oApp) await A.signOut(oAuth).catch(() => {}); },
+        // 기록까지 이어서 지켜봐요(읽기만). 모두 한 번씩 서버에서 받은 뒤부터 next를 불러요. 돌려주는 함수를 부르면 멈춰요
+        watch(next, bad) {
+          const PATHS = { students: 'students', records: 'records', dtests: 'dtests', classes: 'classes', events: 'events', mStudents: 'embest/main/students', logs: 'embest/main/logs', breaks: 'embest/main/breaks' };
+          const got = {}, names = Object.keys(PATHS); let t = 0, dead = false; const offs = [];
+          const stop = () => { dead = true; clearTimeout(t); clearTimeout(slow); offs.forEach(f => { try { f(); } catch {} }); };
+          const fail = m => { if (dead) return; stop(); bad(m); };
+          const slow = setTimeout(() => fail('예전 진도표에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'), 25000);
+          for (const k of names) offs.push(F.onSnapshot(F.collection(oFs, PATHS[k]), { includeMetadataChanges: true }, s => {
+            if (dead || (s.metadata.fromCache && !got[k])) return;
+            if (got[k] && !s.docChanges().length) return;
+            got[k] = s.docs.map(d => ({ ...d.data(), id: d.data().id || d.id }));
+            if (names.some(n => !got[n])) return;
+            clearTimeout(slow); clearTimeout(t);
+            t = setTimeout(() => { if (!dead) next({ test: { students: got.students, records: got.records, dtests: got.dtests, classes: got.classes, events: got.events }, mbest: { students: got.mStudents, logs: got.logs, breaks: got.breaks } }); }, 60);
+          }, e => fail((e.code || '').includes('permission-denied') ? `${oAuth.currentUser ? oAuth.currentUser.email : '이'} 계정은 예전 진도표를 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.` : (e.code || '').includes('resource-exhausted') ? '오늘 예전 진도표를 읽을 수 있는 횟수를 다 썼어요. 내일 다시 볼 수 있어요.' : friendlyError(e))));
+          return stop;
         },
         // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
         async read() {
