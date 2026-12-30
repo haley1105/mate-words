@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230132429';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230132429';
-import { toBoard, snap, changes } from './records.js?v=20261230132429';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230132431';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230132431';
+import { toBoard, snap, changes } from './records.js?v=20261230132431';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -786,9 +786,10 @@ const pickRow = (sen, count = true, max = 0, all = '') => `${count ? `<div><div 
 const pickType = () => dropPick('유형', 'opt-qtype', [['mc', '객관식'], ['sub', '주관식 (뜻)'], ['mix', '객관식 + 주관식']], S.opt.qtype);
 // 복습의 "시험 설정"은 안에서 여러 개를 고르니 다시 그려도 열려 있게 기억해요 (S.wr.cfg)
 const ddShut = d => { d.open = false; if (d.id === 'wr-cfg') wrState().cfg = false; };
-document.addEventListener('click', e => { document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) ddShut(d); }); const s = e.target.closest('#wr-cfg>summary'); if (s) wrState().cfg = !s.parentElement.open; });
+document.addEventListener('click', e => { document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { if (!d.contains(e.target)) ddShut(d); }); const s = e.target.closest('#wr-cfg>summary'); if (s) wrState().cfg = !s.parentElement.open; });
 // Today 숙제 창: 아래 자리가 모자라면 위로 펼쳐요
-document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details.dd[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); e.stopImmediatePropagation(); }); }); // 펼친 목록만 닫고 창은 그대로 둬요
+document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.hwm')) { d.classList.remove('up'); const r = d.querySelector('.hwp').getBoundingClientRect(); if (r.bottom > innerHeight - 8 && d.getBoundingClientRect().top > r.height + 8) d.classList.add('up'); } }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('details:is(.dd,.hwm)[open]').forEach(d => { ddShut(d); d.firstElementChild.focus(); e.stopImmediatePropagation(); }); }); // 펼친 목록만 닫고 창은 그대로 둬요
 function quizView() {
   const q = S.quiz, book = bookOf(q.bookId), cat = catOf(book.categoryId), o = S.opt, sen = q.kind === 'sentence';
   const sets = setsOfBook(q.bookId).filter(x => (x.type === 'sentence') === sen);
@@ -2109,7 +2110,7 @@ async function act(a, ds) {
     }
     case 'demo-as': { if (!demo) return; const go = D.students.find(s => s.name === '노은결' && s.pin) || D.students.find(s => s.pin); if (ds.v === 'student' && !go) return toast('PIN이 있는 학생이 없어요');
       pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; window.scrollTo({ top: 0 }); return ds.v === 'student' ? store.loginStudent(go.name, go.pin) : store.loginTeacherGoogle(); }
-    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; if (!demo) hwApp.off(); await lvEnd(); await store.logout(); } return;
+    case 'logout': if (await sure('로그아웃할까요?')) { pauseTest(); flushProg(); try { localStorage.removeItem(snapKey()); localStorage.removeItem(dataKey(store.user.uid)); } catch {} S.draft = null; S.quiz = null; S.paper = null; S.study = null; S.screen = 'list'; S.loginTab = 'student'; S.loginErr = ''; await lvEnd(); await store.logout(); } return;
     case 'view': pauseTest(); S.view = ds.v; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = '';
       if (((ds.v === 'classes' || ds.v === 'students') && isTeacher()) || ds.v === 'tests') await guarded(loadAll);
       S.reportTestId = null; // 학생들의 최신 진도 불러오기
@@ -2317,7 +2318,7 @@ async function act(a, ds) {
 // [값, 이름, 고른 탭과 제목 띠 색, 작은 네모 색]
 // 사이트 제목(시안 1번): MATE 글자 뒤에 노란 점. 크기는 CSS의 .logo svg 높이로 정해요
 const LOGO = `<span class="logo"><svg role="img" aria-label="MATE" viewBox="98 0 6060 1448"><g transform="translate(0 1448) scale(1 -1)"><g fill="currentColor"><path d="M572 1448 916 606H934L1278 1448H1752V0H1380V852H1368L1038 10H810L482 858H470V0H98V1448Z"/><path transform="translate(1765 0)" d="M44 0 526 1448H1044L1524 0H1114L1027 284H542L456 0ZM939 572 790 1058H778L630 572Z"/><path transform="translate(3225 0)" d="M56 1448H1304V1140H868V0H492V1140H56Z"/><path transform="translate(4555 0)" d="M98 1448H1132V1140H478V878H1078V570H478V308H1130V0H98Z"/></g><rect x="5830" width="328" height="328" rx="70" fill="#f8d93f"/></g></svg></span>`;
-const TABS = [['today', 'Today', '#f0eafc', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#ffecc2', '#fbb52e'], ['hw', '숙제', '#fdeaf0', '#f3a6ba'], ['people', '관리', '#fff8cf', '']];
+const TABS = [['today', 'Today', '#f0eafc', ''], ['wtest', 'Test', '#e9effd', '#8fadf5'], ['words', 'Words', '#eef7df', '#a9d86c'], ['mbest', 'Mbest', '#ffecc2', '#fbb52e'], ['people', '관리', '#fff8cf', '']];
 const tabsNow = () => TABS;
 const TOOL = { test: 'Test', mbest: 'Mbest', words: 'Words' };
 const DOW = ['일', '월', '화', '수', '목', '금', '토'];
@@ -2350,7 +2351,7 @@ function teacherShell() {
 
 /* Test·Mbest 실제 기록 (실제 사이트, 선생님만). 예전 진도표가 쓰던 자리에서 읽고 그대로 저장해요. 학생 화면과 학생이 읽는 문서에는 넣지 않아요 */
 const LV = { st: '', err: '', raw: null, stop: null, key: '' };
-const lvShown = () => isTeacher() && !demo && brd && ['today', 'wtest', 'mbest', 'hw'].includes(S.tab);
+const lvShown = () => isTeacher() && !demo && brd && ['today', 'wtest', 'mbest'].includes(S.tab);
 // 다른 기기에서 적은 것이 들어오면 다시 그려요. 숫자를 적는 중이거나 창이 열려 있으면 끝날 때까지 기다려요
 const lvTyping = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) && e.closest('.folder')); };
 let lvT = 0, lvPress = false;
@@ -2418,43 +2419,8 @@ async function lvStart(login) {
   lvDraw();
 }
 async function lvEnd() { LV.seq = (LV.seq || 0) + 1; if (LV.stop) LV.stop(); Object.assign(LV, { st: '', err: '', raw: null, used: null, stop: null, key: '', snap: null, busy: 0, chain: null }); if (brd && !demo) brd.live(null); if (!demo && store.old) await store.old.logout(); }
-/* 학원앱(Apps Script)에서 낸 숙제를 읽어 와 숙제 탭에 보여 줘요(Haley). 읽기만 하고 학원앱은 바꾸지 않아요.
-   비밀번호는 이 컴퓨터에만 저장하고(로그아웃하면 지움) 학원앱 말고는 어디에도 보내지 않아요. 숙제 자료는 메모리에만 둬요 */
-const HWA = { url: 'https://script.google.com/macros/s/AKfycbzSahcQ7gD7ZE9JLARJxjLJiVIXOroOQ4EBfW3ajDN4NqOrxgDURHxm4t-j6bfNQ58TEw/exec', at: 0, busy: false, seq: 0, uid: '' };
-const hwKey = () => `mate-words-hw:${(store.user || {}).uid}`, hwPw = () => { try { return localStorage.getItem(hwKey()) || ''; } catch { return ''; } };
-function hwDraw(n = 0) { if (!lvShown() || S.tab !== 'hw') return; const typing = document.querySelector('#bd-hwp');
-  if (lvPress || LV.busy || (brd.isOpen() && !typing && !document.querySelector('[data-a=bd-hwre]'))) { if (n < 240) setTimeout(() => hwDraw(n + 1), lvPress ? 80 : 500); return; } render(); }
-const hwCall = (fn, args) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 40000); return fetch(HWA.url, { method: 'POST', credentials: 'omit', redirect: 'follow', signal: c.signal, body: JSON.stringify({ fn, args }) }).then(r => r.json()).finally(() => clearTimeout(t)); };
-// 열려 있는 리포트 창만 다시 그려요 (내려 보던 자리는 그대로)
-function hwPaint() { if (S.tab !== 'hw' || !brd || !brd.hwOpen()) return; if (lvPress) return setTimeout(hwPaint, 80); const o = document.querySelector('.dlg'), y = o ? o.scrollTop : 0; render(); const n = document.querySelector('.dlg'); if (n) n.scrollTop = y; }
-const hwApp = {
-  // 자료마다 리포트를 받아요. 한 번에 셋씩, 5분 안에 받은 것은 그대로 써요
-  async report(ids, again) {
-    const pw = hwPw(), rep = brd.hwRep(), seq = HWA.seq, Q = ids.filter(id => { const c = rep[id]; return !c || (c.st === 'ok' && Date.now() - c.at > 3e5) || (c.st === 'err' && (again || Date.now() - c.at > 5000)); });
-    for (const id of Q) rep[id] = { ...rep[id], st: 'wait' };
-    const work = async () => { for (let id; (id = Q.shift());) { let rows = null; try { const j = await hwCall('teacherReport', [pw, id]); if (j && j.ok && j.r && Array.isArray(j.r.rows)) rows = j.r.rows.map(({ name, first, retries, done, left }) => ({ name, first: first && { score: first.score, took: first.took, wrong: first.wrong || [] }, retries, done, left })); } catch {}
-      if (seq !== HWA.seq || brd.hwRep() !== rep) return; rep[id] = rows ? { st: 'ok', at: Date.now(), rows } : { ...rep[id], st: 'err', at: Date.now() }; hwPaint(); } };
-    await Promise.all([work(), work(), work()]);
-  },
-  async load(say, pw = hwPw()) {
-    if (!brd || !pw || HWA.busy) return; HWA.busy = true; const seq = say ? ++HWA.seq : HWA.seq, first = pw !== hwPw(); brd.setHw({ busy: true, ...(first ? {} : { on: true }) }); if (say) render();
-    let bad = '', data = null;
-    try { const j = await hwCall('teacherGroups', [pw]);
-      if (j && j.ok && j.r && Array.isArray(j.r.hw)) data = { hw: j.r.hw, students: j.r.students || [] }; else bad = String((j && j.err) || '').replace(/^Error:\s*/, '') || '학원앱에서 숙제를 받지 못했어요. 잠시 뒤 다시 해 주세요'; }
-    catch { bad = '학원앱에 연결하지 못했어요. 인터넷을 확인하고 다시 해 주세요'; }
-    if (seq !== HWA.seq) return; HWA.busy = false; HWA.at = Date.now();
-    if (data) { if (first) try { localStorage.setItem(hwKey(), pw); } catch {} brd.setHw({ busy: false, on: true, err: '', data, close: say, ...(say ? { rep: {} } : {}) }); if (say) toast('학원앱 숙제를 불러왔어요'); }
-    else { const wrong = /비밀번호/.test(bad); if (wrong && !first) try { localStorage.removeItem(hwKey()); } catch {} brd.setHw({ busy: false, on: !first && !wrong, ...(say || wrong ? { err: bad } : {}), ...(wrong ? { data: null } : {}) }); } // 잠깐 끊긴 것이면 앞에 받은 숙제를 그대로 둬요
-    say ? render() : hwDraw();
-  },
-  on(pw) { return this.load(true, pw); },
-  off() { HWA.seq++; HWA.busy = false; HWA.at = 0; try { localStorage.removeItem(hwKey()); } catch {} if (brd && !demo) brd.setHw({ on: false, busy: false, err: '', data: null, rep: {} }); },
-};
-// 숙제 탭을 보고 있을 때만, 5분에 한 번 새로 읽어요
-const hwTick = () => { if (lvShown() && S.tab === 'hw' && LV.st === 'ok' && document.visibilityState === 'visible' && hwPw() && Date.now() - HWA.at > 3e5) hwApp.load(false); };
-setInterval(hwTick, 30000);
 function liveView(tab) {
-  if (brd && LV.st === 'ok') { lvFill(); if (tab === 'hw') setTimeout(hwTick); return brd.board(tab, D); }
+  if (brd && LV.st === 'ok') { lvFill(); return brd.board(tab, D); }
   if (!LV.st) setTimeout(() => lvStart(false));
   const head = `<div class="band"><h1>${TABS.find(x => x[0] === tab)[1]}</h1>${brd ? brd.tabs(tab) : ''}</div>`;
   if (LV.st === 'move') return head + '<div class="empty lvc" role="status"><b>예전 기록을 가져오는 중이에요</b><p>처음 한 번만 해요. 끝날 때까지 이 창을 닫지 말아 주세요.</p></div>';
@@ -2645,7 +2611,7 @@ function pClose(keep) {
 async function mateAction(a, ds) {
   if (a === 'lv-hol') { await guarded(() => lvHolMove(ds.v === 'add')); return true; }
   if (a === 'lv-login') { lvStart(true); render(); return true; }
-  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc, addStu: mbNew, hw: demo ? null : hwApp }); return true; }
+  if (a.startsWith('bd-')) { if (brd) brd.act(a, ds, S.tab, { render: () => { lvSave(); render(); }, toast, sure, pdf: pdfDoc, addStu: mbNew }); return true; }
   if (a.startsWith('gv-')) { await givenAction(a, ds); return true; }
   switch (a) {
     case 'tab': pauseTest(); if (brd) brd.reset(); S.tab = ds.v; if (ds.p) S.psub = ds.p; S.screen = 'list'; S.study = null; S.edit = false; S.formErr = ''; S.pStu = null; S.pCls = null; window.scrollTo(0, 0); render(); return true;
@@ -2982,7 +2948,7 @@ document.addEventListener('click', e => {
 // 펼친 목록에서 고르는 중이거나 취소·삭제 같은 버튼에 있을 때는 그 일을 그대로 해요
 addEventListener('keydown', e => {
   const el = e.target, box = $app().querySelector('.dlg'); if (e.key !== 'Enter' || !box || !box.contains(el) || !el.matches('input,select,[aria-pressed],.dlg')) return;
-  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-mnew"],[data-a="bd-hwon"],[data-a="bd-save"]:not([data-v])'); };
+  const find = () => { const b = $app().querySelector('.dlg'); return b && b.querySelector('[data-a="bd-pssave"],[data-a="bd-stsave"],[data-a="bd-bsave"],[data-a="bd-ssave"],[data-a="bd-xsave"],[data-a="bd-dtsave"],[data-a="bd-mnew"],[data-a="bd-save"]:not([data-v])'); };
   if (!find()) return; const typing = el.tagName === 'INPUT' && el.type !== 'date';
   if (document.querySelector('.dpop') || document.querySelector(typing ? '.npop .at' : '.npop')) return;
   e.preventDefault(); e.stopPropagation(); if (e.repeat) return;
@@ -3146,7 +3112,7 @@ setTimeout(keepFonts, 8000);
 // 로그인 화면에 있는 동안 다음 화면에 쓸 파일을 미리 받아 둬요
 function warmNext(who) {
   if (demo) return; const add = (rel, href) => { if (document.querySelector(`link[href="${href}"]`)) return; const l = document.createElement('link'); l.rel = rel; if (rel === 'preload') { l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; } l.href = href; document.head.appendChild(l); };
-  if (who === 'teacher') { if (store.warm) store.warm(); import('./demo.js?v=20261230132429').catch(() => {}); }
+  if (who === 'teacher') { if (store.warm) store.warm(); import('./demo.js?v=20261230132431').catch(() => {}); }
   else for (const f of ['Pretendard-Regular.0', 'Pretendard-Medium.0', 'Pretendard-SemiBold.0', 'NanumSquareRoundEB.0']) add('preload', `fonts/split/${f}.woff2`);
 }
 let writes = 0;
@@ -3194,16 +3160,16 @@ async function heldWrite(h, m, f, a) {
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230132429'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230132431'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   const raw = { set: store.set.bind(store), add: store.add.bind(store) };
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; const h = hold; if (!h) return f.apply(store, a); const b = JSON.parse(JSON.stringify(a)), done = keepWait(h, m, b), p = heldWrite(h, m, f, b); if (done) p.then(done, () => {}); if (a[0] !== 'progress') h.list.push(p); return p; }; }
   let authSeq = 0;
   store.onAuth(async u => {
     const seq = ++authSeq; let prev = hold; hold = null; if (prev && (!u || u.uid !== prev.uid)) { prev.fail(new Error('로그인이 풀렸어요. 다시 로그인해 주세요')); prev = null; }
-    if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) { HWA.seq++; HWA.busy = false; HWA.at = 0; lvEnd(); setTimeout(() => { if (!store.user) warmNext('student'); }, 600); } render(); return; }
+    if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) { lvEnd(); setTimeout(() => { if (!store.user) warmNext('student'); }, 600); } render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230132429').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest', 'hw'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230132431').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

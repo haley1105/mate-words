@@ -396,7 +396,7 @@ table.t{width:100%;border-collapse:collapse}
 /* 굵은 글자의 폭을 미리 잡아 두어, 골라도 옆 탭이 움직이지 않아요 */
 .tw{display:inline-grid;justify-items:center}.tw::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden;font-weight:700}
 /* 기록한 칸·막대·일정은 탭 색에 맞춰요 */
-.tab-wtest,.k-test{--mark:#cddafb}.tab-words{--mark:#dcf0bd}.tab-mbest,.k-mbest{--mark:#ffcb94}.tab-people{--mark:#fbeea6}.tab-hw{--mark:#f9cfdb}
+.tab-wtest,.k-test{--mark:#cddafb}.tab-words{--mark:#dcf0bd}.tab-mbest,.k-mbest{--mark:#ffcb94}.tab-people{--mark:#fbeea6}
 .tab[aria-current]::before,.tab[aria-current]::after{content:'';position:absolute;bottom:0;width:14px;height:14px}
 .tab[aria-current]::before{left:-14px;background:radial-gradient(circle at 0 0,transparent 13.5px,var(--c) 14px)}
 .tab[aria-current]::after{right:-14px;background:radial-gradient(circle at 100% 0,transparent 13.5px,var(--c) 14px)}
@@ -556,7 +556,7 @@ body:has(.m-card){background:var(--sel)}
 .rpt .ab{display:inline-block;padding:0 7px 5px;border-radius:5px;background:#c8281e;color:#fff;font-size:12px;font-weight:600;line-height:14px}.rpt .x{color:#c8281e}.rpt .pf{position:absolute;left:13mm;right:13mm;bottom:6mm;display:flex;justify-content:space-between;color:#666;font-size:11.5px}
 @media (max-width:760px){.g3{gap:10px}.rt th,.rt td{padding-inline:4px;font-size:14px}.pf-btns{flex-wrap:wrap}}
 /* 고른 표시는 탭 색을 따라가요. Words는 초록이 기본 */
-.tab-today{--edge:#7d63c4;--sel:#f0eafc;--mark:#ddd1f8}.tab-wtest{--edge:#4f74cf}.tab-words{--deep:#acd29a;--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#a88400}.tab-hw{--edge:#b8506f;--sel:#fdeaf0;--bar:#f0a3b8}
+.tab-today{--edge:#7d63c4;--sel:#f0eafc;--mark:#ddd1f8}.tab-wtest{--edge:#4f74cf}.tab-words{--deep:#acd29a;--edge:#5e8f26;--sel:#eef7df}.tab-mbest{--edge:#c46a16}.tab-people{--edge:#a88400}
 .folder .tseg button[aria-pressed=true]{background:var(--mark);box-shadow:inset 0 0 0 1px var(--edge)}
 .folder :is(.pickb[aria-pressed=true],.chip.on,.seg.on,.b.s[aria-pressed=true],.small-btn.on),.folder .segs.kind .seg:has(input:checked),.folder .classgrid :is(label.on,label:has(input:checked)){border-color:var(--edge);box-shadow:inset 0 0 0 1px var(--edge);background:var(--c)}
 .folder .classgrid input{accent-color:var(--edge)}
@@ -855,8 +855,8 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 .xbs{display:grid;gap:6px;margin-bottom:12px}.folder .dlg .xb{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 10px;text-align:left;line-height:1.3}.xb .grow{min-width:0;word-break:keep-all;overflow-wrap:anywhere}.xb .kd{flex:none}.xb small{display:block;color:var(--sub);font-size:12px;font-weight:400}.xb:disabled{color:#6b6b65;background:#fafaf8;cursor:default}.xr .pv{margin-top:12px}
 
 /* Test 위쪽 버튼: 작게 */
-.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people,.tab-hw) .tbar{gap:6px}.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people,.tab-hw) .tbar .optset{gap:4px}.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people,.tab-hw) .tbar :is(.pickb,.b){min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px}
-@media (max-width:760px){.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people,.tab-hw) .tbar :is(.pickb,.b){min-height:34px;height:34px;padding:0 9px}}
+.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people) .tbar{gap:6px}.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people) .tbar .optset{gap:4px}.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people) .tbar :is(.pickb,.b){min-height:28px;height:28px;padding:0 10px;border-radius:7px;font-size:13px}
+@media (max-width:760px){.folder:is(.tab-today,.tab-wtest,.tab-mbest,.tab-people) .tbar :is(.pickb,.b){min-height:34px;height:34px;padding:0 9px}}
 
 /* 커서를 올린 버튼: 회색 대신 탭 색 */
 .folder :is(.b:not(.k),.small-btn:not(.primary-sm),.outline,.pickb,.tsok):hover:not(:disabled){border-color:var(--edge);background:color-mix(in srgb,var(--mark) 55%,#fff)}
@@ -950,8 +950,18 @@ select:disabled{opacity:.5;cursor:default}select[aria-expanded=true]{border-colo
 @media (max-width:760px){.tbar .pfil.pfil{flex:1 1 0;width:auto;min-width:0;height:34px;min-height:34px;font-size:16px}.bycls .resbar :is(.pickb,.small-btn){min-height:34px;height:34px}}
 
 /* Today 숙제가 셋 이상: 두 줄만 보이고 +n을 누르면 표 위에 작은 창 */
+.k-hw .cs{position:relative}.hwm{position:absolute;right:6px;bottom:8px}.hwm summary{display:grid;place-items:center;min-width:34px;height:24px;padding:0 6px;border:1px solid var(--line2);border-radius:7px;background:#fff;font-size:13px;font-weight:600;list-style:none;cursor:pointer}.hwm summary::-webkit-details-marker{display:none}.hwm summary:hover{background:#f6f2fd}.hwm[open] summary{border-color:var(--edge);background:#ddd1f8}
+.hwp{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:340px;max-width:calc(100vw - 32px);max-height:min(360px,calc(70vh/var(--z,1)));overflow:auto;padding:8px 14px;border:1px solid var(--line2);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.14);--u:104px;--lf:186px}.hwm.up .hwp{top:auto;bottom:calc(100% + 6px)}
+.hwh{display:flex;justify-content:space-between;align-items:center;padding:4px 0 6px;border-bottom:1px solid var(--line);font-size:15px}.hwh b{font-weight:600}.hwh span,.hwd{color:var(--sub);font-size:13px}.hwp .tc{min-height:36px;width:100%;max-width:100%}.hwp .lf{display:flex}
+@media (max-width:760px){.hwm summary{min-width:40px;height:34px}.hwm{bottom:5px;right:0}}
+
+/* 숙제 이름이 길면 칸 안에서 줄여요 (+n 버튼 자리는 늘 비워 둬요) */
+.k-hw .tc{width:100%;min-width:0;max-width:100%;grid-template-columns:20px minmax(0,auto) auto}.k-hw .lf{min-width:min(var(--lf),100%);overflow:hidden}.k-hw .lf b.num{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}.k-hw .lf .nm{flex:none}.hwl.has>.tc:last-of-type{width:calc(100% - 46px)}
+.hwp .lf b.num{flex:1 1 auto}
+@media (min-width:761px) and (max-width:1200px){.k-hw .cs>.hwl .lf b.num{display:block}}
+.hn{display:flex;gap:4px;min-width:0}.hn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hn>i{flex:none;font-style:normal}.tdy .k-hw{--lf:112px}.hwp{--lf:170px}
 /* 체크 네모와 글자 사이 간격 (Haley) */
-.tc .lf{margin-left:6px}
+.tc .lf{margin-left:6px}.k-hw .tc .lf{min-width:min(var(--lf),calc(100% - 6px))}
 /* 두 줄로 나오는 폭: 점수는 윗줄(범위 이름)에 맞춰요. 가운데에 떠 보이지 않게 (Haley) */
 @media (min-width:761px) and (max-width:1200px){.tdy .tc{align-items:start;align-content:center}.tdy .tc .bx{align-self:center}.tdy .tc .rs{align-items:flex-start;line-height:22px}.tdy .k-mbest .rs .ox{line-height:22px}}
 /* Today 표 제목은 칸 가운데 (Haley). 내용은 왼쪽 그대로 */
@@ -1024,19 +1034,3 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .sg4 .rgs{display:grid;gap:6px;min-width:0}.sg4 .rg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:center;min-height:46px}.sg4 .rg .chip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:0 1px;line-height:1.2;white-space:nowrap}.rg .chip b{font-weight:inherit}.rg .chip span{font-size:12.5px;color:var(--sub)}.rg .chip.on span{color:inherit}
 /* 배정할 학생: 고른 반 학생만 보여 주고, 많으면 이 칸만 길어져요. 고르는 버튼은 여백을 줄여요 (Haley) */
 .sawho>.no{display:none}.dlg.sadlg .optset{gap:4px}.dlg.sadlg .pickb{min-height:30px;height:30px;padding:0 8px;font-size:14px}.dlg.sadlg .sabk .pickb{min-height:36px;height:36px;padding:0 10px}
-/* Today: 글이 길어도 칸을 넘지 않아요. 자리가 모자라면 책 이름을 …로 줄이고 점수·암기·문제는 늘 다 보여요. 글이 짧을 때는 ::before가 자리를 잡아 줄마다 같은 곳에서 시작해요 (Haley) */
-.tdy :is(.k-test,.k-mbest) .tc{width:100%;min-width:0;max-width:100%;grid-template-columns:20px minmax(0,max-content) auto}
-.tdy :is(.k-test,.k-mbest) .tc::before{content:"";grid-area:1/2;width:calc(var(--lf) + 6px);height:0;visibility:hidden}.tdy :is(.k-test,.k-mbest) .tc>.bx{grid-area:1/1}.tdy :is(.k-test,.k-mbest) .tc>.rs{grid-area:1/3}
-.tdy :is(.k-test,.k-mbest) .lf{grid-area:1/2;min-width:0;overflow:hidden}.tdy :is(.k-test,.k-mbest) .lf .nm{flex:0 1000 auto;min-width:0}.tdy :is(.k-test,.k-mbest) .lf b.num{flex:none;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}
-@media (min-width:761px) and (max-width:1200px){.tdy :is(.k-test,.k-mbest) .lf b.num{display:block}}
-
-/* 교재의 마지막 페이지 (진도율) */
-.bkl{display:flex;align-items:flex-end;gap:12px}.bkl label{flex:none;width:130px}.bkl p{margin:0 0 9px}
-
-/* 숙제 탭 (Haley): 학생별·숙제별 표와 리포트 창 */
-.hst{display:inline-block;padding:1px 9px;border-radius:7px;font-size:14px;color:var(--sub);white-space:nowrap}.hst[data-s=ok]{background:#e2f1d8;color:#1a1a1a}.hst[data-s=re]{background:#fdf0b8;color:#1a1a1a}.hst[data-s=no]{color:var(--bad)}
-.hnm.hnm{min-height:0;padding:3px 8px;font-size:15px;font-weight:400;color:#1a1a1a;text-decoration:none;white-space:normal}.hwt td{vertical-align:middle}.hwt .nmb{white-space:normal}
-.dlg.pin:has(.hwrep){width:min(900px,calc(100vw - 24px))}.hwrep{grid-column:1/-1;min-width:0}.hwrep .optset{margin-bottom:10px}.tab-hw .empty .b{margin-top:14px}
-@media (min-width:761px){.tdy thead th:nth-child(4){width:39%}.tdy .lane{--lf:230px}.tdy .k-mbest{--lf:200px}}
-@media (min-width:761px) and (max-width:1200px){.tdy thead th:nth-child(4){width:42%}.tdy tr>.lane{--lf:170px}.tdy tr>.k-mbest{--lf:150px}}
-@media (max-width:760px){.hwt .hst{justify-self:start}.hwt .hnm.hnm{padding:3px 0;justify-self:start;text-align:left}}
