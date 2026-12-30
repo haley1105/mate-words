@@ -494,7 +494,8 @@ body:has(.m-card){background:var(--sel)}
 .dlg .mk.mini{min-width:54px;padding-inline:8px}.dhead h2,.dhead .b{white-space:nowrap}
 @media (max-width:760px){.dh2{flex-wrap:wrap}.dh2 .grow{flex:1 1 40%}.lin{max-width:none}}
 /* 결석은 빨간색으로 또렷하게 */
-.absb,.mk[data-s=abs]:not(.mini)>.num:last-child{padding:1px 9px;border-radius:6px;background:#c8281e;color:#fff;font-weight:700}
+.absb,.mk[data-s=abs]:not(.mini)>.num:last-child{padding:1px 6px;border-radius:5px;background:#c8281e;color:#fff;font-weight:600;line-height:1.35}
+.folder .dlg .b:is([data-a=bd-dabs],[data-a=bd-tab1],[data-a=bd-mab]){min-height:28px;height:28px;padding:0 9px;border-radius:7px;font-size:13px}
 .mk[data-s=abs]:not(.mini){border-color:#c8281e;background:#ffe4e0;color:inherit}
 /* 교재별 보기: 왼쪽에 교재, 오른쪽에 학생 */
 .dlg .hform .tms label,.dlg .tms label{display:flex;flex-direction:row;align-items:center;gap:6px}
