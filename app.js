@@ -1,7 +1,7 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230132429';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230132429';
-import { toBoard, snap, changes } from './records.js?v=20261230132429';
+import { createStore, teacherEmail, SAME_PIN } from './store.js?v=20261230133509';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230133509';
+import { toBoard, snap, changes } from './records.js?v=20261230133509';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -360,7 +360,7 @@ function render() {
   const focusKey = act ? `[data-a="${act.dataset.a}"]${act.dataset.i != null ? `[data-i="${act.dataset.i}"]` : ''}${act.dataset.id ? `[data-id="${act.dataset.id}"]` : ''}${act.dataset.v ? `[data-v="${CSS.escape(act.dataset.v)}"]` : ''}` : null;
   const cb = document.activeElement && document.activeElement.matches && document.activeElement.matches('.dd.keep input') ? document.activeElement.dataset : null;
   const openDd = [...document.querySelectorAll('.dd.keep[open]')].map(d => d.id), ddTop = openDd.map(id => { const l = document.querySelector(`#${id} .ddl`); return l ? l.scrollTop : 0; });
-  renderInner(); fillDraft(); if (S.sa) saSync();
+  renderInner(); fillDraft(); nameNote(); if (S.sa) saSync();
   saveSnap(); navSync();
   openDd.forEach((id, i) => { const d = document.getElementById(id); if (!d) return; d.open = true; const l = d.querySelector('.ddl'); if (l) l.scrollTop = ddTop[i]; });
   $app().querySelectorAll('input[data-some]').forEach(x => { x.indeterminate = true; });
@@ -2522,7 +2522,8 @@ function studentForm(s) {
   // 표는 그대로 두고 위에 뜨는 창(Haley). 바깥을 누르거나 Esc로 닫아도 새 학생에 적던 내용은 남아요
   return `<div class="dback" data-a="p-close"></div><div class="dlg pin pform" role="dialog" aria-modal="true" aria-labelledby="p-t" tabindex="-1" ${isNew ? '' : 'data-autofocus'}><div class="dhead"><h2 id="p-t">${isNew ? '새 학생' : esc(s.name)}</h2>${isNew ? '' : `<span>${esc([gradeNow(s), (clsOf(s.classId) || {}).name].filter(Boolean).join(', '))}</span>`}</div><form data-form="person-save" class="dbody pf">
     <div class="pf-grid">
-      ${isNew ? `<label>이름<input class="i" name="name" required data-autofocus autocomplete="off"></label>` : noPin ? `<label>이름<input class="i" name="name" required autocomplete="off" value="${esc(s.name)}"></label>` : ''}
+      ${isNew ? `<label class="pf-nm">이름<textarea class="i" name="name" rows="2" required data-autofocus autocomplete="off" spellcheck="false" placeholder="여러 명이면 쉼표로 나누거나 한 줄에 한 명씩 적어요" aria-describedby="pf-nn"></textarea></label>
+      <p class="pf-nn mut sm" id="pf-nn" role="status"></p>` : noPin ? `<label>이름<input class="i" name="name" required autocomplete="off" value="${esc(s.name)}"></label>` : ''}
       <label>학년<input class="i" name="grade" list="grade-list" value="${esc(s ? gradeNow(s) : '')}" placeholder="예: 중2"></label>
       <label>반<select class="i" name="classId">${opts}</select></label>
       <label>선생님<input class="i" name="teacher" list="teacher-list" value="${esc(s ? teacherOf(s) : '')}" maxlength="20" autocomplete="off" placeholder="비우면 반 선생님"></label>
@@ -2533,6 +2534,51 @@ function studentForm(s) {
     <div class="err">${esc(S.formErr)}</div>
     <div class="pf-btns">${isNew ? '' : `<button type="button" class="g danger" data-a="p-del" data-id="${s.id}">삭제</button>`}<button type="button" class="b" data-a="p-cancel">취소</button><button class="b k" type="submit">${isNew ? '추가' : '저장'}</button></div>
   </form></div>`;
+}
+/* 새 학생 여러 명을 한 번에(Haley): 이름 칸에 적은 글을 이름으로 나눠요. 쉼표·줄·탭(엑셀에서 붙여 넣기)으로 나누고, 두 글자 넘는 한글 이름은 띄어쓰기로도 나눠요.
+   함께 붙은 학년·번호·제목 칸은 빼요. 학년·반·선생님·PIN·쓰는 메뉴는 모두 같게 들어가요 */
+function readNames(text) {
+  const all = String(text || '').split(/[\n\r\t,，、;/]+/).map(x => x.trim().replace(/^\d+[.)]\s*/, '').replace(/\s+/g, ' ')).flatMap(x => { const w = x.split(' '); return w.length > 1 && w.every(y => /^[가-힣]{2,4}\d{0,2}$/.test(y)) ? w : [x]; })
+    .filter(x => x && !/^\d+$/.test(x) && !/^(이름|학생|학생 이름|학년|반|번호)$/.test(x) && !/^(초|중|고)(등)?\s*\d(학년)?$/.test(x));
+  const names = [...new Set(all)], here = names.filter(n => D.students.some(s => s.name === n));
+  return { names: names.filter(n => !here.includes(n)), here, twice: [...new Set(all.filter((n, i) => all.indexOf(n) !== i))] };
+}
+// 몇 명이 추가되는지 이름 칸 아래와 버튼에 보여 줘요 (다시 그리지 않고 글자만)
+function nameNote() {
+  const f = $app().querySelector('form[data-form="person-save"]'), p = document.getElementById('pf-nn'); if (!f || !p) return;
+  const { names, here, twice } = readNames(f.elements.name.value), n = names.length, many = n + here.length > 1;
+  p.innerHTML = [many && n ? `<b>${n}명</b> ${names.map(esc).join(', ')}` : '', here.length ? `이미 명단에 있어서 추가하지 않는 이름: ${here.map(esc).join(', ')}` : '', twice.length ? `두 번 적어서 한 번만 넣는 이름: ${twice.map(esc).join(', ')}` : '', many && n > 1 ? '학년, 반, 선생님, PIN, 쓰는 메뉴는 모두 같게 들어가요.' : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+  f.querySelector('[type=submit]').textContent = many && n ? `${n}명 추가` : '추가';
+}
+// 학생 한 명 추가. 계정을 만든 뒤 나머지 칸을 못 적었으면 half에 알려요 (학생은 이미 들어 있어요)
+async function addStudent(name, pin, o) {
+  const { classId, grade, gradeYear, ...more } = o, id = await store.createStudent({ name, pin, classId, grade, gradeYear }); let half = false;
+  const put = () => store.update('students', id, more); await put().catch(put).catch(e => { console.error(e); half = true; });
+  D.students.push({ id, name, classId, grade, gradeYear, ...(half ? {} : more), ...(store.mode === 'demo' ? { pin } : {}) });
+  return { half, note: await keepPin(id, pin) };
+}
+async function addStudents(names, here, pin, o) {
+  const uid = store.user.uid, done = [], same = [], half = [], lost = []; let stop = '';
+  for (const n of names) {
+    if (names.length > 1) toast(`학생을 추가하는 중이에요 (${done.length + same.length + 1}/${names.length}). 화면을 닫지 마세요`);
+    try { const x = await addStudent(n, pin, o); done.push(n); if (x.half) half.push(n); if (x.note) lost.push(n); }
+    catch (e) { console.error(e); if (e.same || /이미 있어요/.test(e.message)) { same.push(n); continue; }
+      stop = /too-many|quota/.test(e.code || '') ? '한 번에 만들 수 있는 수를 넘었어요. 한 시간쯤 뒤에 다시 눌러 주세요.' : e.message; break; }
+    if (!store.user || store.user.uid !== uid) return;
+  }
+  if (!store.user || store.user.uid !== uid) return;
+  const left = names.filter(n => !done.includes(n)), warn = [half.length ? `${half.join(', ')} 학생은 추가했지만 선생님과 쓰는 메뉴를 저장하지 못했어요. 이름을 눌러 다시 저장해 주세요.` : '', lost.length ? `${lost.join(', ')} 학생은 추가했지만 목록에 PIN(${pin})을 적어 두지 못했어요.` : ''].filter(Boolean);
+  if (warn.length) S.pinNote = warn;
+  document.getElementById('toast').classList.remove('show');
+  if (left.length) { // 못 넣은 이름만 칸에 남겨서 다시 누를 수 있게
+    (newDraft['person-save'] = newDraft['person-save'] || {}).name = left.join(', ');
+    S.formErr = [done.length ? `${done.length}명은 추가했어요.` : '', same.length ? `${same.join(', ')} 학생은 같은 이름의 계정이 이미 있어요. 이름 뒤에 숫자를 붙여 주세요.` : '', stop ? `${left.length - same.length}명은 아직이에요. ${stop}` : ''].filter(Boolean).join(' ');
+    if (S.pStu !== 'new') toast(S.formErr);
+  } else {
+    if (S.pStu === 'new') S.pStu = null; delete newDraft['person-save'];
+    toast(`${done.length > 1 ? `${done.length}명을` : `${done[0]} 학생을`} 추가했어요 (PIN ${pin})${here.length ? `. ${here.join(', ')} 학생은 이미 있어서 뺐어요` : ''}`);
+  }
+  render();
 }
 function peopleClasses() {
   const edit = S.pCls;
@@ -2695,20 +2741,13 @@ async function mateForm(name, fd, form) {
     const teacher = typed === clsTeacher(classId) || (cur && !cur.teacher && typed === clsTeacher(cur.classId)) ? '' : typed;
     if (isNew) {
       const time = (clsOf(classId) || {}).time || '';
-      const sname = String(fd.get('name') || '').trim(), pin = String(fd.get('pin') || '').trim();
-      if (!sname) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
+      const { names, here } = readNames(fd.get('name')), pin = String(fd.get('pin') || '').trim();
+      if (!names.length && !here.length) { S.formErr = '학생 이름을 적어 주세요.'; render(); return true; }
+      if (!names.length) { const nop = here.length === 1 && D.students.some(x => x.login === false && x.name === here[0]);
+        S.formErr = nop ? `${here[0]} 학생은 명단에 PIN 없이 들어 있어요. 명단에서 이름을 눌러 PIN을 넣어 주세요.` : `${here.join(', ')} 학생은 이미 명단에 있어요. 다른 학생이면 이름 뒤에 숫자를 붙여 주세요.`; render(); return true; }
       if (!/^\d{4}$/.test(pin)) { S.formErr = 'PIN을 숫자 4자리로 적어 주세요.'; render(); return true; }
-      if (D.students.some(x => x.login === false && x.name === sname)) { S.formErr = `${sname} 학생은 명단에 PIN 없이 들어 있어요. 명단에서 이름을 눌러 PIN을 넣어 주세요.`; render(); return true; }
       S.formErr = '';
-      await guarded(async () => {
-        try {
-          const gy = { grade, gradeYear: schoolYear() }, id = await store.createStudent({ name: sname, pin, classId, ...gy });
-          await store.update('students', id, { time, teacher, tools });
-          D.students.push({ id, name: sname, classId, ...gy, time, teacher, tools, ...(store.mode === 'demo' ? { pin } : {}) });
-          S.pStu = null; delete newDraft['person-save']; toast(`${sname} 학생을 추가했어요 (PIN ${pin})${await keepPin(id, pin)}`);
-        } catch (e) { S.formErr = e.message; }
-        render();
-      });
+      await guarded(() => addStudents(names, here, pin, { classId, grade, gradeYear: schoolYear(), time, teacher, tools }));
       return true;
     }
     if (!cur) return true;
@@ -3014,7 +3053,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('change', e => { const el = e.target.closest('[data-ch]'); if (el) onChange(el.dataset.ch, el); });
 document.addEventListener('change', noteDraft);
 document.addEventListener('input', e => {
-  noteDraft(e);
+  noteDraft(e); if (e.target.name === 'name' && e.target.closest('.pform')) nameNote();
   if (e.target.id === 'c-in-q') { S.pIn.q = e.target.value; inFilter(); }
   if (e.target.id === 'p-q') { S.pq = e.target.value; pFilter(); }
   if (e.target.id === 'words-text') {
@@ -3146,7 +3185,7 @@ setTimeout(keepFonts, 8000);
 // 로그인 화면에 있는 동안 다음 화면에 쓸 파일을 미리 받아 둬요
 function warmNext(who) {
   if (demo) return; const add = (rel, href) => { if (document.querySelector(`link[href="${href}"]`)) return; const l = document.createElement('link'); l.rel = rel; if (rel === 'preload') { l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; } l.href = href; document.head.appendChild(l); };
-  if (who === 'teacher') { if (store.warm) store.warm(); import('./demo.js?v=20261230132429').catch(() => {}); }
+  if (who === 'teacher') { if (store.warm) store.warm(); import('./demo.js?v=20261230133509').catch(() => {}); }
   else for (const f of ['Pretendard-Regular.0', 'Pretendard-Medium.0', 'Pretendard-SemiBold.0', 'NanumSquareRoundEB.0']) add('preload', `fonts/split/${f}.woff2`);
 }
 let writes = 0;
@@ -3194,7 +3233,7 @@ async function heldWrite(h, m, f, a) {
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230132429'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230133509'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   const raw = { set: store.set.bind(store), add: store.add.bind(store) };
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; const h = hold; if (!h) return f.apply(store, a); const b = JSON.parse(JSON.stringify(a)), done = keepWait(h, m, b), p = heldWrite(h, m, f, b); if (done) p.then(done, () => {}); if (a[0] !== 'progress') h.list.push(p); return p; }; }
@@ -3203,7 +3242,7 @@ async function heldWrite(h, m, f, a) {
     const seq = ++authSeq; let prev = hold; hold = null; if (prev && (!u || u.uid !== prev.uid)) { prev.fail(new Error('로그인이 풀렸어요. 다시 로그인해 주세요')); prev = null; }
     if (!u) { D.sets = []; D.pins = null; newDraft = {}; S.pinNote = null; if (!demo) { HWA.seq++; HWA.busy = false; HWA.at = 0; lvEnd(); setTimeout(() => { if (!store.user) warmNext('student'); }, 600); } render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230132429').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest', 'hw'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230133509').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest', 'hw'].includes(S.tab)) render(); }).catch(e => console.error(e));
     D.pins = null; if (!demo && isTeacher()) loadPins(u.uid);
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;

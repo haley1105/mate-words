@@ -10,12 +10,12 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js" crossorigin>
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-<link rel="modulepreload" href="app.js?v=20261230132429">
-<link rel="modulepreload" href="store.js?v=20261230132429">
-<link rel="modulepreload" href="config.js?v=20261230132429">
-<link rel="modulepreload" href="order.js?v=20261230132429">
-<link rel="modulepreload" href="records.js?v=20261230132429">
-<link rel="modulepreload" href="roster.js?v=20261230132429">
+<link rel="modulepreload" href="app.js?v=20261230133509">
+<link rel="modulepreload" href="store.js?v=20261230133509">
+<link rel="modulepreload" href="config.js?v=20261230133509">
+<link rel="modulepreload" href="order.js?v=20261230133509">
+<link rel="modulepreload" href="records.js?v=20261230133509">
+<link rel="modulepreload" href="roster.js?v=20261230133509">
 <script>
 /* 지난번에 누가 로그인했는지 보고, 그 화면에 필요한 파일만 미리 받아요. 글꼴은 지난번에 쓴 묶음을 기억해 둬요(app.js의 keepFonts) */
 (function () {
@@ -23,17 +23,17 @@
   try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('mate-words-profile-') === 0) r = JSON.parse(localStorage.getItem(k)).role; }
     f = JSON.parse(localStorage.getItem('mate-words-fonts')); if (!f || f.r !== r || !r) f = null; } catch (e) {}
   function add(rel, href) { var l = document.createElement('link'); l.rel = rel; if (rel === 'preload') { l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = ''; } l.href = href; document.head.appendChild(l); }
-  if (r === 'teacher') add('modulepreload', 'demo.js?v=20261230132429');
+  if (r === 'teacher') add('modulepreload', 'demo.js?v=20261230133509');
   (f ? f.l : r === 'student' ? ['Pretendard-Regular.0', 'Pretendard-Medium.0', 'Pretendard-SemiBold.0'] : ['IBMPlexSansKR-Regular.0', 'IBMPlexSansKR-SemiBold.0']).forEach(function (x) { if (/^[\w.-]+$/.test(x)) add('preload', 'fonts/' + (/\.\d$/.test(x) ? 'split/' : '') + x + '.woff2'); });
 })();
 </script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><g transform='translate(0 52) scale(.0265 -.0265)'><path d='M572 1448 916 606H934L1278 1448H1752V0H1380V852H1368L1038 10H810L482 858H470V0H98V1448Z' fill='%231a1a1a'/></g><rect x='50' y='40' width='13' height='13' rx='3' fill='%23f8d93f'/></svg>">
-<link rel="stylesheet" href="style.css?v=20261230132429">
+<link rel="stylesheet" href="style.css?v=20261230133509">
 </head>
 <body>
 <div id="app"><div class="loading">불러오는 중…</div></div>
 <div id="modal"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="app.js?v=20261230132429"></script>
+<script type="module" src="app.js?v=20261230133509"></script>
 </body>
 </html>

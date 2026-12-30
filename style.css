@@ -1018,6 +1018,7 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 /* 학생 창은 스크롤 없이 한눈에: 쓰는 메뉴 셋을 가로 한 줄로 (Haley) */
 .tools3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}.tools3 .tool-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:0;padding:0 10px 0 12px;border:1px solid var(--line2);border-radius:10px}.tools3 b{font-weight:600}
 .dlg.pform .dbody>p{margin:0;padding:0 0 2px}.dlg.pform .pf-grid{margin-bottom:10px}.dlg.pform .pf-btns{margin-top:4px}
+.pform .pf-nm,.pform .pf-nn{grid-column:1/-1}.dlg.pform .pf-grid .pf-nm textarea.i{height:84px;min-height:60px;padding:9px 12px;line-height:1.5;resize:vertical;font-family:inherit}.dlg.pform .dbody .pf-nn{margin:-6px 0 0;padding:0;min-height:20px;line-height:1.5;max-height:96px;overflow-y:auto}.pf-nn span{display:block}.pf-nn b{font-weight:600;color:var(--ink,#1a1a1a);margin-right:4px}.pform .pf-btns [type=submit]{min-width:92px}
 @media (max-width:600px){.dlg.pform .pf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tools3{gap:6px}.tools3 .tool-row{flex-direction:column;justify-content:center;gap:4px;padding:8px 4px}}
 .tools3 .switch{min-height:30px}.tools3 .switch em{display:none}
 /* 공부 설정의 구간: 윗줄에서 몇 구간으로 나눌지, 아랫줄에서 그중 하나. 전체여도 아랫줄 높이는 그대로라 화면이 움직이지 않아요 */
