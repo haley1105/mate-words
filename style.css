@@ -774,8 +774,8 @@ body:has(.m-quiz .blu){background:#e9effd}.blu .qcard{padding:20px 14px;border-r
 /* 추가 시험 넣기: 왼쪽 학생(반마다 펼침), 오른쪽 그 학생의 책. 창 크기는 늘 같아서 학생을 눌러도 움직이지 않아요 */
 .dlg.pin:has(.xform){width:min(520px,calc(100vw - 24px))}.xform{padding-block:16px 18px}.xform p{margin:0;padding:0}.xform .fl{display:block;margin:0 0 6px}
 .xnow{display:flex;flex-wrap:wrap;gap:2px 18px;margin-bottom:12px;font-size:14px}.xnow b{font-weight:600}.xnow .g{min-height:28px;margin-left:4px;padding:0 6px}
-.xs .dd{max-width:none}.xs .dd summary{min-height:40px;font-size:15px}.xs summary b{font-weight:600}.xs summary .mut{margin-left:4px;font-size:13px}.ddl.xl{max-height:min(306px,calc(42vh/var(--z,1)));overscroll-behavior:contain;padding:4px 12px}.xg{display:grid;grid-template-columns:58px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--line)}.xg:first-child{border-top:0}.xform .xg .fl{margin:0;padding-top:6px;word-break:keep-all}.folder .dlg .xl .pickb{display:inline-flex;align-items:center;width:auto;min-height:32px;padding:0 9px;font-weight:500}
-.xr{height:min(300px,calc(42vh/var(--z,1)));overflow-y:auto;box-sizing:border-box;margin-top:14px;padding:1px;font-size:14px}.xr .b{margin-top:10px}
+.xs{display:grid;gap:12px}.xs label{display:block}.xs select.i{display:block;width:100%;max-width:none;font-weight:500}.xs select:disabled{color:#6b6b65;background-color:#fafaf8;cursor:default;opacity:1}
+.xr{height:min(250px,calc(34vh/var(--z,1)));overflow-y:auto;box-sizing:border-box;margin-top:14px;padding:1px;font-size:14px}.xr .b{margin-top:10px}
 .xbs{display:grid;gap:6px;margin-bottom:12px}.folder .dlg .xb{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:6px 10px;text-align:left;line-height:1.3}.xb .grow{min-width:0;word-break:keep-all;overflow-wrap:anywhere}.xb .kd{flex:none}.xb small{display:block;color:var(--sub);font-size:12px;font-weight:400}.xb:disabled{color:#6b6b65;background:#fafaf8;cursor:default}.xr .pv{margin-top:12px}
 
 /* Test 위쪽 버튼: 작게 */
