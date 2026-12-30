@@ -171,7 +171,12 @@ async function seedMore(store) {
     const tid = s.cls === '화목반' ? 'ex-t4' : 'ex-t2', t = await store.get('tests', tid), at = now - day, miss = [1, 0, 3, 2][q % 4]; if (!t || !Array.isArray(t.items) || q === 1 || q === 4) continue;
     await store.set('submissions', `${tid}_${id}_${at}`, { testId: tid, uid: id, name: s.name, classId: cid[s.cls], score: t.items.length - miss, total: t.items.length, at, answers: t.items.map((x, i) => (i >= t.items.length - miss ? { ok: false, given: x.options.find(o => o !== x.ko) } : { ok: true, given: x.ko })) }); }
 }
-async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); await seedWhen(store); await seedMany(store); }
+async function seedMain(store) { await seedAll(store); await seedWrong(store); await seedMiss(store); await seedHw(store); await seedMore(store); await seedShut(store); await seedWhen(store); await seedMany(store); await seedPin(store); }
+// PIN이 없는 학생 두 명, 번호를 모르는 학생 한 명 (관리 → 학생의 PIN 칸 보기)
+async function seedPin(store) { if (await store.get('meta', 'seedpin')) return; await store.set('meta', 'seedpin', { at: Date.now() });
+  const L = await store.list('students'), off = L.filter(s => s.pin === '0000' && s.tools && !s.tools.words).slice(0, 2);
+  for (const s of off) await store.update('students', s.id, { pin: '', login: false });
+  const u = L.find(s => s.name === '신재윤' && s.pin === '0000'); if (u) await store.update('students', u.id, { pin: '' }); }
 // 숙제가 많은 학생 예시: 문가온에게만 낸 시험 3개(2개는 봤어요)
 async function seedMany(store) { if (await store.get('meta', 'seedmn')) return; await store.set('meta', 'seedmn', { at: Date.now() });
   const s = (await store.list('students')).find(x => x.name === '문가온'), day = 864e5, now = Date.now(); if (!s) return;

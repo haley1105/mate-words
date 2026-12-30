@@ -341,7 +341,7 @@ table.t{width:100%;border-collapse:collapse}
 .pmain{flex:999 1 560px;min-width:0}
 .pmain table.t{min-width:620px}
 .t tr.sel .rowname{padding:0 6px;margin-left:-6px;border-radius:6px;background:var(--mark);text-decoration:none}
-.nopin{margin-left:8px;font-size:14px;color:var(--sub)}
+.pinno{font-size:15px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.05em}.pinno.dim{color:var(--sub);font-weight:400}.linkbtn.pinmk{font:inherit;font-size:14px;font-weight:500;color:inherit;min-height:28px}
 .pform{flex:1 1 360px;box-sizing:border-box;padding:20px 24px;border:1px solid #d5d5ce;border-radius:16px}
 .pform h2{display:inline-block;margin:0 0 14px;padding:0 6px;font-size:24px;border-radius:6px;background:linear-gradient(transparent 52%,var(--mark) 52%)}
 .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
@@ -912,3 +912,4 @@ input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type
 .dpg .out{color:#8a8a8a}.dpg .now{box-shadow:inset 0 0 0 1px #bbb}.dpg .at{box-shadow:inset 0 0 0 1.5px var(--edge)}.dpg [aria-pressed=true]{background:var(--mark)}
 .dpop button:disabled{color:#c4c4c4;cursor:default}.dpop button:not(:disabled):not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--mark) 45%,#fff)}
 .dpf{display:flex;justify-content:space-between;margin-top:6px}.dpf button{height:34px;padding:0 12px;font-size:14px;font-weight:500}
+.newb .tw{display:inline-grid;justify-items:center}.newb .tw::after{content:attr(data-t);height:0;overflow:hidden;visibility:hidden}
