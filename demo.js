@@ -777,13 +777,11 @@ export function change(name, el, render) {   // 다시 그리지 않아요: 숫�
   if (name === 'bd-dnum') { if (B.d) B.d.b[b] = { ...B.d.b[b], [k]: el.value }; }
   else B.ty[b + '_' + B.cur] = { ...B.ty[b + '_' + B.cur], [k]: el.value };
 }
-// 전체에서 Enter는 틀림으로, 틀림에서 Enter는 그 시험을 기록하고 다음 빈 칸으로
+// Enter는 어느 칸에서든 그 시험을 바로 기록하고 그 자리에 있어요. 다음 칸으로 넘어가지 않아요(Haley)
 let only = '';
 if (typeof document !== 'undefined') { document.addEventListener('keydown', e => { const el = e.target; if (e.key !== 'Enter' || e.isComposing || !el.matches('[data-ch=bd-num]')) return; e.preventDefault(); const row = el.closest('.tsr'), id = el.dataset.b;
-    if (el.dataset.k === 'tot') return row.querySelector(`[data-b="${id}"][data-k=wr]`).focus();
     el.blur(); only = id; row.querySelector('.tsok').click(); only = '';
-    const at = () => [...document.querySelectorAll('.tsl [data-k=wr], .tsl [data-k=pg]')], q = at(), n = q.findIndex(x => x.dataset.b === id), me = q[n]; if (!me) return;
-    const t = me.closest('.tsc').dataset.s ? q.slice(n + 1).find(x => !x.closest('.tsc').dataset.s) : me; if (t) t.focus(); });
+    const me = document.querySelector(`.tsl [data-b="${id}"][data-k=${el.dataset.k}]`); if (me) me.focus({ preventScroll: true }); });
   document.addEventListener('focusin', e => { if (e.target.matches('[data-ch=bd-num]')) e.target.select(); }); }
 // 창 안에서 고를 때 스크롤 자리가 그대로 있게
 const keep = render => { const o = document.querySelector('.dlg'), y = o ? o.scrollTop : 0; render(); const n = document.querySelector('.dlg'); if (n && o) n.scrollTop = y; };
@@ -823,9 +821,9 @@ export function act(a, ds, tab, { render, toast, sure, pdf }) {
   if (a === 'bd-hp') B.hp = +ds.v ? Math.max(0, B.hp + +ds.v) : 0;
   if (a === 'bd-stu') { B.hs = +ds.v; B.hb = ''; B.sub.wtest = 2; B.cls = ST[B.hs].cls; requestAnimationFrame(() => { const e = document.querySelector('.sturec'); if (e && e.getBoundingClientRect().top > innerHeight - 160) e.scrollIntoView({ block: 'center' }); }); }
   if (a === 'bd-hb') B.hb = ds.v;
-  // 한 줄(한 학생)의 기록과 결석. 틀림을 비워 둔 시험은 기록하지 않아요
-  if (a === 'bd-recl') { const q = (only || ds.v).split(',').map(anyPlan), out = []; for (const p of q) { const k = p.id + '_' + B.cur, v = val(p, B.cur); if (!isBook(p) && v.tot === '') v.tot = cntOf(p, B.cur); if (isBook(p) ? !v.pg && q.length > 1 : v.wr === '') continue; const x = toRec(p, v); if (typeof x === 'string') return toast(`${ST[p.i].name}, ${x}`); out.push([p, k, x]); }
-    if (!out.length) return toast(`${ST[q[0].i].name}, 틀린 개수를 적어 주세요. 다 맞았으면 0을 적어요`); for (const [p, k, x] of out) { setRec(p, B.cur, x); delete B.ty[k]; } }
+  // 한 줄(한 학생)의 기록과 결석. 틀림을 비워 두면 0으로 기록해요(Haley). 시험이 둘인데 하나만 적었으면 적은 것만, 결석한 시험은 숫자를 적어야 기록해요
+  if (a === 'bd-recl') { const q = (only || ds.v).split(',').map(anyPlan), out = [], wrote = p => Object.values(B.ty[p.id + '_' + B.cur] || {}).some(x => x !== ''), one = q.some(wrote); for (const p of q) { const k = p.id + '_' + B.cur, v = val(p, B.cur); if (!isBook(p) && v.tot === '') v.tot = cntOf(p, B.cur); const st = (recAt(p, B.cur) || {}).status; if (!only && !wrote(p) && (one ? st !== 'done' : st === 'absent')) continue; if (isBook(p) && !v.pg && q.length > 1) continue; const x = toRec(p, v); if (typeof x === 'string') return toast(`${ST[p.i].name}, ${x}`); out.push([p, k, x]); }
+    if (!out.length) return toast(`${ST[q[0].i].name}, 결석한 시험이에요. 시험을 봤으면 틀린 개수를 적어 주세요`); for (const [p, k, x] of out) { setRec(p, B.cur, x); delete B.ty[k]; } }
   if (a === 'bd-absl') { const q = ds.v.split(',').map(anyPlan), had = q.some(p => (recAt(p, B.cur) || {}).status === 'done') || q.every(p => recAt(p, B.cur)); for (const p of q) { delete B.ty[p.id + '_' + B.cur]; if (had) delete R[p.id + '_' + B.cur]; else setRec(p, B.cur, { status: 'absent', n: Date.now() }); }
     if (!had) toast(ds.k === 'one' ? `${ST[q[0].i].name} ${KIND[q[0].kind]}만 결석으로 표시했어요` : `${ST[q[0].i].name} 결석, 맨 아래로 옮겼어요`); }
   if (a === 'bd-delrec') return sure('이 기록을 지울까요? 지우면 진도도 그만큼 돌아가요.').then(ok => { if (ok) { delete R[ds.v]; render(); } });
