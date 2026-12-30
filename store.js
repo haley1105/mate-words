@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230055355';
+import * as CFG from './config.js?v=20261230061854';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -131,22 +131,8 @@ function demoBackend() {
     async dropOld() {},
     async pins() { return {}; }, async keepPin() {}, // 데모는 학생 자료에 PIN이 들어 있어요
     // 데모용 예전 진도표: 모두 지어낸 학생이에요
-    old: { async ready() { return 'demo'; }, async login() { return 'demo'; }, async read() { return demoOld(Object.values(col('students'))[0]); } },
+    old: { async ready() { return 'demo'; }, async login() { return 'demo'; } },
     async resetDemo() { ls(() => localStorage.removeItem(KEY)); ls(() => localStorage.removeItem(AUTH)); db = {}; user = null; listener(null); },
-  };
-}
-
-function demoOld(mine) {
-  const y = new Date().getMonth() >= 2 ? new Date().getFullYear() : new Date().getFullYear() - 1, next = new Date().getFullYear() + 1;
-  const plan = (...days) => [{ id: 'p', type: 'word', book: '예시 단어장', days }];
-  const t = (id, name, grade, cls, teacher, days) => ({ id, name, grade, gy: y, cls, teacher, plans: plan(...days) });
-  const m = (id, name, grade, a, more) => ({ id, name, grade, gy: y, subs: [{ id: 'eng', name: '영어', slots: a ? { 1: { a }, 3: { a } } : {} }], ...more });
-  const A = ['월수금반', '김민지', [1, 3, 5]], B = ['화목반', '이정훈', [2, 4]];
-  return {
-    test: { students: [t('dt1', '박지호', '중1', ...B), t('dt2', '이하은', '초6', ...A), t('dt3', '김서연', '중2', ...A), t('dt4', '김서연', '중3', ...B), t('dt5', '최도윤', '중2', ...A), t('dt6', '정유나', '중1', ...B),
-      ...(mine ? [t('dt7', mine.name, mine.grade || '', ...A)] : [])], classes: [], events: [{ id: 'e1', kind: 'vac', name: '봄방학', from: `${next}-02-22`, to: `${next}-02-26`, noTest: true }] },
-    mbest: { students: [m('dm1', '박지호', '중1', '15:30'), m('dm2', '김서연', '중2', '10:00'), m('dm3', '최도윤', '중3', '14:00'), m('dm4', '한지우', '중2', '16:00'), m('dm5', '오세훈', '중3', '', { hidden: true })],
-      breaks: [{ id: 'b1', name: '방학', from: `${next}-02-22`, to: `${next}-02-26` }] },
   };
 }
 
@@ -439,17 +425,6 @@ async function firebaseBackend() {
           return stop;
         },
         // 인터넷이 끊겼을 때 빈 명단으로 착각하지 않도록 꼭 서버에서 읽어요. 하나라도 못 읽으면 멈춰요
-        async read() {
-          const get = async k => rows(await F.getDocsFromServer(moved ? F.collection(...inNew(k)) : F.collection(oFs, PATHS[k])));
-          try {
-            const [students, classes, events, mStudents, breaks] = await Promise.all(['students', 'classes', 'events', 'mStudents', 'breaks'].map(get));
-            return { test: { students, classes, events }, mbest: { students: mStudents, breaks } };
-          } catch (e) {
-            if ((e.code || '').includes('permission-denied')) { if (moved) throw new Error('이 계정은 기록을 볼 수 없어요.'); const who = oAuth.currentUser ? oAuth.currentUser.email : '이 계정'; await A.signOut(oAuth).catch(() => {}); throw new Error(`${who} 계정은 기록을 볼 수 없어요. 진도표에 쓰는 구글 계정으로 다시 연결해 주세요.`); }
-            if ((e.code || '').includes('unavailable')) throw new Error('예전 진도표에 연결하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.');
-            throw new Error(friendlyError(e));
-          }
-        },
       };
     })(),
   };
