@@ -1,8 +1,8 @@
 // MATE WORDS — 화면과 기능
-import { createStore, teacherEmail } from './store.js?v=20261230051218';
-import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230051218';
-import { readOld, planImport } from './roster.js?v=20261230051218';
-import { toBoard, snap, changes } from './records.js?v=20261230051218';
+import { createStore, teacherEmail } from './store.js?v=20261230051608';
+import { groupsOf, readGroups, writeGroups } from './order.js?v=20261230051608';
+import { readOld, planImport } from './roster.js?v=20261230051608';
+import { toBoard, snap, changes } from './records.js?v=20261230051608';
 
 let brd = null; // Today·Test·Mbest 새 화면 (demo.js의 board). 실제 사이트에서는 예전 진도표 기록을 채워서 봐요
 let store, demo = null; // demo: 데모에서만 불러오는 예시 화면 (demo.js)
@@ -345,9 +345,28 @@ function render() {
 function renderInner() {
   const app = $app();
   if (!store.user) { app.innerHTML = `<main class="lwrap"><div class="lhead"><h1>${LOGO}</h1><p>메이트 국영수 학원</p></div>${loginView()}</main>`; afterRender(); return; }
-  if (isTeacher()) { app.innerHTML = teacherShell(); afterRender(); return; }
+  if (isTeacher()) { app.innerHTML = teacherShell(); commaLines(app); afterRender(); return; }
   app.innerHTML = studentShell();
   afterRender();
+}
+// 표와 목록의 글이 두 줄이 되면 쉼표(,)나 빗금(/) 바로 뒤에서만 줄이 바뀌어요
+// 28/30, Day 9/10, 12 / 30강처럼 숫자 사이의 빗금은 나누지 않아요. 한 토막이 칸보다 길 때만 그 안에서 띄어쓰기로 나눠요
+const splitLines = t => t.split(/(?<=,)\s+|(?<=,)(?=[^\s\d])|(?<=\/)(?<!\d\s*\/)\s*(?=\S)|(?<=\/)\s*(?=[^\s\d])/).filter(Boolean);
+function commaLines(root) {
+  const L = [];
+  for (const c of root.querySelectorAll('td,th,.bk1 .bkn,.tsw h2,.tsw b,.calrow span,.gvc li,.ddl label')) {
+    const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) { const n = w.currentNode; if (/[,/]\s*\S/.test(n.data)) L.push(n); }
+  }
+  for (const n of new Set(L)) {
+    const p = n.parentElement; if (!p || p.closest('x-l,option,textarea,.sr,.again') || getComputedStyle(p).whiteSpace === 'nowrap') continue;
+    const box = document.createElement('x-l'), t = n.data;
+    if (/^\s/.test(t)) box.append(' ');
+    let rest = t.trim();
+    for (const part of splitLines(rest)) { const x = document.createElement('x-s'); x.textContent = part.trim(); rest = rest.slice(rest.indexOf(part) + part.length); box.append(x); if (/^\s/.test(rest)) box.append(' '); }
+    if (/\s$/.test(t)) box.append(' ');
+    n.replaceWith(box);
+  }
 }
 // 미리보기: A4 시험지 전체가 화면 폭 안에 들어오도록 축소해서 보여 줘요
 function fitPaperPreview() {
@@ -2883,13 +2902,45 @@ document.addEventListener('input', e => {
   addEventListener('resize', close); addEventListener('blur', close);
 })();
 
+// 추천이 뜨는 글 칸(학년·선생님·책 이름): 컴퓨터에서는 추천 목록도 우리 디자인으로 칸 아래에 펼쳐요. 직접 적어도 돼요
+(function niceInput() {
+  let el = null, pop = null, at = -1, touch = false;
+  const mine = t => t && t.tagName === 'INPUT' && (t.hasAttribute('list') || t.dataset.list);
+  const close = () => { if (!pop) return; pop.remove(); pop = null; el.setAttribute('aria-expanded', 'false'); el.removeAttribute('aria-activedescendant'); el = null; };
+  const go = i => { const L = pop.children; if (L[at]) L[at].classList.remove('at'); at = i; if (!L[i]) return; L[i].classList.add('at'); el.setAttribute('aria-activedescendant', L[i].id); L[i].scrollIntoView({ block: 'nearest' }); };
+  const choose = i => { const s = el, v = pop.children[i].textContent; close(); s.value = v; s.focus({ preventScroll: true }); skip = true; s.dispatchEvent(new Event('input', { bubbles: true })); skip = false; s.dispatchEvent(new Event('change', { bubbles: true })); };
+  let skip = false;
+  const open = (s, q) => { close(); const src = document.getElementById(s.dataset.list), n = t => t.replace(/\s/g, '').toLowerCase();
+    const L = [...(src ? src.options : [])].map(o => o.value).filter(v => !q || n(v).includes(n(q))); if (!L.length || (q && L.length === 1 && L[0] === s.value)) return;
+    const r = s.getBoundingClientRect(), cs = getComputedStyle(s), room = innerHeight - r.bottom - 12, up = room < 150 && r.top > room; el = s; at = -1; pop = document.createElement('div'); pop.className = 'npop'; pop.id = 'nlist'; pop.setAttribute('role', 'listbox');
+    for (const v of ['--edge', '--c', '--mark']) pop.style.setProperty(v, cs.getPropertyValue(v));
+    pop.innerHTML = L.map((v, i) => `<div role="option" id="nlist-${i}" data-i="${i}" aria-selected="${v === s.value.trim()}">${esc(v)}</div>`).join('');
+    pop.style.cssText += `;font-family:${cs.fontFamily};font-size:${Math.min(15, parseFloat(cs.fontSize))}px;left:${r.left}px;width:${r.width}px;max-height:${Math.min(300, up ? r.top - 12 : room)}px;${up ? `bottom:${innerHeight - r.top + 4}px` : `top:${r.bottom + 4}px`}`;
+    document.body.appendChild(pop); s.setAttribute('aria-expanded', 'true'); s.setAttribute('aria-controls', 'nlist'); const on = pop.querySelector('[aria-selected=true]'); if (on) on.scrollIntoView({ block: 'nearest' }); };
+  // 기기 기본 목록 대신 쓰려고 list 속성을 옮겨 둬요. 손가락으로 누르는 기기는 기본 목록 그대로
+  const take = s => { if (!s.hasAttribute('list')) return; s.dataset.list = s.getAttribute('list'); s.removeAttribute('list'); s.setAttribute('role', 'combobox'); s.setAttribute('aria-autocomplete', 'list'); s.setAttribute('aria-expanded', 'false'); s.autocomplete = 'off'; };
+  document.addEventListener('pointerdown', e => { touch = e.pointerType !== 'mouse'; }, true);
+  document.addEventListener('focusin', e => { if (mine(e.target) && !touch && matchMedia('(hover:hover)').matches) take(e.target); });
+  document.addEventListener('mousedown', e => { if (pop && e.target.closest('.npop')) { e.preventDefault(); return; }
+    const s = e.target, was = el; close(); if (touch || e.button || !mine(s) || s.disabled) return; take(s); if (was !== s) open(s); }, true);
+  document.addEventListener('click', e => { const o = pop && e.target.closest('#nlist [data-i]'); if (o) { e.stopPropagation(); choose(+o.dataset.i); } }, true);
+  document.addEventListener('mousemove', e => { const o = pop && e.target.closest('#nlist [data-i]'); if (o && +o.dataset.i !== at) go(+o.dataset.i); });
+  document.addEventListener('input', e => { if (!skip && e.target.dataset && e.target.dataset.list) open(e.target, e.target.value.trim()); });
+  document.addEventListener('keydown', e => { const s = e.target; if (!s.dataset || !s.dataset.list || e.isComposing) return; const stop = () => { e.preventDefault(); e.stopPropagation(); };
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { stop(); if (!pop) open(s); if (pop) { const n = pop.children.length; go(e.key === 'ArrowDown' ? Math.min(n - 1, at + 1) : Math.max(0, at - 1)); } }
+    else if (!pop) return; else if (e.key === 'Enter' && at >= 0) { stop(); choose(at); } else if (e.key === 'Escape') { stop(); close(); } else if (e.key === 'Tab' || e.key === 'Enter') close(); }, true);
+  document.addEventListener('scroll', e => { if (pop && e.target !== pop && e.target !== el) close(); }, true);
+  document.addEventListener('focusout', e => { if (e.target === el) close(); });
+  addEventListener('resize', close); addEventListener('blur', close);
+})();
+
 (function injectPaperCss() { const st = document.createElement('style'); st.textContent = PAPER_CSS; document.head.appendChild(st);
 })();
 let writes = 0;
 (async function init() {
   try { store = await createStore(); }
   catch (e) { $app().innerHTML = `<div class="loading">Firebase를 불러오지 못했어요: ${esc(e.message)}<br>config.js 설정을 확인해 주세요.</div>`; return; }
-  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230051218'); await demo.seed(store); brd = demo; }
+  if (store.mode === 'demo') { demo = await import('./demo.js?v=20261230051608'); await demo.seed(store); brd = demo; }
   // 저장하는 동작이 있었는지 세어요: 뒤에서 받은 자료가 방금 고친 내용을 덮어쓰지 않게
   for (const m of ['set', 'update', 'add', 'remove', 'createStudent', 'deleteStudent', 'giveLogin', 'renewPin', 'dropOld']) { const f = store[m]; if (f) store[m] = (...a) => { writes++; return f.apply(store, a); }; }
   let authSeq = 0;
@@ -2897,7 +2948,7 @@ let writes = 0;
     const seq = ++authSeq;
     if (!u) { D.sets = []; if (!demo) lvEnd(); render(); return; }
     // 실제 사이트의 선생님: 새 화면을 불러와 예시 자료를 비워 둬요. 예전 진도표 기록은 그 화면을 열 때 읽어요
-    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230051218').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
+    if (!demo && !brd && isTeacher()) import('./demo.js?v=20261230051608').then(m => { m.live(null); brd = m; if (['today', 'wtest', 'mbest'].includes(S.tab)) render(); }).catch(e => console.error(e));
     const setup = () => {
       S.tab = demo || isTeacher() ? 'today' : 'words'; S.psub = 'students'; S.view = 'sets'; S.screen = 'list'; S.setId = null; S.study = null;
       const cats = isTeacher() ? D.cats : D.cats.filter(c => visibleBooks(c.id).length);

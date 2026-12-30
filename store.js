@@ -1,5 +1,5 @@
 // 데이터 저장 계층: Firebase(실서비스) 또는 localStorage(데모)를 같은 방식으로 다룹니다.
-import * as CFG from './config.js?v=20261230051218';
+import * as CFG from './config.js?v=20261230051608';
 const { firebaseConfig } = CFG;
 const TEACHER_EMAILS = CFG.TEACHER_EMAILS || [];
 const TEACHER_NAMES = CFG.TEACHER_NAMES || [];
@@ -41,6 +41,7 @@ const isTeacherName = name => TEACHER_NAMES.map(n => n.trim()).includes(String(n
 
 function friendlyError(e) {
   const code = (e && e.code) || '';
+  if (code.includes('operation-not-allowed')) return 'Firebase에서 이메일/비밀번호 로그인이 꺼져 있어요. 선생님이 Firebase 콘솔(mate-words-web) → Authentication → 로그인 방법에서 "이메일/비밀번호"를 켜고 저장한 뒤 다시 해 주세요.';
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found'))
     return '이름 또는 비밀번호(PIN)가 맞지 않아요.';
   if (code.includes('email-already-in-use')) return '이미 있는 계정이에요.';
