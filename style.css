@@ -223,8 +223,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:15px}
 .tbl tr:last-child td{border-bottom:0}
 .tbl .pct{font-weight:700}
 
-.modal-back{position:fixed;inset:0;background:rgba(20,20,20,.35);display:grid;place-items:center;z-index:60;padding:20px}
-.modal{background:#fff;border-radius:16px;padding:24px;width:min(420px,100%);display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.modal-back{position:fixed;inset:0;display:grid;place-items:center;z-index:60;padding:20px}
+.modal{background:#fff;border-radius:16px;padding:24px;width:min(420px,100%);display:flex;flex-direction:column;gap:16px;box-shadow:0 10px 40px rgba(0,0,0,.18),0 0 0 200vmax rgba(20,20,20,.35)}
 .modal-title{font-size:16px;font-weight:700;line-height:1.5}
 .danger-bg{background:var(--bad)}.danger-bg:hover{background:#9E2A20}
 #toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:#141414;color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
@@ -419,8 +419,9 @@ table.t{width:100%;border-collapse:collapse}
 .plist button{min-height:46px;padding:6px 16px;border:0;border-radius:10px;background:none;font-weight:600;text-align:left}.plist button:hover{background:#f6f6f3}
 .plist button[aria-pressed=true]{background:var(--c)}
 .pbody{flex:1;min-width:0}.hist{margin-bottom:24px}
-.dback{position:fixed;inset:0;z-index:30;background:rgba(26,26,26,.55)}
-.dlg{position:fixed;z-index:31;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;border-radius:18px;background:#fff;outline:0}
+/* 창 뒤의 어두운 색은 뒤판이 아니라 창의 그림자로 칠해요. 뒤판에 색을 넣으면 사파리가 그 색을 주소창에도 칠해서 누를 때마다 주소창이 번쩍여요 */
+.dback{position:fixed;inset:0;z-index:30}
+.dlg{position:fixed;z-index:31;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;border-radius:18px;background:#fff;outline:0;box-shadow:0 0 0 200vmax rgba(26,26,26,.55)}
 .dhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:18px 26px;background:var(--c)}.dhead h2{font-size:28px}
 .dbody{padding:4px 26px 20px}.dbody>p{padding:18px 0}
 .dbody section{padding:18px 0;border-top:1px solid var(--line)}.dbody section:first-child{border-top:0}
