@@ -901,7 +901,9 @@ x-s{display:inline-block;max-width:100%;text-decoration:inherit;text-indent:0}
 /* 시험 내기: 문제 방향·테스트·종이 시험지를 가로 한 줄에 (Haley) */
 .qz3>.box>h2{font-size:18px}.qdir{display:grid;gap:12px}.qdir .chip.sq{height:38px;min-height:38px;padding:0 6px}
 @media (min-width:761px){.qz3{display:grid;grid-template-columns:1fr 1fr;gap:22px}.qz3.d3{grid-template-columns:170px minmax(0,1fr) minmax(0,1fr)}.qz3 :is(.primary,.outline){height:38px;min-height:38px;padding:0 6px;font-size:14px;white-space:nowrap}}
-.qwho{display:grid;gap:8px;justify-items:start}.qwc{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 10px;align-items:baseline;width:100%;padding-top:8px;border-top:1px solid var(--line)}.qwc>b{font-size:14px;font-weight:600}@media (max-width:760px){.qwc{grid-template-columns:minmax(0,1fr)}}
+.ctop>.cf{display:flex;flex-direction:column;gap:6px;width:240px}.ddl .grp{font-weight:600}.ddl .st{padding-left:26px}.ddl label:has(:disabled){opacity:.5;cursor:default}.ddl p{margin:8px}
+/* 날짜 칸: 달력으로 고를 때는 연도만 파랗게 칠해지지 않게. 자판으로 적을 때만 적는 자리가 보여요 */
+input[type=date]:not([data-typing])::-webkit-datetime-edit-year-field,input[type=date]:not([data-typing])::-webkit-datetime-edit-month-field,input[type=date]:not([data-typing])::-webkit-datetime-edit-day-field{background:transparent!important;color:inherit!important}
 /* 날짜 고르는 큰 달력 */
 .dpop{position:fixed;z-index:90;box-sizing:border-box;width:336px;padding:12px;border:1px solid var(--edge);border-radius:12px;background:#fff;box-shadow:0 8px 20px rgba(0,0,0,.1);color:#1a1a1a}
 .dpop button{border:0;background:none;font:inherit;color:inherit;border-radius:9px;cursor:pointer}
