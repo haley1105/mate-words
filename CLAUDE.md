@@ -6,7 +6,7 @@
 - 데모(Claude 아티팩트, 데모 모드): https://claude.ai/artifact/XxgUk4KxEBotvTWuKLr5dg
   - slug `fab86582-c73b-4b08-830f-a870ebb1c977`, 공개(public) 상태 → 올릴 때 `shared_live:"public"`, `artifact_title:"MATE WORDS 데모"` 필요
 - 이름·비밀번호 예비 선생님 계정 이름이 "원장님"인 것은 계정 이름일 뿐이에요.
-- 나중에 옮길 곳: `ilovematestudy-lab/mate` (학원 홈페이지 저장소). 지금 그 저장소의 `words/index.html`은 이 사이트로 넘겨주는 페이지예요.
+- 학원 주소: https://ilovematestudy-lab.github.io/mate/words/ (저장소 `ilovematestudy-lab/mate`, Claude가 올릴 수 있음, 2026-12-30). 그 `words/index.html`은 열 때마다 이 사이트(main)의 최신 화면을 불러오는 파일이라, 이 사이트에만 올리면 두 곳이 같이 바뀌어요. 이 저장소의 `index.html` 자리나 폴더 구조를 바꾸면 그 주소도 열리는지 확인하고, `pushState`에 주소를 넣지 않아요(다른 주소라 막힘). 그 저장소의 다른 파일은 학원 홈페이지라 건드리지 않아요.
 
 ## 화면 구성 (선생님)
 위쪽 탭: **Today(오늘) · Test(단어시험) · Words · Mbest(엠베스트) · 관리(학생·반)**. 선생님이 로그인하면 Today가 먼저 나오고(Haley), 새로고침하면 보던 탭이 이어져요. 고른 탭은 아래 제목 띠와 이어지고, 하위 메뉴는 띠 오른쪽에 있어요. 선생님 이름·로그아웃은 탭 줄 오른쪽, 색 띠 바로 위(`.tabline`, Haley).
